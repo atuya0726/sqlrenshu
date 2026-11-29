@@ -49,7 +49,7 @@
 
 - [ ] AdSense を再申請するかを判断する。11/30 の再計測では、登録済みはガイド56本中25本、問題は抜き取り43件中16件（11/16 は 12/49、6/40）。半分以上がまだ未登録で、9月に noindex でクロールされた問題ページは8件とも再クロールされていない。エージェントの見立ては「登録が進むまで待つ。12/14 の再計測を見てから」。
 - [ ] Search Console の URL 検査で、`/sql/case/`、`/sql/inner-join/`、`/sql/select/`、`/sql/window-functions/` のインデックス登録をリクエストする。`/sql/case/`、`/sql/inner-join/`、`/sql/select/`、`/sql/window-functions/`、`/sql/where/` は 11/30 時点で登録済みなので不要。代わりに、未登録で基礎のページ `/sql/order-by/`、`/sql/like/`、`/sql/group-by/`、`/sql/having/`、`/sql/left-join/`、`/sql/update/`、`/sql/delete/` と、noindex のまま残っている `/practice/select/select-01/`、`/practice/join/join-05/` をリクエストする（1日の上限は10件ほど）
-- [ ] Search Console の「サイトマップ」で `https://sqlrenshu.com/sitemap.xml` を送信し直す（Google が読んだのは 11/13 の176件の版。Google は 11/23 に読み直して480件を認識した。今は492件。送信し直しは急がない）。同じ画面で、エラーになっている `https://www.sqlrenshu.com/sitemap.xml` を削除する
+- [ ] Search Console の「サイトマップ」で、エラーになっている `https://www.sqlrenshu.com/sitemap.xml` を削除する。`https://sqlrenshu.com/sitemap.xml` の送信し直しは不要になった（Google が 11/23 に読み直し、480件を認識した。今は492件）
 - [ ] ASP に登録する（A8.net、もしもアフィリエイト、Amazon アソシエイト）
 - [ ] Zenn / Qiita / X への投稿をするか決める（下書きはエージェントが作る）
 
