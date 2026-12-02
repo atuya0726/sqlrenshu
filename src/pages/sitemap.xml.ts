@@ -37,6 +37,7 @@ const updatedPaths: Record<string, string> = {
   '/practice/create-table/': '2026-11-21',
   '/practice/distinct/': '2026-11-21',
   ...Object.fromEntries(revisedOnNov26.map((path) => [path, '2026-11-26'])),
+  '/practice/like/like-06/': '2026-12-02',
 };
 
 export function lastModified(path: string) {

@@ -160,7 +160,7 @@ const exercises: Exercise[] = [
   {
     "slug": "cumulative-review-where-order-by-like",
     "title": "まとめ問題：WHERE・ORDER BY・LIKE",
-    "description": "商品名に「ペン」を含むか、「ノート」で始まる商品のうち、価格が150円以上の商品の全列を取得してください。価格の高い順、同額ならidの昇順に並べます。",
+    "description": "商品名に「ペン」を含むか、「ノート」で始まる商品を対象とします。そのうち、価格が150円以上の商品の全列を取得してください。価格の高い順に並べ、同額の場合はidの昇順に並べてください。",
     "sql": "SELECT *\nFROM products\nWHERE (name LIKE '%ペン%' OR name LIKE 'ノート%')\n  AND price >= 150\nORDER BY price DESC, id;",
     "hint": "ORの条件をカッコでまとめてから、価格の条件をANDでつなぎます。",
     "explanation": "ノートB5（350）、ノートA5（300）、蛍光ペン（150）の順です。ボールペン2種は120円なので除外します。カッコがないと、ANDが先に評価されて結果が変わります。",
