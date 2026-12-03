@@ -34,6 +34,7 @@ const revisedOnNov26 = [
   ...['distinct-on', 'filter', 'lateral', 'on-conflict', 'returning'].map((slug) => `/postgresql/${slug}/`),
 ];
 const updatedPaths: Record<string, string> = {
+  '/privacy/': '2026-12-03',
   '/practice/create-table/': '2026-11-21',
   '/practice/distinct/': '2026-11-21',
   ...Object.fromEntries(revisedOnNov26.map((path) => [path, '2026-11-26'])),

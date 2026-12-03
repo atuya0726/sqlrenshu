@@ -16,12 +16,30 @@ const canonicalUrl = new URL(canonical ?? Astro.url.pathname, Astro.site);
 const imageUrl = new URL(image, Astro.site);
 // Cloudflare Web Analyticsのトークン。未設定ならタグを出さない（Cookieは使わない計測）。
 const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
+const gaMeasurementId = import.meta.env.PUBLIC_GA_MEASUREMENT_ID?.trim() ?? 'G-HKGMS40WEE';
+const gaEnabled = import.meta.env.PROD && /^G-[A-Z0-9]+$/.test(gaMeasurementId);
 const pageTitle = title.includes('SQL練習室') ? title : `${title}｜SQL練習室`;
 ---
 <!doctype html>
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
+    {gaEnabled && (
+      <>
+        <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}></script>
+        <script define:vars={{ gaMeasurementId }}>
+          window.dataLayer = window.dataLayer || [];
+          function gtag() {
+            window.dataLayer.push(arguments);
+          }
+          gtag('js', new Date());
+          gtag('config', gaMeasurementId, {
+            allow_google_signals: false,
+            allow_ad_personalization_signals: false,
+          });
+        </script>
+      </>
+    )}
     <meta name="viewport" content="width=device-width" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="description" content={description} />
