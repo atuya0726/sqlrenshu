@@ -100,7 +100,9 @@ export type QuestionCategory =
   | 'merge'
   | 'create-table'
   | 'distinct'
-  | 'alter-table';
+  | 'alter-table'
+  | 'lateral'
+  | 'create-index';
 
 export type ProgressState = {
   version: 1;

@@ -201,4 +201,4 @@ Astroは`output: static`、Cloudflare adapterなし。`pnpm build`の`dist/`を`
 9. AdSlot、BookRecommendation、BookListと商品一元管理。
 10. モバイル、アクセシビリティ、全静的ルート、Cloudflare previewを確認して公開。
 
-初期実装は上記1〜9の薄い縦切りを含む。現在は全379問の模範解答をPGliteで検証する（INSERT・UPDATE・DELETEは実行後の`stateQuery`の結果で採点。CREATE TABLE・ALTER TABLEは、作った表・変更した表の定義をカタログから読む`stateQuery`で採点）。GROUP BY以降のガイドも基本構文・本文・Tips・間違いの各SQLを実行検証する。実ブラウザでの編集・採点操作のE2Eと正式ドメイン設定は公開前の確認事項である。
+初期実装は上記1〜9の薄い縦切りを含む。現在はSQLガイド52本、PostgreSQL固有機能のガイド5本、練習問題393問。全問の模範解答をPGliteで検証する。INSERT・UPDATE・DELETEは実行後の行を、CREATE TABLE・ALTER TABLE・CREATE INDEXはカタログの定義を`stateQuery`で取得して採点する。GROUP BY以降のガイドも基本構文・本文・Tips・間違いの各SQLを実行検証する。実ブラウザでの編集・採点操作のE2Eと正式ドメイン設定は公開前の確認事項である。

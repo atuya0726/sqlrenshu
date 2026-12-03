@@ -6,7 +6,7 @@ export const insertTopic: SqlTopic = {
   "title": "SQLのINSERT文とは？VALUESでデータを追加する書き方",
   "description": "SQLのINSERT文をPostgreSQLの元の表・SQL・結果表で解説。VALUESでの1行追加、列の省略とDEFAULT、複数行、INSERT SELECT、RETURNINGを演習付きで学べます。",
   "lead": "INSERTは、表に新しい行を追加するSQLです。商品表に商品を1件追加する、まとめて追加する、別の表の内容をコピーして追加する、といった作業ができます。追加前の表と追加後の表を見比べながら読みましょう。",
-  "sampleIntro": "productsは1行が商品1件です。idは主キー、nameは商品名、priceは価格（円）、stockは在庫数で、stockを省略すると0が入ります。arrivalsは入荷予定の商品で、products追加用の元データです。以降の各例では、実行前の状態から追加し、追加後のproductsをid順に表示した結果を示します。",
+  "sampleIntro": "productsは1行が商品1件です。idは主キー、nameは商品名、priceは価格（円）、stockは在庫数で、stockを省略すると0が入ります。arrivalsは入荷予定の商品で、products追加用の元データです。以降の各例は追加前の状態から始めます。商品の例では追加後のproductsをid順に表示します。",
   "sampleTables": [
     {
       "caption": "products：商品3件（追加前）",
@@ -142,6 +142,119 @@ export const insertTopic: SqlTopic = {
       }
     },
     {
+      "heading": "列名のリストを省略すると定義順で対応する",
+      "body": "PostgreSQLでは列名を書かずに4つの値を並べれば、id、name、price、stockの順に入ります。値を3つだけ書くと、先頭3列へ入り、stockにはDEFAULTの0が入ります。価格と在庫のように型が同じ列は、値の順番を逆にしてもエラーにならずに入るので、対応する列を明示すると確認しやすくなります。",
+      "code": "INSERT INTO products VALUES (4, '定規', 150, 30);\nINSERT INTO products VALUES (5, '付箋', 100);\n\nSELECT * FROM products ORDER BY id;",
+      "resultTable": {
+        "headers": [
+          "id",
+          "name",
+          "price",
+          "stock"
+        ],
+        "rows": [
+          [
+            "1",
+            "ノート",
+            "200",
+            "50"
+          ],
+          [
+            "2",
+            "ペン",
+            "120",
+            "100"
+          ],
+          [
+            "3",
+            "消しゴム",
+            "80",
+            "0"
+          ],
+          [
+            "4",
+            "定規",
+            "150",
+            "30"
+          ],
+          [
+            "5",
+            "付箋",
+            "100",
+            "0"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "NULLを入れる場合と列を省略する場合",
+      "body": "値が未入力だと明示するにはNULLと書きます。列を省略するとDEFAULTが使われます。入荷メモはNULLを許す列なので、定規はNULL、付箋は既定値の「確認待ち」になります。products.stockにはNOT NULLがあるため、明示的なNULLはエラーです。",
+      "code": "CREATE TABLE arrival_notes (\n  product_id integer PRIMARY KEY,\n  note text DEFAULT '確認待ち'\n);\nINSERT INTO arrival_notes (product_id, note) VALUES (4, NULL);\nINSERT INTO arrival_notes (product_id) VALUES (5);\n\nSELECT * FROM arrival_notes ORDER BY product_id;",
+      "resultTable": {
+        "headers": [
+          "product_id",
+          "note"
+        ],
+        "rows": [
+          [
+            "4",
+            "NULL"
+          ],
+          [
+            "5",
+            "確認待ち"
+          ]
+        ]
+      },
+      "failing": {
+        "code": "INSERT INTO products (id, name, price, stock) VALUES (4, '定規', 150, NULL);",
+        "error": "null value in column \"stock\" of relation \"products\" violates not-null constraint"
+      }
+    },
+    {
+      "heading": "IDENTITY・SERIALで連番を自動採番する",
+      "body": "連番の列はINSERTの列名から外すか、値にDEFAULTを指定します。IDENTITY列と、既存の定義でよく見かけるPostgreSQLのSERIAL列の両方で、自動採番によって1、2が入ります。",
+      "code": "CREATE TABLE receiving_log (\n  id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  legacy_no serial,\n  product_name text NOT NULL\n);\nINSERT INTO receiving_log (product_name) VALUES ('定規');\nINSERT INTO receiving_log (id, legacy_no, product_name)\nVALUES (DEFAULT, DEFAULT, '付箋');\n\nSELECT * FROM receiving_log ORDER BY id;",
+      "resultTable": {
+        "headers": [
+          "id",
+          "legacy_no",
+          "product_name"
+        ],
+        "rows": [
+          [
+            "1",
+            "1",
+            "定規"
+          ],
+          [
+            "2",
+            "2",
+            "付箋"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "文字列と日付の書き方",
+      "body": "文字列は単引用符で囲みます。名前に単引用符が含まれるときは、同じ記号を2個続けて書きます。日付は年月日を年から並べ、DATEを付ければ日付型だと明示できます。",
+      "code": "CREATE TABLE suppliers (\n  id integer PRIMARY KEY,\n  name text NOT NULL,\n  opened_on date NOT NULL\n);\nINSERT INTO suppliers (id, name, opened_on)\nVALUES (1, 'O''Brien文具', DATE '2026-12-03');\n\nSELECT * FROM suppliers ORDER BY id;",
+      "resultTable": {
+        "headers": [
+          "id",
+          "name",
+          "opened_on"
+        ],
+        "rows": [
+          [
+            "1",
+            "O'Brien文具",
+            "2026-12-03"
+          ]
+        ]
+      }
+    },
+    {
       "heading": "VALUESに複数行を並べてまとめて追加する",
       "body": "VALUESの後に、カッコで囲んだ行をカンマで区切って並べると、1つの文で複数行を追加できます。定規と付箋を1回で追加し、表は5行になります。どれか1行でも制約に反するとエラーになり、追加される行はありません。",
       "code": "INSERT INTO products (id, name, price, stock)\nVALUES\n  (4, '定規', 150, 30),\n  (5, '付箋', 100, 20);\n\nSELECT * FROM products ORDER BY id;",
@@ -251,18 +364,100 @@ export const insertTopic: SqlTopic = {
           ]
         ]
       }
-    }
-  ],
-  "mistakes": [
-    {
-      "title": "主キーがすでにある値を追加するとエラーになる",
-      "body": "idは主キーなので、すでにあるid 3をもう一度INSERTすると重複エラーになり、その文では何も追加されません。新しい行には使われていないidを指定します。"
     },
     {
-      "title": "列名リストと値の数を合わせる",
-      "body": "INSERT INTO products (id, name, price) VALUES (4, '定規')のように列数と値の数が合わないと、構文エラーになります。列名と値は先頭から順に対応させます。"
+      "heading": "複数行INSERTで主キーが重複すると、その文の追加は取り消される",
+      "body": "下の失敗例では先頭行のid 4は空いていますが、2行目のid 3は既存の商品と重複します。1つのINSERTが失敗するため、定規も追加されません。",
+      "code": "SELECT id, name FROM products ORDER BY id;",
+      "resultTable": {
+        "headers": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            "1",
+            "ノート"
+          ],
+          [
+            "2",
+            "ペン"
+          ],
+          [
+            "3",
+            "消しゴム"
+          ]
+        ]
+      },
+      "failing": {
+        "code": "INSERT INTO products (id, name, price)\nVALUES (4, '定規', 150), (3, '消しゴム', 80);",
+        "error": "duplicate key value violates unique constraint \"products_pkey\""
+      }
+    },
+    {
+      "heading": "指定した列数と値の数を合わせる",
+      "body": "id、name、priceの3列を指定したら、各行に3つの値が必要です。下の失敗例は価格の値がなく、追加できません。",
+      "code": "SELECT id, price FROM products ORDER BY id;",
+      "resultTable": {
+        "headers": [
+          "id",
+          "price"
+        ],
+        "rows": [
+          [
+            "1",
+            "200"
+          ],
+          [
+            "2",
+            "120"
+          ],
+          [
+            "3",
+            "80"
+          ]
+        ]
+      },
+      "failing": {
+        "code": "INSERT INTO products (id, name, price) VALUES (4, '定規');",
+        "error": "INSERT has more target columns than expressions"
+      }
+    },
+    {
+      "heading": "列の型に合う値を書く",
+      "body": "priceは整数の列です。数値にできない「無料」という文字列を入れると失敗します。無料の商品を表現するなら、価格として整数の0を渡します。",
+      "code": "INSERT INTO products (id, name, price) VALUES (4, 'お試し品', 0);\n\nSELECT id, price FROM products ORDER BY id;",
+      "resultTable": {
+        "headers": [
+          "id",
+          "price"
+        ],
+        "rows": [
+          [
+            "1",
+            "200"
+          ],
+          [
+            "2",
+            "120"
+          ],
+          [
+            "3",
+            "80"
+          ],
+          [
+            "4",
+            "0"
+          ]
+        ]
+      },
+      "failing": {
+        "code": "INSERT INTO products (id, name, price) VALUES (5, '見本', '無料');",
+        "error": "invalid input syntax for type integer: \"無料\""
+      }
     }
   ],
+  "mistakes": [],
   "notes": [
     {
       "title": "ON CONFLICT DO NOTHINGで重複をエラーにしない",

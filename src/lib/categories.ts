@@ -50,6 +50,8 @@ export const categoryLabels: Record<string, string> = {
   'create-table': 'CREATE TABLE',
   'distinct': 'DISTINCT',
   'alter-table': 'ALTER TABLE',
+  lateral: 'LATERAL',
+  'create-index': 'CREATE INDEX',
 };
 
 // 演習一覧の並び順（教える順）と一行説明。学習パス・「続きから」・次のカテゴリ導線の基準になる。
@@ -78,6 +80,7 @@ const practiceOrder: [slug: string, description: string][] = [
   ['self-join', '同じ表どうしを結び、上司と部下などの関係を取り出す'],
   ['cross-join', 'すべての組み合わせを作る'],
   ['full-outer-join', '両方の表の未一致行を残して結ぶ'],
+  ['lateral', '左の表の行ごとにサブクエリを実行して結ぶ'],
   ['not-in', 'NULLで結果が0件になる罠を避ける'],
   ['any-all', 'サブクエリの複数の値とまとめて比較する'],
   ['correlated-subquery', '外側の行ごとに内側の問い合わせを評価する'],
@@ -104,6 +107,7 @@ const practiceOrder: [slug: string, description: string][] = [
   ['merge', 'あれば更新、なければ追加を1文で書く'],
   ['create-table', '列・データ型・制約を決めて表を作る'],
   ['alter-table', '列の追加・削除・型変更で表の定義を変える'],
+  ['create-index', 'インデックスを作り、定義と検索方法を確認する'],
 ];
 
 // src/data/topics/ と src/questions/topics/ に1構文1ファイルで置くガイド・演習の掲載順。
@@ -112,6 +116,7 @@ export const extraTopicSlugs: string[] = [
   'self-join',
   'cross-join',
   'full-outer-join',
+  'lateral',
   'not-in',
   'any-all',
   'correlated-subquery',
@@ -138,10 +143,11 @@ export const extraTopicSlugs: string[] = [
   'merge',
   'create-table',
   'alter-table',
+  'create-index',
 ];
 
 // 実行後の表の状態で採点・検証する（更新系の）追加構文。
-export const extraDmlSlugs: string[] = ['insert-select', 'update-from', 'delete-using', 'merge', 'create-table', 'alter-table'];
+export const extraDmlSlugs: string[] = ['insert-select', 'update-from', 'delete-using', 'merge', 'create-table', 'alter-table', 'create-index'];
 
 // 問題がまだ無いカテゴリも含む全候補。画面では learningPath.ts の activePracticeCategories を使う。
 export const practiceCategories = practiceOrder.map(([slug, description]) => ({
@@ -160,7 +166,7 @@ export const practiceGroups: PracticeGroup[] = [
   { id: 'date-string', stage: '入門', title: '日付と文字列', slugs: ['date-filter', 'date-trunc', 'string-functions'] },
   { id: 'beyond', stage: '入門', title: '存在判定・集合演算・ウィンドウ関数', slugs: ['exists', 'intersect-except', 'window-functions'] },
   { id: 'dml', stage: '入門', title: 'データの更新', slugs: ['insert', 'update', 'delete'] },
-  { id: 'join-advanced', stage: '応用', title: '結合の応用', slugs: ['self-join', 'cross-join', 'full-outer-join'] },
+  { id: 'join-advanced', stage: '応用', title: '結合の応用', slugs: ['self-join', 'cross-join', 'full-outer-join', 'lateral'] },
   { id: 'subquery-advanced', stage: '応用', title: 'サブクエリの応用', slugs: ['not-in', 'any-all', 'correlated-subquery'] },
   { id: 'values', stage: '応用', title: '重複・件数・型・NULLの扱い', slugs: ['distinct', 'limit-offset', 'cast', 'nullif', 'is-distinct-from'] },
   { id: 'aggregate-advanced', stage: '応用', title: '再帰と高度な集計', slugs: ['with-recursive', 'rollup', 'string-agg', 'percentile-cont'] },
@@ -168,7 +174,7 @@ export const practiceGroups: PracticeGroup[] = [
   { id: 'series-regexp', stage: '応用', title: '日付計算・連番・正規表現', slugs: ['date-arithmetic', 'generate-series', 'regexp'] },
   { id: 'array-json', stage: '応用', title: '配列とJSON', slugs: ['array', 'jsonb'] },
   { id: 'dml-advanced', stage: '応用', title: '更新の応用', slugs: ['insert-select', 'update-from', 'delete-using', 'merge'] },
-  { id: 'ddl', stage: '応用', title: 'テーブルの作成と変更', slugs: ['create-table', 'alter-table'] },
+  { id: 'ddl', stage: '応用', title: 'テーブルの作成・変更とインデックス', slugs: ['create-table', 'alter-table', 'create-index'] },
 ];
 
 const groupBySlug = new Map(practiceGroups.flatMap((group) => group.slugs.map((slug) => [slug, group] as const)));
@@ -195,5 +201,6 @@ export function categoryForGuide(slug: string): string {
 }
 
 export function guideHrefForCategory(category: string): string {
+  if (category === 'lateral') return '/postgresql/lateral/';
   return `/sql/${category === 'join' ? 'inner-join' : category}/`;
 }

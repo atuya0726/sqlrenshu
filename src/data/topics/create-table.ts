@@ -487,6 +487,7 @@ export const topic: SqlTopic = {
   ],
   "related": [
     "alter-table",
+    "create-index",
     "insert",
     "update",
     "delete",

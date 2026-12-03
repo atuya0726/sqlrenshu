@@ -9,6 +9,7 @@ import { extraSqlTopics } from './advancedSqlTopics';
 
 // INSERT・UPDATE・DELETEは表を書き換えるため、各テストの前に元の状態へ戻す。
 const dmlSlugs = ['insert', 'update', 'delete', ...extraDmlSlugs];
+const isolatedSlugs = [...dmlSlugs, 'exists'];
 const extraSlugs = new Set([...extraTopicSlugs, ...extraSqlTopics.map((topic) => topic.slug)]);
 const unordered = (rows: string[][]) => rows.map((row) => JSON.stringify(row)).sort();
 const displayValue = (value: unknown, type: number) => {
@@ -30,7 +31,7 @@ for (const topic of sqlTopics.filter((topic) => topic.slug !== 'select')) {
     });
     afterAll(async () => { await db.close(); });
     beforeEach(async () => {
-      if (!dmlSlugs.includes(topic.slug)) return;
+      if (!isolatedSlugs.includes(topic.slug)) return;
       await db.exec('DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;');
       await db.exec(guideFixtures[topic.slug].setup);
     });
@@ -55,11 +56,13 @@ for (const topic of sqlTopics.filter((topic) => topic.slug !== 'select')) {
     for (const section of topic.sections) {
       it(`${section.heading}: matches the displayed columns and rows`, async () => {
         expect(section.resultTable).toBeDefined();
-        // DML節は更新文のあとに確認用SELECTを続けるため、最後の結果を表示と比べる。
-        const result = dmlSlugs.includes(topic.slug) ? (await db.exec(section.code)).at(-1)! : await db.query<Record<string, unknown>>(section.code);
+        // 更新や分析をする節では、最後のSELECTやEXPLAINの結果を表示と比べる。
+        const result = isolatedSlugs.includes(topic.slug) ? (await db.exec(section.code)).at(-1)! : await db.query<Record<string, unknown>>(section.code);
         expect(result.fields.map((field) => field.name)).toEqual(section.resultTable!.headers);
         const rows = (result.rows as Record<string, unknown>[]).map((row) => result.fields.map((field) => displayValue(row[field.name], field.dataTypeID)));
-        if (['where', 'like', 'group-by', 'having', 'subquery', 'case', 'coalesce', 'with', 'date-filter', 'string-functions', 'exists', 'intersect-except'].includes(topic.slug) || ((['union', 'date-trunc'].includes(topic.slug) || extraSlugs.has(topic.slug)) && !section.code.includes('ORDER BY'))) {
+        if (section.resultTable!.headers[0] === 'QUERY PLAN') {
+          expect(rows).toEqual(section.resultTable!.rows);
+        } else if (['where', 'like', 'group-by', 'having', 'subquery', 'case', 'coalesce', 'with', 'date-filter', 'string-functions', 'exists', 'intersect-except'].includes(topic.slug) || ((['union', 'date-trunc'].includes(topic.slug) || extraSlugs.has(topic.slug)) && !section.code.includes('ORDER BY'))) {
           expect(unordered(rows)).toEqual(unordered(section.resultTable!.rows));
         } else {
           expect(rows).toEqual(section.resultTable!.rows);

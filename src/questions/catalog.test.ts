@@ -18,7 +18,7 @@ describe('question catalog', () => {
     expect(questions).toHaveLength(152 + extraQuestionCount);
     expect(new Set(questions.map((question) => question.id)).size).toBe(152 + extraQuestionCount);
     for (const category of extraCategories) expect(questions.filter((question) => question.category === category).length, category).toBeGreaterThanOrEqual(6);
-    for (const [category, count] of Object.entries({ select: 6, 'order-by': 6, where: 8, 'group-by': 12, having: 8, case: 9, coalesce: 10, with: 6, union: 6, 'date-filter': 6, 'date-trunc': 6, 'string-functions': 6, exists: 6, 'intersect-except': 6, like: 6, insert: 6, update: 6, delete: 6, join: 8, subquery: 8, 'window-functions': 11 })) {
+    for (const [category, count] of Object.entries({ select: 6, 'order-by': 6, where: 8, 'group-by': 12, having: 8, case: 9, coalesce: 10, with: 6, union: 6, 'date-filter': 6, 'date-trunc': 6, 'string-functions': 6, exists: 6, 'intersect-except': 6, like: 6, insert: 6, update: 6, delete: 6, join: 8, subquery: 8, 'window-functions': 11, lateral: 6, 'create-index': 8 })) {
       expect(questions.filter((question) => question.category === category), category).toHaveLength(count);
     }
   });

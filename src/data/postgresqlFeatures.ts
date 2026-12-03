@@ -369,7 +369,7 @@ const onConflict: PgFeature = {
   practice: [{ category: 'insert', label: 'INSERT' }, { category: 'update', label: 'UPDATE' }],
 };
 
-const lateralSetup = `CREATE TABLE customers (
+export const lateralSetup = `CREATE TABLE customers (
   id integer PRIMARY KEY,
   name text NOT NULL
 );
@@ -463,7 +463,7 @@ const lateral: PgFeature = {
     { label: 'PostgreSQL公式：ウィンドウ関数のチュートリアル', url: 'https://www.postgresql.org/docs/current/tutorial-window.html', description: 'ROW_NUMBER()などウィンドウ関数の基本' },
   ],
   related: ['inner-join', 'left-join', 'subquery', 'window-functions'],
-  practice: [{ category: 'window-functions', label: 'ウィンドウ関数' }, { category: 'join', label: 'JOIN' }],
+  practice: [{ category: 'lateral', label: 'LATERAL' }, { category: 'window-functions', label: 'ウィンドウ関数' }, { category: 'join', label: 'JOIN' }],
 };
 
 export const postgresqlFeatures: PgFeature[] = [distinctOn, filter, returning, onConflict, lateral];

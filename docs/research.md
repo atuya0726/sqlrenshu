@@ -4,9 +4,9 @@
 
 月曜の「調査の回」で更新し、木曜の「実装の回」で「仕様」を上から実装する。
 
-## 仕様（実装待ち）
+## 仕様と実装状況
 
-2026-11-30 の調査の回で3件を足し、計4件。上から実装する。仕様1は 11/23 に作った INSERT より先に置いた（対象ページの表示が4倍あるため）。
+12/3 に EXISTS、INSERT、CREATE INDEX を実装した。LATERAL は最新注文・未注文の顧客・絞り込みの位置・同額時の順序・期間指定・集計の6問を追加した。仕様4の EXPLAIN は実装待ち。以下に各テーマの調査時の仕様を残す。
 
 ### 仕様1: `/sql/exists/` に6節を足す
 
@@ -94,7 +94,7 @@
 
 - ビュー（新しいガイド）: 競合9サイト中6サイトが持つ。サジェスト5語（とは、作成、テーブル 違い、更新、確認）
 - DISTINCT ON の競合調査: `/postgresql/distinct-on/` は表示20、順位8.1で変わらず
-- LATERAL の競合調査: `/postgresql/lateral/` は表示60、順位7.8に増えた（11/23 は14）。検索語は「postgresql lateral」「left join lateral」系が10行
+- LATERAL の演習は12/3に追加。ガイドは「postgresql lateral」「left join lateral」系の検索表示と、演習ページへの訪問を追う
 - NULL と空文字: 「postgresql null 空文字」（表示4、順位11.2）が問題ページ coalesce-03 に出ている。`/sql/coalesce/` に「空文字はNULLではない」の節はあるが、サジェストの「判定」「変換」「置き換え」（NULLIF と COALESCE の組み合わせ）を扱っているかは未確認。`/sql/nullif/` と合わせて読む
 - COUNT、BETWEEN の専用ページ: `/sql/distinct/` の評価（2026-12-19）を見てから
 - CASE の演習に AND・OR の問題を足す: `case` カテゴリは問題の ID が並び順で決まるため、途中に足すと章末問題の URL が変わる。足すなら採番の仕組みを先に直す

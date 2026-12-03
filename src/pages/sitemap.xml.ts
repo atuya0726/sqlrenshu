@@ -40,6 +40,16 @@ const updatedPaths: Record<string, string> = {
   ...Object.fromEntries(revisedOnNov26.map((path) => [path, '2026-11-26'])),
   '/practice/like/': '2026-12-02',
   '/practice/like/like-06/': '2026-12-02',
+  ...Object.fromEntries([
+    '/', '/sql/', '/practice/',
+    '/sql/exists/', '/sql/insert/', '/sql/create-index/',
+    '/sql/create-table/', '/sql/alter-table/', '/postgresql/lateral/',
+    '/practice/full-outer-join/', '/practice/full-outer-join/full-outer-join-07/',
+    '/practice/alter-table/', '/practice/alter-table/alter-table-10/',
+    '/practice/lateral/', '/practice/create-index/',
+    ...Array.from({ length: 6 }, (_, index) => `/practice/lateral/lateral-${String(index + 1).padStart(2, '0')}/`),
+    ...Array.from({ length: 8 }, (_, index) => `/practice/create-index/create-index-${String(index + 1).padStart(2, '0')}/`),
+  ].map((path) => [path, '2026-12-03'])),
 };
 
 export function lastModified(path: string) {
