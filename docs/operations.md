@@ -72,6 +72,7 @@ Claude の共通スキル `search-console` と `cloudflare-web-analytics` で取
 
 ## ユーザーに依頼中
 
+- [ ] 既存の Worker `sqlrenshu` を Cloudflare Workers Builds に接続する。対象は GitHub の `atuya0726/sqlrenshu`、本番ブランチは `main`、ルートは `/`。Build command は `pnpm test && pnpm build`、Deploy command は `pnpm exec wrangler deploy`。プレビューは無効にし、ビルド変数 `PUBLIC_CF_ANALYTICS_TOKEN` にローカルの `.env` と同じ値を登録する。Cloudflare の設定画面でこの Worker 用のビルドトークンを作成する。GitHub からのビルド成功と本番の再計測を確認したら、公開手順を push に切り替える。
 - [ ] AdSense の「サイト」で `sqlrenshu.com` の未完了タスクを確認し、再審査をリクエストする（12/2 の判断）。11/26 に全379問へ入力データと実行結果を掲載し、49問の解説を加筆した。所有権確認用のメタタグと `ads.txt` は本番で確認済み。Search Console では、11/30 時点で noindex が残っていた `/practice/select/select-01/` が12/1 の再クロールで登録された。12/14 の再計測は検索の改善を追うために行う。Google の[公開要件](https://support.google.com/adsense/answer/9724?hl=ja)に検索インデックス件数の下限は示されていない。
 - [ ] Search Console の URL 検査で、11/30時点で未登録だった基礎ガイド（`/sql/order-by/`、`/sql/like/`、`/sql/group-by/`、`/sql/having/`、`/sql/left-join/`、`/sql/update/`、`/sql/delete/`）の現状を確認し、未登録のものと旧 noindex が残る `/practice/join/join-05/` のインデックス登録をリクエストする。
 - [ ] Search Console の「サイトマップ」で、エラーになっている `https://www.sqlrenshu.com/sitemap.xml` を削除する。`https://sqlrenshu.com/sitemap.xml` の送信し直しは不要になった（Google が 11/23 に読み直し、480件を認識した。今は492件）
