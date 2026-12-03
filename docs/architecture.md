@@ -187,7 +187,7 @@ Astroは`output: static`、Cloudflare adapterなし。`pnpm build`の`dist/`を`
 }
 ```
 
-デプロイは`pnpm deploy`。本番前にWorker名、`site`、robots.txtのoriginを実ドメインへ置換する。ハッシュ付き`/_astro/*`は`_headers`でimmutable cacheにする。
+本番のデプロイは GitHub の `main` への push を受けた Cloudflare Workers Builds が行う。Build command は `pnpm test && pnpm build`、Deploy command は `pnpm exec wrangler deploy`。解析タグ用の `PUBLIC_CF_ANALYTICS_TOKEN` は Cloudflare のビルド変数に登録する。ハッシュ付き `/_astro/*` は `_headers` で immutable cache にする。
 
 ## 10. MVP実装順序
 

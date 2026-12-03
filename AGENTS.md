@@ -31,7 +31,7 @@
 pnpm dev      # 開発サーバー
 pnpm test     # 全テスト。模範解答を PGlite で実際に実行する
 pnpm build    # 型チェックとビルド
-pnpm deploy   # ビルドして本番へデプロイ
+pnpm deploy   # 手動で本番へデプロイする必要がある場合のみ
 ```
 
 ## 内容を変えるときの決まり
@@ -47,7 +47,7 @@ pnpm deploy   # ビルドして本番へデプロイ
 
 1. `pnpm test` と `pnpm build` を通す。
 2. コミットして `origin main` へプッシュする。
-3. `pnpm deploy` を実行する。
+3. Cloudflare Workers Builds で、プッシュしたコミットのテスト・ビルド・デプロイの成功を確認する。
 4. 本番 URL で変更を確かめる。
 
 デプロイはユーザーから一任されている（2026-11-13）。テストかビルドが落ちた状態ではデプロイしない。

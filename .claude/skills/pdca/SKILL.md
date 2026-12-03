@@ -101,7 +101,7 @@ description: SQL練習室の定期運用（週2回）を1周回す。月曜は�
 1. `pnpm test` と `pnpm build` を通す。
 2. 落ちたら直す。直せなければ、変更を `git stash` で退避し、デプロイせずに報告する。
 3. コミットして `git push origin main`。コミットは施策ごとに分ける。
-4. `pnpm deploy`。
+4. Cloudflare Workers Builds で、プッシュしたコミットのテスト・ビルド・デプロイの成功を確認する。
 5. 本番 URL で、変更が出ていることを確かめる。出ていなければ原因を調べる。
 
 ## 6. 記録する

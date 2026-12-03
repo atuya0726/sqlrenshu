@@ -13,7 +13,7 @@
 - 計測: Search Console と Cloudflare Web Analytics をスキルで取得できる。Web Analytics は 9月から計測されている。
 - 収益: 11/13 申請の AdSense は「有用性の低いコンテンツ」で不承認。広告は無効で、枠とラベルも出力しない。
 - 必須ページ: `/about/`、`/privacy/`、`/contact/`。運営者名は「SQL練習室 運営者」、連絡先はメール。
-- 運用基盤: GitHub（`origin`、公開）。デプロイは一任。月曜と木曜の朝7時に launchd で無人実行。
+- 運用基盤は GitHub（`origin`、公開）と Cloudflare Workers Builds。`main` への push でテスト・ビルド・本番デプロイを実行する。月曜と木曜の朝7時に launchd で無人実行。
 - インデックス（11/30 の抜き取り）: ガイド56本は登録済み25、検出のみ20、未認識11（11/16 は49本で 12、3、34）。問題43件は登録済み16、検出のみ11、未認識8、noindex で除外8（11/16 は40件で 6、1、25、8）。noindex の8件は 9月のクロールのままで、本番のページに noindex は無い。Google の再クロール待ち。
 - 本番の版: 9/16 版が 11/13 まで出ていた。11/13 に全ページを新版へ入れ替えた。11/10 までの数字は 9/16 版のもの。
 
@@ -72,7 +72,6 @@ Claude の共通スキル `search-console` と `cloudflare-web-analytics` で取
 
 ## ユーザーに依頼中
 
-- [ ] 既存の Worker `sqlrenshu` を Cloudflare Workers Builds に接続する。対象は GitHub の `atuya0726/sqlrenshu`、本番ブランチは `main`、ルートは `/`。Build command は `pnpm test && pnpm build`、Deploy command は `pnpm exec wrangler deploy`。プレビューは無効にし、ビルド変数 `PUBLIC_CF_ANALYTICS_TOKEN` にローカルの `.env` と同じ値を登録する。Cloudflare の設定画面でこの Worker 用のビルドトークンを作成する。GitHub からのビルド成功と本番の再計測を確認したら、公開手順を push に切り替える。
 - [ ] AdSense の「サイト」で `sqlrenshu.com` の未完了タスクを確認し、再審査をリクエストする（12/2 の判断）。11/26 に全379問へ入力データと実行結果を掲載し、49問の解説を加筆した。所有権確認用のメタタグと `ads.txt` は本番で確認済み。Search Console では、11/30 時点で noindex が残っていた `/practice/select/select-01/` が12/1 の再クロールで登録された。12/14 の再計測は検索の改善を追うために行う。Google の[公開要件](https://support.google.com/adsense/answer/9724?hl=ja)に検索インデックス件数の下限は示されていない。
 - [ ] Search Console の URL 検査で、11/30時点で未登録だった基礎ガイド（`/sql/order-by/`、`/sql/like/`、`/sql/group-by/`、`/sql/having/`、`/sql/left-join/`、`/sql/update/`、`/sql/delete/`）の現状を確認し、未登録のものと旧 noindex が残る `/practice/join/join-05/` のインデックス登録をリクエストする。
 - [ ] Search Console の「サイトマップ」で、エラーになっている `https://www.sqlrenshu.com/sitemap.xml` を削除する。`https://sqlrenshu.com/sitemap.xml` の送信し直しは不要になった（Google が 11/23 に読み直し、480件を認識した。今は492件）
@@ -122,3 +121,4 @@ Claude の共通スキル `search-console` と `cloudflare-web-analytics` で取
 - 2026-11-30: インデックスを再計測（ガイド56本、問題43件）。登録済みはガイド25、問題16で、11/16 の2倍強。noindex 除外の8件は 9月のクロールのまま変わらず、本番のページに noindex と X-Robots-Tag が無いことを `/practice/select/select-01/` で確かめた。原因は再クロールが来ていないこと。
 - 2026-11-30: EXISTS（競合7本）、インデックス（12本）、実行計画（8本）の競合調査。EXISTS の自分のページは4節だけで、LEFT JOIN ... IS NULL との比較、IN との違い、性能、SELECT 句、UPDATE・DELETE が無い。インデックスと実行計画は、実行環境も PostgreSQL 向けの練習問題も0本。仕様3件を足して計4件。本文の変更は無し。次回（12/3 木）は仕様1（`/sql/exists/` に6節）を実装する。
 - 2026-12-03: EXISTSとINSERTを加筆し、LATERALの演習6問、CREATE INDEXのガイドと演習8問を追加。全1,177テストと型チェック・静的ビルドが通過。
+- 2026-12-03: Cloudflare Workers Builds を GitHub の `main` に接続。空コミット `a8887da` の push で1,177テストと自動デプロイが成功し、本番トップの Cloudflare Web Analytics と GA4 のタグを確認した。
