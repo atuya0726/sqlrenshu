@@ -4,73 +4,13 @@
 
 月曜の「調査の回」で更新し、木曜の「実装の回」で「仕様」を上から実装する。
 
-## 仕様と実装状況
+## 仕様
 
-12/3 に EXISTS、INSERT、CREATE INDEX を実装した。LATERAL は最新注文・未注文の顧客・絞り込みの位置・同額時の順序・期間指定・集計の6問を追加した。仕様4の EXPLAIN は実装待ち。以下に各テーマの調査時の仕様を残す。
+実装待ちは4件（2026-12-07）。上から実装する。12/3 に実装した EXISTS、INSERT、CREATE INDEX の仕様は消した（調査の比較表は「テーマごとの差」に残る）。
 
-### 仕様1: `/sql/exists/` に6節を足す
+### 仕様1: `/sql/explain/`（新規）と演習
 
-- 優先度: 高
-- 種類: 既存ページの加筆。title と description は変えない
-- 対象の検索語: not exists（表示40、順位10.3）、postgresql not exists（7、6.6）、sql not exists（3、11.3）。ページ全体は表示82、順位11.5（10/31〜11/27）。表示のあるガイドの中で、まだ手を入れていない最大のページ
-- 根拠: 11/30 に競合7本を読んだ。自分のページは h2 が4節で、CASE（11/21 に7節を足した）や UNION より薄い。競合が扱い自分に無いのは、UPDATE・DELETE での EXISTS（4本）、IN との違い（5本、どれも浅い）、JOIN との比較（3本）と LEFT JOIN ... IS NULL への書き換え（2本）、SELECT 句や CASE の中の EXISTS（2〜3本）、性能（深いのは RJC の1本）。サジェストに「not exists 遅い」「not exists left join パフォーマンス」「not exists not in 違い」「sql exists select句」「sql exists in」がある。NOT IN と NULL の実例、相関を外した場合、演習は自分のほうが強い
-- 足すもの:
-  - h2「NOT EXISTS・NOT IN・LEFT JOIN ... IS NULL の3つの書き方を比べる」: 注文のない顧客を3通りで書き、結果が同じになる例。続けて、サブクエリ側に NULL があると NOT IN だけ0件になる例（今の「よくある間違い」の内容をここへ移し、結果表を付ける）。使い分けを1段落
-  - h2「EXISTS と IN の違い」: 同じ結果になる例を並べる。複数の列で突き合わせるとき、相関条件に等号以外を使うときは EXISTS、値のリストなら IN
-  - h2「NOT EXISTS は遅いのか：実行計画で確かめる」: NOT EXISTS と LEFT JOIN ... IS NULL の EXPLAIN を並べる。PostgreSQL がどちらも Anti Join にするかを PGlite で実行して確かめ、実際の出力を載せる。表が小さいので時間の比較はせず、計画の形だけを見せると断る。NOT IN の計画も実行して確かめ、違いがあれば書く
-  - h2「SELECT 句と CASE の中で EXISTS を使う」: 顧客ごとに「注文あり」の真偽の列を出す例、CASE で文字に変える例
-  - h2「UPDATE・DELETE の WHERE で EXISTS を使う」: 例を各1つ（節は同じ初期状態から始まる）。`/sql/update-from/` と `/sql/delete-using/` へリンク
-  - h2「NOT EXISTS の入れ子で『すべて〜である』を表す」: 「注文がすべて支払済みの顧客」。今の3節目（EXISTS は「すべてが paid」ではない）から続ける。注文が0件の顧客も条件を満たす点を結果表で見せる
-  - FAQ 2件: 「SELECT 1 と SELECT * で結果は変わるか」「EXISTS と IN はどちらが速いか」（計画は PostgreSQL が決める。断定しない）
-  - `related` に `not-in`、`update-from`、`delete-using` を足す（今は `/sql/not-in/` へのリンクが無い）
-- 入れないもの: 他製品の構文の違い、時間の実測、HAVING と INSERT での EXISTS
-- 確かめること: 公式の「サブクエリ式」（EXISTS、IN、NOT IN）で、NOT IN と NULL の評価と、EXISTS のサブクエリの出力リストが無視されることを確かめる。Anti Join になるかは PGlite の EXPLAIN の実物で確かめる（UNION のガイドで EXPLAIN の出力を載せた前例がある）。演習に問題を足すかは、`src/questions/exists.ts` の ID の採番を見てから決める（途中に足すと章末問題の URL が変わるなら足さない）
-- 評価: 実施の28日後に、`/sql/exists/` の表示と「not exists」の順位、「遅い」「left join」「not in」「select」を含む検索語が出るかを見る
-
-### 仕様2: `/sql/insert/` に5節を足す
-
-- 優先度: 中
-- 種類: 既存ページの加筆。title と description は変えない
-- 対象の検索語: sql insert文（表示5、順位9.6）、insert into values（4、8.0）、sql insert into values（1、10.0）、insert into 書き方（1、17.0）。ページ全体は表示20、順位9.0（10/31〜11/27 でも同じ）
-- 根拠: 11/23 に読んだ競合9本のうち、列名省略の危険は4本、NULL は3本が明確に扱う。エラーを実際の文面で見せるのは3本、自動採番を詳しく扱うのは1本、引用符のエスケープは2本、日付の書き方は0本。自分のページは「よくある間違い」が文章だけで、エラーの実物が無い。サジェストに「sql insert文 null」「nullを入れる」「省略」「自動採番」がある。複数行、INSERT ... SELECT、RETURNING、DEFAULT は扱い済み
-- 足すもの:
-  - h2「列名のリストを省略する書き方と、その危険」: 全列を定義順に書けば通る例。値が足りないとき PostgreSQL がどう扱うかを実行で確かめて書く（競合の RJC の記述に食い違いがあるという報告があり、ここは正確に書けば差になる）
-  - h2「NULL を入れる」: VALUES に NULL と書く形と、列を省略する形。NOT NULL の列に入れたときのエラー例
-  - h2「連番の列（SERIAL、GENERATED ... AS IDENTITY）は省略して自動で振る」: 例で使う表に連番の列が無ければ、節の中で小さな表を作る。DEFAULT キーワードを書く形も
-  - h2「文字列と日付の書き方」: 単引用符、文字列の中の単引用符は2つ重ねる、日付は 'YYYY-MM-DD'
-  - 「よくある間違い」を `failing` のエラー例に置き換える: 主キーの重複、列数と値の数の不一致、型の不一致（文面は PGlite の実物）
-  - FAQ 1件: 複数行の INSERT は1行でも失敗すると全行が入らない（本文にあるが FAQ に無ければ）
-- 入れないもの: 速度の実測、COPY、他製品の UPSERT（ON CONFLICT は `/postgresql/on-conflict/` へのリンクで足りる）
-- 確かめること: 公式の INSERT のページで、列リストを省略したときの値の対応（「先頭から N 列」）と DEFAULT VALUES、IDENTITY 列への明示的な値（OVERRIDING）を確かめる。PGlite で SERIAL と IDENTITY が動くこと
-- 評価: 実施の28日後に、`/sql/insert/` の表示と「sql insert文」の順位、「null」「自動採番」「省略」を含む検索語が出るかを見る
-
-### 仕様3: `/sql/create-index/`（新規）と演習
-
-- 優先度: 中
-- 種類: 新しいガイド1本と、演習カテゴリ `create-index`（8問が目安）。URL は `/sql/index/` にしない（一覧の `index.html` と紛らわしい）
-- 対象の検索語: Search Console にはまだ出ていない。サジェストは「sql インデックス」とは、わかりやすく、確認、使い方、仕組み、作り方、削除、デメリット、貼り方（11語）。11/21 の品ぞろえ比較で、競合9サイト中5サイトが持ち自分に無いテーマ
-- 根拠: 11/30 に競合12本を読んだ。入門の記事は実行結果が無いものが多く（EXPLAIN の実物をテキストで載せるのは4本で、どれも「効かない条件」に絞った記事）、MySQL 前提か製品不明が半分。PostgreSQL での確認方法は1本、DROP INDEX は3本、UNIQUE は3本、主キーで自動で作られることは2本（一言）。「貼る → EXPLAIN で Seq Scan が Index Scan に変わる」を1本の流れで見せる日本語の記事は、読んだ範囲に無い。実行環境は0本、練習問題は0本
-- 足すもの（h2）:
-  - 「インデックスとは：探す列の索引」: 仕組みは短く（B-tree は名前と「並び順を持つ」まで）
-  - 「CREATE INDEX でインデックスを作る」
-  - 「作ったインデックスを確認する」: `pg_indexes` を SELECT する（psql の `\d` は PGlite で使えないので、使えないと書く）
-  - 「主キーと UNIQUE には自動でインデックスが付く」: CREATE TABLE 直後の `pg_indexes` を見せる
-  - 「EXPLAIN で使われているか確かめる」: 作る前の Seq Scan と作った後の計画を並べる。行数が少ないと作っても Seq Scan のままになるので、`generate_series` で行を増やした表を節の中で作る。必要なら ANALYZE を実行する。出力が安定する条件を PGlite で先に確かめる
-  - 「複数の列のインデックスと列の順序」: 先頭の列で絞る条件には使われ、2列目だけの条件では使われにくいことを EXPLAIN で見せる
-  - 「UNIQUE インデックスで重複を防ぐ」: 重複を入れたときの `failing` のエラー例
-  - 「インデックスが使われない書き方」: 列に関数をかける、前方一致でない LIKE、型の変換。それぞれ EXPLAIN の実物で確かめ、実際に使われなかったものだけを書く（競合の記事に不正確の疑いがある箇所。照合順序によって前方一致の LIKE でも使われないことがあるので、PGlite の挙動をそのまま書く）
-  - 「式インデックスと部分インデックス」: 各1例
-  - 「DROP INDEX で削除する」
-  - 「インデックスのデメリットと、どの列に作るか」: 更新のたびに保守が要る、容量。WHERE、JOIN、ORDER BY に使う列、値の種類が多い列
-  - FAQ: 何個まで作ってよいか（数の目安は書かず、判断のしかたを書く）、外部キーの列に自動で付くか（付かない。公式で確かめる）
-- 演習: 採点が「変更後の表の定義」の比較なら、インデックスを比べられるかを先に確かめる。比べられなければ、`pg_indexes` の結果で採点する形にする
-- 入れないもの: GIN、GiST、BRIN などの種類の解説（名前を挙げて公式へリンク）、INCLUDE、CONCURRENTLY、REINDEX、他製品の構文
-- 確かめること: 公式の「インデックス」の章（複数列、一意、式、部分）と CREATE INDEX。外部キーにインデックスが自動で作られないこと。計画はすべて PGlite の実物
-- 評価: 実施の28日後に、インデックスされるか、表示回数、出る検索語（インデックス、貼り方、create index、確認、削除）を見る
-
-### 仕様4: `/sql/explain/`（新規）と演習
-
-- 優先度: 中（仕様3の後。仕様3の「EXPLAIN で確かめる」節から送る）
+- 優先度: 高（11/30 に作成。`/sql/create-index/` の「EXPLAIN で確かめる」節から送る）
 - 種類: 新しいガイド1本と、演習カテゴリ `explain`。インデックスと1本にまとめない（競合は別のページで扱い、検索語も「貼り方、削除」と「見方、コスト」で分かれる）
 - 対象の検索語: Search Console にはまだ出ていない。サジェストは「sql 実行計画」とは、見方、コスト、コスト 目安、読み方、確認方法。「postgresql explain」analyze、analyze 見方、buffers、cost 目安、実行時間、オプション
 - 根拠: 11/30 に競合8本を読んだ（うち2本はスライド、1本は Oracle、1本は機械翻訳のベンダー文書）。Seq Scan は8本すべてが扱うが、Index Scan は4本、結合方式は4本（説明があるのは3本）、Sort は1〜2本、Aggregate は1本、見積もりと実測のずれは3〜4本、EXPLAIN ANALYZE が実際に実行される注意は4本。出力の例は1〜2ノードに偏る。PostgreSQL 向けの練習問題は0本、実行環境は0本
@@ -85,17 +25,75 @@
   - 「EXPLAIN ANALYZE は文を実際に実行する」: UPDATE や DELETE は BEGIN と ROLLBACK で囲む。実行して行が戻ることを見せる
   - 「見積もりと実際の行数がずれるとき」: ANALYZE で統計を更新する前後の rows を比べる（PGlite で差が出る例を作れた場合だけ載せる）
   - FAQ: cost の目安はいくつか、BUFFERS とは（1段落。PGlite で動くか確かめる）
-- 演習: 答えが計画の文字列だと採点しにくい。「計画が Index Scan になるようにインデックスを作る」（仕様3の採点を流用）か、「同じ結果で Sort の無い書き方にする」の形を検討する。採点できる形が作れなければ、演習は付けずにガイドだけ出し、仕様3の演習へ送る
+- 演習: 答えが計画の文字列だと採点しにくい。「計画が Index Scan になるようにインデックスを作る」（`create-index` の採点を流用）か、「同じ結果で Sort の無い書き方にする」の形を検討する。採点できる形が作れなければ、演習は付けずにガイドだけ出し、`/practice/create-index/` へ送る
 - 入れないもの: work_mem などの設定、auto_explain、JSON 形式の出力、他製品の実行計画
-- 確かめること: 公式の「EXPLAIN の利用」と EXPLAIN のリファレンス（オプション、cost の定義）。出力はすべて PGlite の実物で、版（17 系）を本文に書く
+- 確かめること: 公式の「EXPLAIN の利用」と EXPLAIN のリファレンス（オプション、cost の定義）。出力はすべて PGlite の実物で、版（17 系）を本文に書く。`/sql/create-index/`（12/3 公開）の EXPLAIN の節と重ならないよう、先にそのページを読む
 - 評価: 実施の28日後に、インデックスされるか、表示回数、出る検索語（実行計画、explain、見方、cost）を見る
+
+### 仕様2: `/sql/inner-join/` に4節を足す
+
+- 優先度: 高。ただし 11/13 の施策（LEFT JOIN との比較）の評価日 12/11 より後に実装する（12/14 の調査の回で評価してから。最短で 12/17 木）
+- 種類: 既存ページの加筆。title と description は変えない
+- 対象の検索語: inner join（表示144、順位9.6、クリック0）、innner join（4、10.8）、postgres inner join（3、6.3）、sql inner join（2、47.0）。ページ全体は表示206、順位9.2、クリック0（11/7〜12/4）。表示が3番目に多いガイドで、クリックが1件も無い
+- 根拠: 12/7 に競合8本を読んだ。日本語の専用ページは浅いか古い（2001、2007、2010年が3本、MySQL か SQL Server か Athena）。最も広いのは paiza の JOIN 全般の記事。自分のページの h2 は基本構文、顧客名を付ける、ON の確認、行が増える、一致しない行、LEFT JOIN との違い、AS の7節で、サジェストにある「複数」「複数テーブル」「on 複数条件」「where」「where 順番」「join 違い」に当たる節が無い（本番 HTML で確認。「JOIN と INNER JOIN は同じか」は FAQ にだけある）。競合で3つ以上の表は2本、ON の複数条件は1本、ON と WHERE は1本、自己結合は2本、性能は3本。競合の半分以上が扱って自分に無い論点は無く、差はサジェストの論点を結果表つきで埋めることで作る
+- 足すもの:
+  - h2「3つ以上の表を INNER JOIN でつなぐ」: orders、customers に3つ目の表（例で使う表に無ければ、既存のデータセットから商品か明細を選ぶ）。JOIN を1つ足すごとに結果がどう変わるかを見せる
+  - h2「ON に複数の条件を書く」: AND で2列を突き合わせる例、または結合キーに加えて絞り込みを書く例
+  - h2「ON と WHERE のどちらに条件を書くか」: INNER JOIN ではどちらに書いても結果は同じになる例を並べ、LEFT JOIN では変わるので `/sql/left-join/` へ送る。書く順番（FROM、JOIN ... ON、WHERE）を1段落
+  - h2「JOIN と INNER JOIN は同じ」: INNER を省いた形が同じ結果になる例。あわせて FROM にカンマで並べて WHERE でつなぐ古い書き方を1例（同じ結果になるが、結合条件の書き忘れに気づきにくい）
+  - Tips か短い節「USING で同じ名前の列をつなぐ」: 列が1つにまとまることを実行で確かめて書く
+  - FAQ 2件: 「内部結合と外部結合の違いは」（表で INNER、LEFT、RIGHT、FULL の残る行を示し、各ガイドへリンク）、「INNER JOIN は遅いのか」（断定しない。計画は PostgreSQL が決める。`/sql/explain/` が出ていればリンク）
+  - `related` に `self-join`、`cross-join`、`full-outer-join` を足す
+- 入れないもの: ベン図の画像（サジェストにあるが競合の本文で確認できたものは0本。表で「残る行」を示して代える）、相関サブクエリへの書き換え、他製品の構文
+- 確かめること: 公式の「結合テーブル」（INNER の省略、USING の出力列、ON と WHERE）。演習に問題を足すかは `join` カテゴリの採番を見てから決める（途中に足すと URL が変わるなら足さない）
+- 評価: 実施の28日後に、「inner join」の順位とクリック、「複数」「where」「on」を含む検索語が出るかを見る
+
+### 仕様3: `/sql/full-outer-join/` に5節を足す
+
+- 優先度: 中
+- 種類: 既存ページの加筆。title と description は変えない
+- 対象の検索語: full outer join（表示13、順位9.0）、sql full outer join（5、10.6）、full outer join とは（3、14.3、クリック2）、postgresql full outer join（1、7.0）。ページ全体は表示82、順位6.8、クリック3（11/7〜12/4）。ガイドの中で CTR が最も高い（3.7%）。11/30 までの記録には出ていなかったページ
+- 根拠: 12/7 に競合7本を読んだ（ほかに2本は 403）。最も強いのは RJC（2026-10 更新、PostgreSQL・MySQL・SQLite で実行、製品別の表、MySQL での代替2通り）。自分は差分の取り出し（IS NULL の2節）と COALESCE が競合より厚いが、UNION での代替（競合3本）、CROSS JOIN との違い（3本）、製品ごとの対応（3本）、集計（3本）、USING（2本）、3つ以上の表（1本）が無い。サジェストは「cross join 違い」「使い道」「3つ以上」「using」「vs union」「mysql」「完全外部結合 union」
+- 足すもの:
+  - h2「FULL OUTER JOIN の使い道」: 2つの名簿や月ごとの集計を突き合わせる、予定と実績を比べる。今は FAQ に1問だけなので、例を1つ付けて節にする
+  - h2「USING で書くとキーの列が1つにまとまる」: COALESCE の節の次に置く。USING の出力列がどうなるかを実行で確かめる
+  - h2「LEFT JOIN と UNION で同じ結果を作る」: FULL OUTER JOIN を使えない製品（MySQL）での書き方として、LEFT JOIN と RIGHT JOIN（または向きを入れ替えた LEFT JOIN）を UNION でつなぐ。UNION が重複行を消すので結果が変わる場合があることを、UNION ALL と IS NULL の形と並べて見せる。PGlite で FULL OUTER JOIN と同じ結果になることを確かめる。`/sql/union/` へリンク
+  - h2「CROSS JOIN との違い」: 行数を並べる（FULL OUTER JOIN は一致と未一致、CROSS JOIN は全部の組み合わせ）。`/sql/cross-join/` へリンクし、`related` に足す
+  - h2「3つ以上の表を FULL OUTER JOIN でつなぐ」: 3つ目の表をつなぐとき、ON に COALESCE でまとめたキーを使わないと行が分かれることを結果で見せる（実行して確かめてから書く）
+  - FAQ 1件: 「MySQL で FULL OUTER JOIN は使えるか」（対応の有無は各製品の公式で確かめられた範囲だけを書く。確かめられなければ MySQL だけにする）
+- 入れないもの: 製品別の対応表（公式で確かめる手間に対して PostgreSQL のサイトとしての価値が小さい。FAQ にとどめる）、ベン図の画像、集計との組み合わせ
+- 確かめること: 公式の「結合テーブル」（FULL JOIN、USING）。MySQL が FULL OUTER JOIN を持たないことは MySQL の公式 JOIN 構文で確かめる
+- 評価: 実施の28日後に、ページの表示と「full outer join」の順位、「union」「cross join」「using」「3つ」を含む検索語が出るかを見る
+
+### 仕様4: `/sql/create-view/`（新規）と演習
+
+- 優先度: 中
+- 種類: 新しいガイド1本と、演習カテゴリ `create-view`（6〜8問）
+- 対象の検索語: Search Console にはまだ出ていない。サジェストは「sql ビュー」とは、作成、テーブル 違い、確認、更新。「sql view」更新、作成、使いどころ、create or replace。「postgresql view」削除、一覧、確認、更新、drop、定義 確認、更新 タイミング。「create view」as select、構文、select 違い。11/21 の品ぞろえ比較で競合9サイト中6サイトが持ち、12/7 の点検でも sql-reference と sql-learning が持つ
+- 根拠: 12/7 に競合8本を読んだ。8本とも実行環境が無く、結果表があるのは4本、PostgreSQL を対象にするのは1本（2019年、PostgreSQL 11）。CREATE OR REPLACE VIEW、ビューの一覧と定義の確認、WITH CHECK OPTION は0本、DROP VIEW は2本、更新できる条件を具体的に書くのは2本。サジェストの「確認」「定義 確認」「削除」「create or replace」「更新」に答えるページが読んだ範囲に無い
+- 足すもの（h2）:
+  - 「ビューとは：SELECT 文に名前を付けて保存したもの」: データは持たない。テーブルとの違いを表で
+  - 「CREATE VIEW でビューを作る」「ビューを SELECT する」: 結合と集計を隠す例。元の表を更新するとビューの結果も変わることを見せる
+  - 「ビューの一覧と定義を確認する」: `pg_views`、`information_schema.views`、`pg_get_viewdef`（PGlite で動くものだけ。psql の `\d+` は使えないと書く）
+  - 「CREATE OR REPLACE VIEW で定義を変える」: 列を末尾に足すのは通り、列を消す・順序や型を変えるとエラーになることを `failing` で見せる（公式と実行で確かめる）
+  - 「DROP VIEW で削除する」: 元の表を DROP しようとすると依存のエラーになる例、CASCADE
+  - 「ビューを通して更新する」: 単純なビューは INSERT、UPDATE、DELETE できる。集計や DISTINCT を含むビューはできないことをエラーの実物で。更新できる条件は公式の CREATE VIEW の「更新可能ビュー」をそのまま確かめて書く
+  - 「WITH CHECK OPTION でビューの条件から外れる更新を防ぐ」
+  - 「ビュー、WITH（CTE）、サブクエリの使い分け」: `/sql/with/`、`/sql/subquery/` へリンク
+  - 「マテリアライズドビューとの違い」: CREATE MATERIALIZED VIEW と REFRESH が PGlite で動けば例を載せる。動かなければ説明だけ
+  - FAQ: ビューは遅いのか（断定しない。問い合わせのたびに元の SELECT が実行される）、ビューにインデックスは作れるか（公式で確かめる）
+- 演習: 採点は create-table の「作った定義で採点」を流用できるか先に確かめる。できなければ、ビューを作ったうえで `SELECT * FROM ビュー` の結果で採点する
+- 入れないもの: 権限（GRANT。PGlite で試しにくい）、他製品のアルゴリズムや SQL SECURITY、再帰ビュー
+- 確かめること: 公式の CREATE VIEW（更新可能ビューの条件、CHECK OPTION、OR REPLACE の制約）、DROP VIEW、「ルールとビュー」は読まなくてよい。出力とエラー文はすべて PGlite の実物
+- 評価: 実施の28日後に、インデックスされるか、表示回数、出る検索語（ビュー、create view、確認、更新、削除）を見る
 
 次に仕様にする候補（上から）。
 
-- ビュー（新しいガイド）: 競合9サイト中6サイトが持つ。サジェスト5語（とは、作成、テーブル 違い、更新、確認）
-- DISTINCT ON の競合調査: `/postgresql/distinct-on/` は表示20、順位8.1で変わらず
-- LATERAL の演習は12/3に追加。ガイドは「postgresql lateral」「left join lateral」系の検索表示と、演習ページへの訪問を追う
-- NULL と空文字: 「postgresql null 空文字」（表示4、順位11.2）が問題ページ coalesce-03 に出ている。`/sql/coalesce/` に「空文字はNULLではない」の節はあるが、サジェストの「判定」「変換」「置き換え」（NULLIF と COALESCE の組み合わせ）を扱っているかは未確認。`/sql/nullif/` と合わせて読む
+- NULL のまとめページ: 12/7 の品ぞろえ点検で sql-learning が専用レッスンを持つ。自分は coalesce、nullif、is-distinct-from に分かれ、「NULL の扱い」を1本で読めるページが無い。「postgresql null 空文字」（表示4、順位11.2）が問題ページ coalesce-03 に出ている。需要はサジェストで確かめてから
+- SQL の処理順序（FROM → WHERE → GROUP BY → …）: sql-learning が持つ。サジェスト未取得
+- DISTINCT ON の競合調査: `/postgresql/distinct-on/` は表示25、順位7.8で変わらず
+- CAST: `/sql/cast/` は表示33、順位6.2（11/7〜12/4）。検索語は「sql castとは」「sql cast int」など各1で、ほかは匿名化。型変換関数の専用ページを sql-reference が持つ
+- トランザクション、データ型、数値関数: 11/21 の品ぞろえ比較からの持ち越し
 - COUNT、BETWEEN の専用ページ: `/sql/distinct/` の評価（2026-12-19）を見てから
 - CASE の演習に AND・OR の問題を足す: `case` カテゴリは問題の ID が並び順で決まるため、途中に足すと章末問題の URL が変わる。足すなら採番の仕組みを先に直す
 
@@ -107,13 +105,14 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 |---|---|---|---|---|---|---|
 | CASE | `/sql/case/` | 133、8.9 | sql case文（15、10.3）、sql case 文（3、18.3）、sql case null（3、13.7）、oracle sql case（3、23.0） | 伸ばせる、派生の検索語 | 11/21 に競合調査し、複数条件、LIKE、入れ子、WHERE、ORDER BY、UPDATE の7節を足した | 評価待ち（12/19） |
 | UNION ALL | `/sql/union/` | 53、9.9 | union all（19、8.0）、union union all 違い 系（各2、約10）、sql union all order by（2、10.0） | 伸ばせる、派生の検索語 | 11/21 に競合調査し、出所の列、GROUP BY、重複の件数、実行計画の4節とエラー例を足した | 評価待ち（12/19） |
-| INNER JOIN | `/sql/inner-join/` | 53、6.8 | inner join（19、9.3） | 伸ばせる | 11/13 に LEFT JOIN との比較を足した。12/11 の評価まで触らない | 評価待ち |
+| INNER JOIN | `/sql/inner-join/` | 53、6.8 | inner join（19、9.3） | 伸ばせる | 11/13 に LEFT JOIN との比較を足した。12/7 は表示206、順位9.2、クリック0。競合8本を読み、3つ以上の表、ON の複数条件、ON と WHERE、INNER の省略の節が無いと分かった。実装は 12/11 の評価の後 | 仕様2（12/7） |
 | SELECT | `/sql/select/` | 35、6.8 | 検索語は匿名化されていて見えない | 伸ばせる | 前回は順位50より下で見送りにしたが、ページの平均順位は6.8に上がった。どの語で出ているかを次回確かめる | 未調査 |
 | ON CONFLICT | `/postgresql/on-conflict/` | 28、6.0 | on conflict do nothing（4、7.2） | 伸ばせる | DO NOTHING、DO UPDATE、MERGE を扱い済み。内容の不足は見当たらない。順位の推移を見る | 様子見 |
 | RETURNING | `/postgresql/returning/` | 28、7.1 | postgresql returning（4、7.5）、returning postgres（3、6.0）、postgresql update returning（2、8.0） | 伸ばせる | INSERT、UPDATE、DELETE の例を扱い済み。同上 | 様子見 |
 | DISTINCT ON | `/postgresql/distinct-on/` | 20、8.1 | sql distinct on（2、9.5） | 伸ばせる | 表示は 11/15 以降に出た。競合調査の候補 | 未調査 |
-| NOT EXISTS | `/sql/exists/` | 82、11.5（11/30） | not exists（40、10.3）、postgresql not exists（7、6.6）、sql not exists（3、11.3） | 伸ばせる、派生の検索語 | 11/30 に競合7本を読んだ。h2 は4節だけで、LEFT JOIN ... IS NULL との比較、IN との違い、性能、SELECT 句と CASE、UPDATE・DELETE が無い。11/21 の「不足は見当たらない」は競合を読まずに出した判断で、誤りだった | 仕様1（11/30） |
-| INSERT | `/sql/insert/` | 20、9.0 | sql insert文（5、9.6）、insert into values（4、8.0） | 伸ばせる、派生の検索語 | 11/23 に競合9本を読んだ。列名省略の危険、NULL、連番、リテラル、エラーの実物が無い | 仕様2（11/23） |
+| NOT EXISTS | `/sql/exists/` | 82、11.5（11/30） | not exists（40、10.3）、postgresql not exists（7、6.6）、sql not exists（3、11.3） | 伸ばせる、派生の検索語 | 11/30 に競合7本を読んだ。h2 は4節だけで、LEFT JOIN ... IS NULL との比較、IN との違い、性能、SELECT 句と CASE、UPDATE・DELETE が無い。11/21 の「不足は見当たらない」は競合を読まずに出した判断で、誤りだった。12/3 に実装 | 評価待ち（12/31） |
+| INSERT | `/sql/insert/` | 20、9.0 | sql insert文（5、9.6）、insert into values（4、8.0） | 伸ばせる、派生の検索語 | 11/23 に競合9本を読んだ。列名省略の危険、NULL、連番、リテラル、エラーの実物が無い。12/3 に実装 | 評価待ち（12/31） |
+| FULL OUTER JOIN | `/sql/full-outer-join/` | 82、6.8（12/7） | full outer join（13、9.0）、sql full outer join（5、10.6）、full outer join とは（3、14.3） | 伸ばせる、派生の検索語 | 12/7 に競合7本を読んだ。差分の取り出しと COALESCE は厚いが、UNION での代替、CROSS JOIN との違い、USING、3つ以上の表、使い道の節が無い | 仕様3（12/7） |
 | LATERAL、FILTER | `/postgresql/lateral/`、`/postgresql/filter/` | 14、7.3／10、6.8 | postgresql join lateral（1、4.0）、sql count filter（1、9〜10） | 伸ばせる | PostgreSQL 固有機能は順位6〜8にそろっている | 未調査 |
 | 文字列関数 | `/sql/string-functions/` | 11、14.2 | postgresql substring（1、89） | 意図に合っていない | 関数ごとのページを求められている可能性がある | 未調査 |
 | NULL と空文字 | `/sql/coalesce/`（出ているのは問題 coalesce-03） | — | postgresql null 空文字（4、11.2） | 派生の検索語 | `/sql/coalesce/` に「空文字はNULLではない」の節がある（11/23 に見出しで確認）。判定、変換、置き換えまで扱うかは未確認 | 候補（11/23） |
@@ -139,7 +138,14 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 - （11/30）個別の問題ページが検索に出始めた（ページ別102行のうち約50行、どれも表示1〜7）。create-table、alter-table、delete-using、is-distinct-from、insert の問題が多い。`http://` の URL はまだ15行ある（11/21 に HTTPS へ転送済み。再クロール待ち）。
 - （11/30）直近7日の訪問は直接110、Bing 65、Google 19、classroom.google.com 14（11/22〜29 の8日）。classroom の14はすべてトップページへの流入（11/25 の1日だけ）。Bing は65のうち39が `/practice/`。よく読まれたのは select、order-by、where、like、group-by の問題を順に解く流れ（各20〜38 PV）で、授業で使われた可能性がある（未確認）。
 
-次の競合調査の候補（上から）: LATERAL、DISTINCT ON、ビュー、SQL の練習（トップと `/practice/`）。
+- （12/7）検索（11/7〜12/4）は表示2208、クリック54、平均順位8.2。表示は 11/30 の1240から1.8倍。日別は 11/29〜12/3 が165〜197。検索語は199行（139行）。
+- （12/7）上位は union all（306、5.0、クリック4）、inner join（144、9.6、0）、sql case文（110、8.4、1）、not exists（49、10.3）、sql union all（43、8.7）、sql distinct（29、11.5）。「union all」は 7.2 → 5.0、「sql case文」は 9.6 → 8.4 に上がった（評価は 12/19）。ページ別は `/sql/union/` 554、`/sql/case/` 372、`/sql/inner-join/` 206、`/sql/exists/` 146、`/sql/distinct/` 118、`/postgresql/lateral/` 108、`/sql/alter-table/` 96、`/sql/full-outer-join/` 82。
+- （12/7）クリック54のうちトップ28、ガイド17、問題と一覧7。ガイドのクリックは 11/30 の6から増えた。`/sql/full-outer-join/` が初めて上位に出た（82、6.8、クリック3）。`/sql/inner-join/` は表示206でクリック0。この2本を競合調査にかけた。
+- （12/7）`/sql/distinct/` は表示118、順位15.9（11/30 は103、17.0）。「select distinct」は18.7、「sql select distinct」は27.8のまま。12/19 に評価する。
+- （12/7）個別の問題ページは63行、表示107、クリック1。`http://` の URL は18行残る。
+- （12/7）直近7日（12/1〜12/7 UTC）は PV 3724、訪問370。訪問は直接174、Bing 137、Google 30、Teams 10。入口は `/practice/` 116、トップ85、`/sql/case/` 16。select、order-by、where、like、group-by の問題が各30〜50 PV 読まれる流れは先週と同じ。Bing からの訪問は Google の4.5倍あるが、検索語は見えない。
+
+次の競合調査の候補（上から）: NULL のまとめ、SQL の処理順序、DISTINCT ON、CAST、SQL の練習（トップと `/practice/`）。
 
 ## 競合
 
@@ -158,8 +164,11 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 | SINT、@IT、sql-reference、Qiita のドリル | 企業ブログ、メディア | INSERT の入門。Qiita のドリルだけ練習10問つき | 基本形だけ、または古い（2010、2012年） | 2026-11-23 |
 | techmania、sejuku、pointsandlines、sqlhub（Oracle）、TECHSCORE、Qiita の1本、RJC（サブクエリの記事） | メディア、個人、企業ブログ | EXISTS の入門。techmania と Qiita は UPDATE・DELETE・CASE での利用まで。RJC は NOT IN の NULL、JOIN への書き換え、EXPLAIN ANALYZE の比較 | NULL を扱うのは2本。性能は RJC 以外は一般論。MySQL か Oracle、または製品不明。練習問題は0本 | 2026-11-30 |
 | クラスメソッド（DevelopersIO）の4本、issoh.co.jp の2本、ちょげぶろぐの2本、Zenn の2本、Qiita の3本、gihyo、Heroku、Guru99、AWS、スライド2本、@IT | 企業ブログ、個人、ベンダー文書 | インデックスと実行計画。クラスメソッドは PostgreSQL 17 の EXPLAIN の実物を載せる。issoh は複合インデックスと実行計画の読み方が広い | インデックスの入門は実行結果が無いものが多い。実行計画は1〜2ノードの例に偏る。MySQL、Oracle、製品不明が混じる。2009〜2017年のものがある | 2026-11-30 |
+| paiza ラーニング、Zenn の1本、gihyo（SQLアタマアカデミー）、@IT の2本、DevelopersIO、DataCamp 日本語版、Apidog | メディア、企業ブログ、個人 | INNER JOIN。paiza は JOIN 全般を1本で広く扱う（3表、ON の複数条件、ON と WHERE、自己結合、性能、FAQ） | 専用ページは浅いか古い（2001、2007、2010年）。MySQL、SQL Server、Athena。結果が画像のものが3本。DataCamp は本文が英語 | 2026-12-07 |
+| RJC、はてな（dk521123）、re-engines、sql-reference、techis、techmania、DataCamp 日本語版 | 企業ブログ、個人、メディア | FULL OUTER JOIN。RJC は3製品で実行し、MySQL での代替、製品別の表、判断表まで持つ | RJC 以外は基本構文と1例まで。COALESCE は3本、3つ以上の表は1本。実行環境と練習問題は0本 | 2026-12-07 |
+| Zenn の2本、ゆるふわデバッグ、abe-tatsuya、Trend Desk、Qiita の1本、ビズドットオンライン、バビロンテック | 個人、企業ブログ | ビュー。概念、メリットとデメリット、性能の一般論 | 結果表は4本だけ。PostgreSQL は1本（2019年）。OR REPLACE、一覧と定義の確認、CHECK OPTION は0本 | 2026-12-07 |
 
-11/21 に読んだ18ページのどれにも、その場で実行できる環境と練習問題は無かった。11/23 に INSERT と ALTER TABLE で各9本を読んだ（RJC と CodingLS は両方で最も広い）。実行環境は0本、練習問題は Qiita のドリル1本だけ。読み取りは Sonnet に任せ、WebFetch の要約越しなので、見出しの階層と「載っていない」という判定には漏れがありうる。11/30 に EXISTS で7本、インデックスで12本、実行計画で8本を読んだ（ほかに2本は 403 で取得できず）。実行環境は0本、PostgreSQL 向けの練習問題は0本。WebSearch は日本での順位を返さず、指定した検索語では日本語のページがあまり出なかったため、読んだ27本が実際の上位とは限らない。
+11/21 に読んだ18ページのどれにも、その場で実行できる環境と練習問題は無かった。11/23 に INSERT と ALTER TABLE で各9本を読んだ（RJC と CodingLS は両方で最も広い）。実行環境は0本、練習問題は Qiita のドリル1本だけ。読み取りは Sonnet に任せ、WebFetch の要約越しなので、見出しの階層と「載っていない」という判定には漏れがありうる。11/30 に EXISTS で7本、インデックスで12本、実行計画で8本を読んだ（ほかに2本は 403 で取得できず）。実行環境は0本、PostgreSQL 向けの練習問題は0本。WebSearch は日本での順位を返さず、指定した検索語では日本語のページがあまり出なかったため、読んだ27本が実際の上位とは限らない。12/7 に INNER JOIN で8本、FULL OUTER JOIN で7本（ほかに2本は 403）、ビューで8本を読んだ。23本とも実行環境は無く、練習問題は1本（1問）だけ。読み取りは Sonnet に任せた WebFetch の要約越しで、「扱っていない」は取得した本文に見つからなかったという意味。@IT の1本は1ページ目だけを読んだ。
 
 ### サイト全体の品ぞろえの差（2026-11-21）
 
@@ -187,6 +196,8 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 自分のほうが広いところ: ウィンドウ関数の細目（LAG／LEAD、フレーム、NTILE）、ROLLUP、JSONB、配列、MERGE、generate_series、PERCENTILE_CONT、PostgreSQL 固有機能。問題数353は、見た練習サイトの中で上位（sql-quest.com は sitemap 上で数百、sql-learning.net は132問でうち無料27問）。
 
 見立て: 競合に多くて自分に無いのは「表を作る側」（DDL、制約、インデックス、ビュー、トランザクション）と、基礎の語の専用ページ（DISTINCT、COUNT、BETWEEN）。今のサイトは「SELECT を書く側」に偏っている。DDL はブラウザで表を作って壊せるので、実行環境と相性が良い。
+
+12/7 の点検（月1回）。sql-reference.com の目次、sql-learning.net のレッスン一覧、javadrive の PostgreSQL 講座の目次（SELECT の章まで）、sql-quest.com のナビと sitemap の途中までを見た。11/21 の表に無く新しく見つかったのは、NULL の扱いの専用レッスン、SQL の処理順序、中間テーブルと多対多、ER 図（以上 sql-learning）、スキーマと search_path、一時テーブル、CREATE TABLE LIKE（以上 javadrive）、仕事の場面別の演習（sql-quest。人事、マーケティングなど）。NULL のまとめと処理順序を「次に仕様にする候補」に足した。javadrive の後半の章と sql-quest の sitemap の後半は取得できていない。
 
 ## テーマごとの差
 
@@ -326,4 +337,63 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 | Sort、Aggregate | 1〜2本、1本 | 同上 |
 | その場で実行、練習問題 | 0本、Oracle 向け1本 | 仕様4 で付ける |
 
-サジェストは「仕様」の3と4に書いた。
+サジェストは「仕様」の1に書いた（インデックスは 12/3 に実装済み）。
+
+### INNER JOIN（2026-12-07、競合8本）
+
+| 論点 | 競合 | 自分 |
+|---|---|---|
+| 基本構文 | 8本 | あり |
+| ON の意味、一致しない行が落ちる | 各約6本 | あり |
+| LEFT JOIN との違い | 約5本 | あり（11/13 に追加） |
+| 別名 | 4本 | あり |
+| 性能 | 3本 | 無い → 仕様2（FAQ） |
+| JOIN と INNER JOIN（INNER の省略） | 2本 | FAQ だけ → 仕様2 |
+| 3つ以上の表 | 2本 | 無い → 仕様2 |
+| 自己結合 | 2本 | 別ガイド（`/sql/self-join/`）。リンクが無い → 仕様2 |
+| ON の複数条件 | 1本 | 無い → 仕様2 |
+| ON と WHERE の違い、書く順番 | 1本 | 節が無い → 仕様2 |
+| カンマで並べる古い書き方 | 1〜2本 | 無い → 仕様2 |
+| USING | 0本 | 無い → 仕様2 |
+| 行が増える（1対多）の説明 | 0本 | あり |
+| ベン図 | 本文では確認できず | 無い（入れない） |
+| その場で実行、練習問題 | 0本（外部の実行環境へのリンクは2本）、paiza はドリルへリンク | あり |
+
+サジェスト: 「inner join」left join 違い、とは、複数、on 複数条件、書き方、on、outer join、join 違い。「sql inner join」使い方、outer join 違い、where、複数テーブル、where 順番。「内部結合」外部結合 違い、イメージ、ベン図。
+
+### FULL OUTER JOIN（2026-12-07、競合7本）
+
+| 論点 | 競合 | 自分 |
+|---|---|---|
+| 基本構文、両側の NULL | 7本 | あり |
+| OUTER の省略 | 4本 | あり（メモ） |
+| LEFT、RIGHT、INNER との違い | 3本（一部2本） | あり（行数の比較） |
+| COALESCE でキーをまとめる | 3本 | あり |
+| UNION での代替（MySQL） | 3本 | 無い → 仕様3 |
+| CROSS JOIN との違い | 3本 | 無い → 仕様3 |
+| 使い道 | 3本 | FAQ に1問 → 仕様3 |
+| 製品ごとの対応 | 3本 | 無い → 仕様3（FAQ のみ） |
+| 集計との組み合わせ | 3本 | 無い（入れない） |
+| 片方にしか無い行（IS NULL） | 2〜3本 | あり（2節。競合より厚い） |
+| USING | 2本 | 無い → 仕様3 |
+| WHERE と ON の条件の位置 | 2本 | WHERE の落とし穴だけ |
+| 3つ以上の表 | 1本 | 無い → 仕様3 |
+| その場で実行、練習問題 | 0本、0本 | あり |
+
+サジェスト: 「full outer join」cross join 違い、使い道、3つ以上、postgresql、mysql、oracle。「sql full outer join」とは、using、vs union、vs left join、excluding inner join。「完全外部結合」とは、union、ベン図。
+
+### ビュー（2026-12-07、競合8本）
+
+| 論点 | 競合 | 自分 |
+|---|---|---|
+| ビューとは、CREATE VIEW | 8本、8本 | ガイドが無い → 仕様4 |
+| テーブルとの違い、メリットとデメリット、性能 | 各約6本 | 同上 |
+| 元の表の変更の影響 | 5本 | 同上 |
+| 更新可能ビュー | 5本（条件が具体的なのは2本） | 同上 |
+| ビューを SELECT する例、マテリアライズドビュー、権限 | 各約4本 | 同上（権限は入れない） |
+| DROP VIEW | 2本 | 同上 |
+| ビューからビュー、CTE との使い分け | 1〜2本、0〜1本 | 同上 |
+| CREATE OR REPLACE VIEW、一覧と定義の確認、WITH CHECK OPTION | 各0本 | 同上 |
+| その場で実行、練習問題 | 0本、1本（1問） | 仕様4 で付ける |
+
+サジェストは「仕様」の4に書いた。
