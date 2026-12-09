@@ -1,8 +1,8 @@
-import { PGlite } from '@electric-sql/pglite';
 import { worker } from '@electric-sql/pglite/worker';
+import { createDatabase } from '../lib/createDatabase';
 
 worker({
   async init() {
-    return PGlite.create('memory://');
+    return createDatabase();
   },
 });

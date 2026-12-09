@@ -201,62 +201,13 @@ export const existsTopic: SqlTopic = {
     },
     {
       "heading": "NOT EXISTS・LEFT JOIN・NOT INの実行計画を比べる",
-      "body": "EXPLAINで3つの書き方を1回に表示します。Appendの下にNOT EXISTS、LEFT JOIN、NULLを候補から除いたNOT INの順に計画が並びます。この例では最初の2つはNested Loop Anti Joinになり、NOT INは注文の顧客IDをハッシュにして照合する別の計画です。表の件数や統計が変わると、選ばれる計画も変わります。",
+      "body": "EXPLAINで3つの書き方を1回に表示します。Appendの下にNOT EXISTS、LEFT JOIN、NULLを候補から除いたNOT INの順に計画が並びます。この例では最初の2つは同じHash Right Anti Joinになり、注文と対応しない顧客だけを残します。NOT INは注文の顧客IDをハッシュにして顧客を1行ずつ照合する別の計画です。表の件数や統計が変わると、選ばれる計画も変わります。",
       "code": "ANALYZE customers;\nANALYZE orders;\n\nEXPLAIN (COSTS OFF)\nSELECT c.id\nFROM customers c\nWHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)\nUNION ALL\nSELECT c.id\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.customer_id IS NULL\nUNION ALL\nSELECT c.id\nFROM customers c\nWHERE c.id NOT IN (\n  SELECT o.customer_id FROM orders o WHERE o.customer_id IS NOT NULL\n);",
       "resultTable": {
         "headers": [
           "QUERY PLAN"
         ],
-        "rows": [
-          [
-            "Append"
-          ],
-          [
-            "  ->  Nested Loop Anti Join"
-          ],
-          [
-            "        Join Filter: (o.customer_id = c.id)"
-          ],
-          [
-            "        ->  Index Only Scan using customers_pkey on customers c"
-          ],
-          [
-            "        ->  Materialize"
-          ],
-          [
-            "              ->  Seq Scan on orders o"
-          ],
-          [
-            "  ->  Nested Loop Anti Join"
-          ],
-          [
-            "        Join Filter: (o_1.customer_id = c_1.id)"
-          ],
-          [
-            "        ->  Index Only Scan using customers_pkey on customers c_1"
-          ],
-          [
-            "        ->  Materialize"
-          ],
-          [
-            "              ->  Seq Scan on orders o_1"
-          ],
-          [
-            "  ->  Index Only Scan using customers_pkey on customers c_2"
-          ],
-          [
-            "        Filter: (NOT (ANY (id = (hashed SubPlan 1).col1)))"
-          ],
-          [
-            "        SubPlan 1"
-          ],
-          [
-            "          ->  Seq Scan on orders o_2"
-          ],
-          [
-            "                Filter: (customer_id IS NOT NULL)"
-          ]
-        ]
+        "rows": [["Append"], ["  ->  Hash Right Anti Join"], ["        Hash Cond: (o.customer_id = c.id)"], ["        ->  Seq Scan on orders o"], ["        ->  Hash"], ["              ->  Seq Scan on customers c"], ["  ->  Hash Right Anti Join"], ["        Hash Cond: (o_1.customer_id = c_1.id)"], ["        ->  Seq Scan on orders o_1"], ["        ->  Hash"], ["              ->  Seq Scan on customers c_1"], ["  ->  Seq Scan on customers c_2"], ["        Filter: (NOT (ANY (id = (hashed SubPlan 1).col1)))"], ["        SubPlan 1"], ["          ->  Seq Scan on orders o_2"], ["                Filter: (customer_id IS NOT NULL)"]]
       }
     },
     {

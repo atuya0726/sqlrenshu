@@ -291,41 +291,13 @@ export const unionTopic: SqlTopic = {
     },
     {
       "heading": "UNIONがUNION ALLより遅くなりうる理由を実行計画で見る",
-      "body": "UNION ALLは2つの結果をつなぐだけですが、UNIONはつないだあとで、同じ行がないかを全行について調べます。この差は実行計画に表れます。SQLの前にEXPLAINを付けると、PostgreSQLがその文をどう処理するかを表示できます。下の結果では、それぞれの表を読んだ（Seq Scan）あとに、行を並べ替えるSortと、同じ行を1行にまとめるUniqueという段があります。UNION ALLの実行計画は、2つの表を読んでつなぐAppendだけで、SortもUniqueもありません。重複がないと分かっている場合や、重複も残したい場合は、UNION ALLを選びます。行数が少ないうちは、差はほとんど感じられません。実行計画の形は、データの量によって変わることがあります。",
+      "body": "UNION ALLは2つの結果をつなぐだけですが、UNIONはつないだあとで、同じ行がないかを全行について調べます。この差は実行計画に表れます。SQLの前にEXPLAINを付けると、PostgreSQLがその文をどう処理するかを表示できます。下の結果では、それぞれの表を読み（Seq Scan）、Appendでつないだあとに、HashAggregateという段があります。Group Keyの名前と点数が同じ行を1行にまとめる処理です。UNION ALLの実行計画は、2つの表を読んでつなぐAppendだけで、HashAggregateはありません。重複がないと分かっている場合や、重複も残したい場合は、UNION ALLを選びます。行数が少ないうちは、差はほとんど感じられません。実行計画の形はデータの量によって変わり、並べ替え（Sort）のあとにUniqueでまとめる形になることもあります。",
       "code": "EXPLAIN (COSTS OFF)\nSELECT *\nFROM morning_results\nUNION\nSELECT *\nFROM evening_results;",
       "resultTable": {
         "headers": [
           "QUERY PLAN"
         ],
-        "rows": [
-          [
-            "Unique"
-          ],
-          [
-            "  ->  Merge Append"
-          ],
-          [
-            "        Sort Key: morning_results.name, morning_results.score"
-          ],
-          [
-            "        ->  Sort"
-          ],
-          [
-            "              Sort Key: morning_results.name, morning_results.score"
-          ],
-          [
-            "              ->  Seq Scan on morning_results"
-          ],
-          [
-            "        ->  Sort"
-          ],
-          [
-            "              Sort Key: evening_results.name, evening_results.score"
-          ],
-          [
-            "              ->  Seq Scan on evening_results"
-          ]
-        ]
+        "rows": [["HashAggregate"], ["  Group Key: morning_results.name, morning_results.score"], ["  ->  Append"], ["        ->  Seq Scan on morning_results"], ["        ->  Seq Scan on evening_results"]]
       }
     }
   ],

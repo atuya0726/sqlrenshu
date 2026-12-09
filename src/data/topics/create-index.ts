@@ -121,7 +121,7 @@ WHERE customer_id = 42 AND ordered_on = DATE '2025-02-12';`,
     },
     {
       heading: '2列目だけの条件でも実行計画を確認する',
-      body: '同じ複合インデックスで、今度は顧客番号を指定せず日付だけで検索します。この例でもIndex Scanは選ばれますが、先頭のcustomer_idで範囲を絞れません。頻繁に使う検索なら、注文日を先頭にしたインデックスでも計画を比べます。',
+      body: "同じ複合インデックスで、今度は顧客番号を指定せず日付だけで検索します。この例はSeq Scanになり、インデックスは使われません。B-treeの複合インデックスは先頭のcustomer_idから順に並んでいるので、2列目のordered_onだけでは探す範囲を絞れないためです。日付だけの検索をよく使うなら、注文日を先頭にしたインデックスを別に作ります。",
       code: `${largeOrders}
 
 CREATE INDEX order_records_customer_date_idx
@@ -132,10 +132,7 @@ SELECT * FROM order_records
 WHERE ordered_on = DATE '2025-02-12';`,
       resultTable: {
         headers: ['QUERY PLAN'],
-        rows: [
-          ['Index Scan using order_records_customer_date_idx on order_records'],
-          ["  Index Cond: (ordered_on = '2025-02-12'::date)"],
-        ],
+        rows: [["Seq Scan on order_records"], ["  Filter: (ordered_on = '2025-02-12'::date)"]],
       },
     },
     {

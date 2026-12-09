@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
+import { createDatabase } from '../lib/createDatabase';
 import { sqlTopicBySlug } from './sqlTopics';
 
 const topic = sqlTopicBySlug.select;
@@ -9,7 +10,7 @@ const unordered = (rows: string[][]) => rows.map((row) => JSON.stringify(row)).s
 describe('SELECT guide examples', () => {
   let db: PGlite;
   beforeAll(async () => {
-    db = await PGlite.create('memory://');
+    db = await createDatabase();
     await db.exec(`
       CREATE TABLE employees (id integer PRIMARY KEY, name text, department text, salary integer);
       INSERT INTO employees VALUES

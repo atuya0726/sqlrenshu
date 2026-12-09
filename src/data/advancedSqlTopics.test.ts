@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dateTimeParsers } from '../lib/dateTimeParsers';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
+import { createDatabase } from '../lib/createDatabase';
 import { sqlTopics } from './sqlTopics';
 import { questions } from '../questions/catalog';
 import { guideFixtures } from './__fixtures__/sqlGuideData';
@@ -26,7 +27,7 @@ for (const topic of sqlTopics.filter((topic) => topic.slug !== 'select')) {
   describe(`${topic.label} guide examples`, () => {
     let db: PGlite;
     beforeAll(async () => {
-      db = await PGlite.create('memory://', { parsers: dateTimeParsers });
+      db = await createDatabase({ parsers: dateTimeParsers });
       await db.exec(guideFixtures[topic.slug].setup);
     });
     afterAll(async () => { await db.close(); });
