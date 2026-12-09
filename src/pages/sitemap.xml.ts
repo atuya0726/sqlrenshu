@@ -49,7 +49,12 @@ const updatedPaths: Record<string, string> = {
     '/practice/lateral/', '/practice/create-index/',
     ...Array.from({ length: 6 }, (_, index) => `/practice/lateral/lateral-${String(index + 1).padStart(2, '0')}/`),
     ...Array.from({ length: 8 }, (_, index) => `/practice/create-index/create-index-${String(index + 1).padStart(2, '0')}/`),
-  ].map((path) => [path, '2026-12-03'])),
+  ].map((path) => [path, '2026-12-03'])),  ...Object.fromEntries([
+    '/', '/sql/', '/practice/',
+    '/sql/explain/', '/practice/explain/',
+    '/sql/create-index/', '/sql/union/', '/sql/exists/',
+    ...Array.from({ length: 8 }, (_, index) => `/practice/explain/explain-${String(index + 1).padStart(2, '0')}/`),
+  ].map((path) => [path, '2026-12-10'])),
 };
 
 export function lastModified(path: string) {

@@ -102,7 +102,8 @@ export type QuestionCategory =
   | 'distinct'
   | 'alter-table'
   | 'lateral'
-  | 'create-index';
+  | 'create-index'
+  | 'explain';
 
 export type ProgressState = {
   version: 1;

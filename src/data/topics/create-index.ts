@@ -240,6 +240,6 @@ FROM order_records;`,
     { label: 'PostgreSQL公式：制約', url: 'https://www.postgresql.org/docs/current/ddl-constraints.html', description: '主キー・UNIQUE・外部キーとインデックスの関係' },
     { label: 'PostgreSQL公式：DROP INDEX', url: 'https://www.postgresql.org/docs/current/sql-dropindex.html', description: 'インデックスの削除' },
   ],
-  related: ['create-table', 'alter-table', 'where', 'order-by'],
+  related: ['explain', 'create-table', 'alter-table', 'where', 'order-by'],
   practiceCategory: 'create-index',
 };

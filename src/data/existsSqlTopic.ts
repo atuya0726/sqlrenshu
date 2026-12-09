@@ -360,7 +360,8 @@ export const existsTopic: SqlTopic = {
     "not-in",
     "update-from",
     "delete-using",
-    "create-index"
+    "create-index",
+    "explain"
   ],
   "practiceCategory": "exists"
 };

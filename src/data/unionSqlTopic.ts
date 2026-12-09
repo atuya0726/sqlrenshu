@@ -367,7 +367,8 @@ export const unionTopic: SqlTopic = {
     "with",
     "group-by",
     "having",
-    "subquery"
+    "subquery",
+    "explain"
   ],
   "practiceCategory": "union"
 };
