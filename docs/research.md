@@ -6,29 +6,7 @@
 
 ## 仕様
 
-実装待ちは4件（2026-12-07）。上から実装する。12/3 に実装した EXISTS、INSERT、CREATE INDEX の仕様は消した（調査の比較表は「テーマごとの差」に残る）。
-
-### 仕様1: `/sql/explain/`（新規）と演習
-
-- 優先度: 高（11/30 に作成。`/sql/create-index/` の「EXPLAIN で確かめる」節から送る）
-- 種類: 新しいガイド1本と、演習カテゴリ `explain`。インデックスと1本にまとめない（競合は別のページで扱い、検索語も「貼り方、削除」と「見方、コスト」で分かれる）
-- 対象の検索語: Search Console にはまだ出ていない。サジェストは「sql 実行計画」とは、見方、コスト、コスト 目安、読み方、確認方法。「postgresql explain」analyze、analyze 見方、buffers、cost 目安、実行時間、オプション
-- 根拠: 11/30 に競合8本を読んだ（うち2本はスライド、1本は Oracle、1本は機械翻訳のベンダー文書）。Seq Scan は8本すべてが扱うが、Index Scan は4本、結合方式は4本（説明があるのは3本）、Sort は1〜2本、Aggregate は1本、見積もりと実測のずれは3〜4本、EXPLAIN ANALYZE が実際に実行される注意は4本。出力の例は1〜2ノードに偏る。PostgreSQL 向けの練習問題は0本、実行環境は0本
-- 足すもの（h2）:
-  - 「EXPLAIN で実行計画を見る」: 1行の Seq Scan から始める
-  - 「cost、rows、width の意味」: cost は時間ではなく見積もりの単位、最初の数字と2つ目の数字。「目安」の数字は書かず、同じ問い合わせの書き換え前後で比べるものだと書く
-  - 「字下げの深いところから読む」: 2〜3段の計画で読む順を示す
-  - 「Seq Scan、Index Scan、Index Only Scan、Bitmap Scan」: それぞれが出る問い合わせを PGlite で作る。出せなかったものは名前と説明だけにする
-  - 「結合の方式：Nested Loop、Hash Join、Merge Join」: 同上
-  - 「Sort と Aggregate」: ORDER BY、GROUP BY の計画。`/sql/union/` の実行計画の節へリンク
-  - 「EXPLAIN ANALYZE で実際の行数と時間を見る」: actual time、rows、loops。時間は実行ごとに変わるので、結果表は時間を出さない形（`EXPLAIN (ANALYZE, TIMING OFF, SUMMARY OFF)` が PGlite で動くか確かめる）にするか、「実行するたびに変わる」と断って載せる
-  - 「EXPLAIN ANALYZE は文を実際に実行する」: UPDATE や DELETE は BEGIN と ROLLBACK で囲む。実行して行が戻ることを見せる
-  - 「見積もりと実際の行数がずれるとき」: ANALYZE で統計を更新する前後の rows を比べる（PGlite で差が出る例を作れた場合だけ載せる）
-  - FAQ: cost の目安はいくつか、BUFFERS とは（1段落。PGlite で動くか確かめる）
-- 演習: 答えが計画の文字列だと採点しにくい。「計画が Index Scan になるようにインデックスを作る」（`create-index` の採点を流用）か、「同じ結果で Sort の無い書き方にする」の形を検討する。採点できる形が作れなければ、演習は付けずにガイドだけ出し、`/practice/create-index/` へ送る
-- 入れないもの: work_mem などの設定、auto_explain、JSON 形式の出力、他製品の実行計画
-- 確かめること: 公式の「EXPLAIN の利用」と EXPLAIN のリファレンス（オプション、cost の定義）。出力はすべて PGlite の実物で、版（17 系）を本文に書く。`/sql/create-index/`（12/3 公開）の EXPLAIN の節と重ならないよう、先にそのページを読む
-- 評価: 実施の28日後に、インデックスされるか、表示回数、出る検索語（実行計画、explain、見方、cost）を見る
+実装待ちは3件（2026-12-10）。上から実装する。12/10 に EXPLAIN の仕様を実装して消した（調査の比較表は「テーマごとの差」に残る）。番号は 12/7 のまま。
 
 ### 仕様2: `/sql/inner-join/` に4節を足す
 
@@ -42,7 +20,7 @@
   - h2「ON と WHERE のどちらに条件を書くか」: INNER JOIN ではどちらに書いても結果は同じになる例を並べ、LEFT JOIN では変わるので `/sql/left-join/` へ送る。書く順番（FROM、JOIN ... ON、WHERE）を1段落
   - h2「JOIN と INNER JOIN は同じ」: INNER を省いた形が同じ結果になる例。あわせて FROM にカンマで並べて WHERE でつなぐ古い書き方を1例（同じ結果になるが、結合条件の書き忘れに気づきにくい）
   - Tips か短い節「USING で同じ名前の列をつなぐ」: 列が1つにまとまることを実行で確かめて書く
-  - FAQ 2件: 「内部結合と外部結合の違いは」（表で INNER、LEFT、RIGHT、FULL の残る行を示し、各ガイドへリンク）、「INNER JOIN は遅いのか」（断定しない。計画は PostgreSQL が決める。`/sql/explain/` が出ていればリンク）
+  - FAQ 2件: 「内部結合と外部結合の違いは」（表で INNER、LEFT、RIGHT、FULL の残る行を示し、各ガイドへリンク）、「INNER JOIN は遅いのか」（断定しない。計画は PostgreSQL が決める。`/sql/explain/` は 12/10 に公開済みなので `related` に足す）
   - `related` に `self-join`、`cross-join`、`full-outer-join` を足す
 - 入れないもの: ベン図の画像（サジェストにあるが競合の本文で確認できたものは0本。表で「残る行」を示して代える）、相関サブクエリへの書き換え、他製品の構文
 - 確かめること: 公式の「結合テーブル」（INNER の省略、USING の出力列、ON と WHERE）。演習に問題を足すかは `join` カテゴリの採番を見てから決める（途中に足すと URL が変わるなら足さない）
@@ -179,7 +157,7 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 | CREATE TABLE、ALTER、DROP、制約 | 6 | create table 9、alter table 9、外部キー 12、制約 12 | 無い | 動く（制約違反のエラーも出る） | 2026-11-21 に `/sql/create-table/` と演習8問、11/26 に `/sql/alter-table/` と演習10問を公開 |
 | ビュー | 6 | 6 | 無い | 動く | 候補 |
 | インデックス | 5 | 12 | 無い | 動く（EXPLAIN で Index Scan が出る） | 候補。EXPLAIN と組にする |
-| 実行計画（EXPLAIN） | 1 | 7 | 無い | 動く（EXPLAIN ANALYZE も） | 候補。競合が少ない |
+| 実行計画（EXPLAIN） | 1 | 7 | 無い | 動く（EXPLAIN ANALYZE も） | 2026-12-10 に `/sql/explain/` と演習8問を公開 |
 | 正規化、DB 設計、ER | 5 | 6（「練習問題」を含む） | 無い | — | 候補。実行環境が生きにくい |
 | ストアド、トリガー | 5 | 各10 | 無い | PL/pgSQL の関数とトリガーは動く | 見送り寄り。検索する人の多くは Oracle や MySQL の構文を探していると見る（未確認） |
 | DISTINCT の専用ページ | 5前後 | 11 | 節のみ | 動く | 2026-11-21 に `/sql/distinct/` と演習8問を公開 |
@@ -326,7 +304,7 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 
 | 論点 | 競合 | 自分 |
 |---|---|---|
-| Seq Scan | 8本 | ガイドが無い（`/sql/union/` に1節）→ 仕様4 |
+| Seq Scan | 8本 | 12/10 に `/sql/explain/` を公開（以下の行も同じ） |
 | cost、rows | 各7本 | 同上 |
 | EXPLAIN と EXPLAIN ANALYZE の違い | 6本 | 同上 |
 | 遅い問い合わせの直し方 | 6本（体系的なのは3本） | 同上（仕様3へ送る） |
@@ -335,7 +313,7 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 | Index Only Scan、統計情報、見積もりと実測のずれ | 各3本 | 同上 |
 | BUFFERS などのオプション | 2本 | FAQ で1段落 |
 | Sort、Aggregate | 1〜2本、1本 | 同上 |
-| その場で実行、練習問題 | 0本、Oracle 向け1本 | 仕様4 で付ける |
+| その場で実行、練習問題 | 0本、Oracle 向け1本 | 12/10 に演習8問を追加 |
 
 サジェストは「仕様」の1に書いた（インデックスは 12/3 に実装済み）。
 

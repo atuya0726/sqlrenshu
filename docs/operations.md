@@ -7,14 +7,15 @@
 - 月1万円の収益。まずPVを増やす。
 - 目安（個人ブログの公開数字からの概算、未検証）: 広告のみなら月2.5万〜6.7万PV。アフィリエイトを併用すれば必要PVは下がる。
 
-## 現状（2026-12-03）
+## 現状（2026-12-10）
 
-- 公開: https://sqlrenshu.com/ 。問題393、ガイド52、PostgreSQL 固有機能5、ほか一覧と必須ページ。
+- 公開: https://sqlrenshu.com/ 。問題401、ガイド53、PostgreSQL 固有機能5、ほか一覧と必須ページ。
 - 計測: Search Console と Cloudflare Web Analytics をスキルで取得できる。Web Analytics は 9月から計測されている。
 - 収益: 11/13 申請の AdSense は「有用性の低いコンテンツ」で不承認。広告は無効で、枠とラベルも出力しない。
 - 必須ページ: `/about/`、`/privacy/`、`/contact/`。運営者名は「SQL練習室 運営者」、連絡先はメール。
 - 運用基盤は GitHub（`origin`、公開）と Cloudflare Workers Builds。`main` への push でテスト・ビルド・本番デプロイを実行する。月曜と木曜の朝7時に launchd で無人実行。
 - インデックス（11/30 の抜き取り）: ガイド56本は登録済み25、検出のみ20、未認識11（11/16 は49本で 12、3、34）。問題43件は登録済み16、検出のみ11、未認識8、noindex で除外8（11/16 は40件で 6、1、25、8）。noindex の8件は 9月のクロールのままで、本番のページに noindex は無い。Google の再クロール待ち。
+- 実行環境: PGlite は `enable_seqscan = off` で起動する。12/10 から、ブラウザ・ビルド・テストの DB は `src/lib/createDatabase.ts` で既定値（on）に戻して使う。実行計画を載せるときは、この経路で作った DB の出力を使う。
 - 本番の版: 9/16 版が 11/13 まで出ていた。11/13 に全ページを新版へ入れ替えた。11/10 までの数字は 9/16 版のもの。
 
 ## 週次の数字
@@ -49,7 +50,7 @@ Claude の共通スキル `search-console` と `cloudflare-web-analytics` で取
 | 1 | EXISTSとINSERTを加筆し、LATERALの演習6問とCREATE INDEXのガイド・演習8問を追加した。 | 公開前後の各28日でガイドの表示・クリック、対象検索語の順位、LATERALとCREATE INDEXの演習ページへの訪問を比較する。公開後のクロール日も記録する。 |
 | 2 | 12/14 に基礎ガイドと同じ抜き取り問題の登録状況を再計測し、11/13 公開分を評価する。UNION・CASE・DISTINCT は12/19の評価日以降に比較する。 | 登録済み件数と旧 noindex の再クロールを確認する。検索用タイトルを変更する場合は、同じページ・検索語・近い順位帯のクリックと CTR を比較する。 |
 
-演習一覧の導線変更は保留。実装待ちの仕様は4件（12/7）: EXPLAIN（新規）、INNER JOIN の加筆（12/11 の評価の後）、FULL OUTER JOIN の加筆、ビュー（新規）。
+演習一覧の導線変更は保留。実装待ちの仕様は3件（12/10）: INNER JOIN の加筆（12/11 の評価の後）、FULL OUTER JOIN の加筆、ビュー（新規）。EXPLAIN は 12/10 に実装した。
 
 ## 施策の検証
 
@@ -70,6 +71,8 @@ Claude の共通スキル `search-console` と `cloudflare-web-analytics` で取
 | 2026-12-03 | `/postgresql/lateral/`、`/practice/lateral/` | LATERALの演習6問を新設し、既存ガイドからリンク | ガイドは75表示・1クリック（11/3〜11/30）。演習一覧と個別問題への訪問 | 2026-12-31 | |
 | 2026-12-03 | `/sql/insert/` | 列名の省略、NULL・既定値、自動採番、文字列・日付、エラー例を加筆 | 「sql insert文」の順位と「null」「自動採番」「省略」系の検索語。ページは20表示・0クリック（11/3〜11/30） | 2026-12-31 | |
 | 2026-12-03 | `/sql/create-index/`、`/practice/create-index/` | インデックスの作成・確認・削除、EXPLAINでの前後比較、複合・一意・式・部分インデックス。演習8問 | 登録状況、CREATE INDEXやインデックスの確認・削除での検索表示、演習への訪問 | 2026-12-31 | |
+| 2026-12-10 | `/sql/explain/`（新規）、`/practice/explain/`（8問） | EXPLAIN のガイドを新設（19節。cost・rows・width、cost の計算、読む順、Index Scan、Index Cond と Filter、Index Only Scan、Bitmap Scan、結合3方式、Sort と HashAggregate、EXPLAIN ANALYZE、loops、BEGIN と ROLLBACK、見積もりのずれと ANALYZE）。演習は計画の行、またはインデックス作成後の計画で採点 | インデックスされるか、表示回数、出る検索語（実行計画、explain、見方、cost、explain analyze）。演習への訪問 | 2027-01-07 | |
+| 2026-12-10 | `/sql/create-index/`、`/sql/union/`、`/sql/exists/` と実行環境 | PGlite の `enable_seqscan` を既定値（on）に戻し、結果が変わった実行計画3件と説明を直した（複合インデックスの2列目だけの条件は Index Scan → Seq Scan、UNION は Sort と Unique → HashAggregate、NOT EXISTS は Nested Loop Anti Join → Hash Right Anti Join） | 正確さの修正。順位への効果は狙っていない。12/31 の create-index と exists の評価では、この日の変更が混じることに注意する | 2026-12-31 | |
 
 ## ユーザーに依頼中
 
@@ -87,7 +90,8 @@ Claude の共通スキル `search-console` と `cloudflare-web-analytics` で取
 2. 外部への紹介記事（Zenn / Qiita）の下書きを作る。投稿はユーザーが行う
 3. AdSense 通過後に広告枠を有効にする。最初はガイドの本文下など少数の枠から
 4. ASP 登録後にアフィリエイトの実リンクを入れ、広告である旨の表記を付ける
-5. カテゴリに対応するガイドが無いとリンク切れになる（`guideHrefForCategory` は存在を確かめない）。全カテゴリのガイドが存在することをテストに足す
+5. ORDER BY の無いガイドの結果表を、`enable_seqscan = on` での実際の並びと照合する（12/10 に設定を変えたため。テストは行順を無視して合格している）
+6. カテゴリに対応するガイドが無いとリンク切れになる（`guideHrefForCategory` は存在を確かめない）。全カテゴリのガイドが存在することをテストに足す
 
 ## ログ
 
@@ -126,3 +130,6 @@ Claude の共通スキル `search-console` と `cloudflare-web-analytics` で取
 - 2026-12-07: 調査の回。直近7日は PV 3724、訪問370（11/30 は 1815、195）。検索（11/7〜12/4）はクリック54、表示2208、平均順位8.2で、表示は1.8倍。「union all」は順位7.2 → 5.0、ガイドのクリックは6 → 17。評価日の来た施策は無い（最初は 12/11）。本文の変更は無し。
 - 2026-12-07: INNER JOIN（競合8本）、FULL OUTER JOIN（7本）、ビュー（8本）の競合調査と、月1回の品ぞろえ点検。`/sql/inner-join/` は表示206でクリック0。サジェストの「複数テーブル」「on 複数条件」「where」「join 違い」に当たる節が無い。FULL OUTER JOIN は UNION での代替、CROSS JOIN との違い、USING が無い。ビューは競合8本に実行環境が無く、OR REPLACE、定義の確認、CHECK OPTION を扱うものが0本。
 - 2026-12-07: 仕様を4件にした（EXPLAIN、INNER JOIN、FULL OUTER JOIN、ビュー）。実装済みの3件は消した。次回（12/10 木）は仕様1（`/sql/explain/` と演習）を実装する。12/14 月は 11/13 の施策2件の評価と、インデックスの再計測（バックログ1）。
+- 2026-12-10: 実装の回。直近7日（12/3〜12/9 UTC）は PV 4570、訪問430（12/7 の記録は 3724、370）。検索（11/10〜12/7）はクリック66、表示3138、平均順位8.0（12/7 は 54、2208、8.2）。
+- 2026-12-10: 仕様1を実装し、`/sql/explain/`（19節、間違い2件、Tips 2件、FAQ 5件）と演習8問を本番に出した。公式（current は 19）の6ページを Sonnet に読ませて裏取りし、出力はすべて PGlite（17.5）の実物。仕様の「スキャン4種」「結合3方式」は種類ごとの節に分けた。公式に記述が見つからなかった点（統計の無い表の見積もり方、Heap Fetches と VACUUM）は、実行で見えた事実だけを書いた。BUFFERS が ANALYZE で既定になった版の番号は確かめていないので本文に書いていない。実ブラウザでの採点操作は確かめていない。
+- 2026-12-10: 実装中に、PGlite が `enable_seqscan = off` で起動していると分かった（Seq Scan の cost が 10000000000 台で表示された）。公開済みの実行計画3件が通常の PostgreSQL と違っていたので、DB の作成を `createDatabase` にまとめて既定値に戻し、3件を直した。問題27ページで、行順を問わない「期待する実行結果」の並びが変わった（採点には影響しない。テスト1,209件合格）。ガイドの結果表で ORDER BY の無いものは、表示の並びがブラウザの実行結果と違う場合がある（未点検）。次回（12/14 月）は調査の回: 11/13 の施策2件の評価、インデックスの再計測（バックログ1）、次の仕様づくり。
