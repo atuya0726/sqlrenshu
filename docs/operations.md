@@ -51,7 +51,7 @@ Claude の共通スキル `search-console` と `cloudflare-web-analytics` で取
 | 1 | EXISTSとINSERTを加筆し、LATERALの演習6問とCREATE INDEXのガイド・演習8問を追加した。 | 公開前後の各28日でガイドの表示・クリック、対象検索語の順位、LATERALとCREATE INDEXの演習ページへの訪問を比較する。公開後のクロール日も記録する。 |
 | 2 | 12/14 に基礎ガイドと同じ抜き取り問題の登録状況を再計測し、11/13 公開分を評価する。UNION・CASE・DISTINCT は12/19の評価日以降に比較する。 | 登録済み件数と旧 noindex の再クロールを確認する。検索用タイトルを変更する場合は、同じページ・検索語・近い順位帯のクリックと CTR を比較する。 |
 
-演習一覧の導線変更は保留。実装待ちの仕様は5件（12/14）。実装の順は INNER JOIN の加筆（12/17）、UPDATE の加筆、NULL のまとめ（新規）、FULL OUTER JOIN の加筆、ビュー（新規）。
+演習一覧の導線変更は保留。実装待ちの仕様は4件（12/17）。実装の順は UPDATE の加筆、NULL のまとめ（新規）、FULL OUTER JOIN の加筆、ビュー（新規）。INNER JOIN の加筆は 12/17 に実装した。
 
 ## 施策の検証
 
@@ -74,6 +74,7 @@ Claude の共通スキル `search-console` と `cloudflare-web-analytics` で取
 | 2026-12-03 | `/sql/create-index/`、`/practice/create-index/` | インデックスの作成・確認・削除、EXPLAINでの前後比較、複合・一意・式・部分インデックス。演習8問 | 登録状況、CREATE INDEXやインデックスの確認・削除での検索表示、演習への訪問 | 2026-12-31 | |
 | 2026-12-10 | `/sql/explain/`（新規）、`/practice/explain/`（8問） | EXPLAIN のガイドを新設（19節。cost・rows・width、cost の計算、読む順、Index Scan、Index Cond と Filter、Index Only Scan、Bitmap Scan、結合3方式、Sort と HashAggregate、EXPLAIN ANALYZE、loops、BEGIN と ROLLBACK、見積もりのずれと ANALYZE）。演習は計画の行、またはインデックス作成後の計画で採点 | インデックスされるか、表示回数、出る検索語（実行計画、explain、見方、cost、explain analyze）。演習への訪問 | 2027-01-07 | |
 | 2026-12-10 | `/sql/create-index/`、`/sql/union/`、`/sql/exists/` と実行環境 | PGlite の `enable_seqscan` を既定値（on）に戻し、結果が変わった実行計画3件と説明を直した（複合インデックスの2列目だけの条件は Index Scan → Seq Scan、UNION は Sort と Unique → HashAggregate、NOT EXISTS は Nested Loop Anti Join → Hash Right Anti Join） | 正確さの修正。順位への効果は狙っていない。12/31 の create-index と exists の評価では、この日の変更が混じることに注意する | 2026-12-31 | |
+| 2026-12-17 | `/sql/inner-join/` | 6節を追加（ON の複数条件、ON と WHERE、3つ以上の表、USING、INNER の省略、カンマで並べる古い書き方）。FAQ 2件（内部結合と外部結合の違い、遅いのか）。`related` に full-outer-join、self-join、cross-join、explain。title と description は変更なし | 「inner join」（実施前28日 11/17〜12/14 は表示422、順位4.3、クリック0）。ページ全体は表示544、順位5.2、クリック0。「複数」「on」「where」「using」を含む検索語が出るか、クリックが付くか | 2027-01-14 | |
 
 ## ユーザーに依頼中
 
@@ -137,3 +138,6 @@ Claude の共通スキル `search-console` と `cloudflare-web-analytics` で取
 - 2026-12-14: 調査の回。直近7日（12/7〜12/13 UTC）は PV 5260、訪問410（12/7 は 3724、370）。検索（11/14〜12/11）はクリック72、表示4611、平均順位8.2で、表示は2.1倍。11/13 の施策2件を評価した。新版への入れ替えは効いた（表示292 → 4611、ガイドのクリック0 → 38）。inner-join の LEFT JOIN 比較は、狙った検索語が出ず判断できない。
 - 2026-12-14: 「inner join」は直近7日に順位1.7、表示214でクリック0。「union all」も順位2〜4の日にクリック0。1語の大きな検索語は順位が上がってもクリックにつながらず、クリックは語を足した検索と表示の少ないガイドに付いている。原因は未確認（別の枠に出ている可能性）。title は変えていない。インデックスはガイド58本中56本が登録済み（11/30 は56本中25本）。
 - 2026-12-14: UPDATE（競合8本）と NULL（10本）の競合調査。`/sql/update/` はサブクエリ、別の表の値、CASE、NULL、更新前の確認の節が無い。NULL は全体を1本にまとめたページが競合に2本しか無く、PostgreSQL 向けは0本。仕様を5件にした。本文の変更は無し。全カテゴリにガイドがあることのテストを足した（1,210件合格）。次回（12/17 木）は仕様2（`/sql/inner-join/` に4節）を実装する。12/21 月は 11/19 と 11/21 の施策5件の評価。
+- 2026-12-17: 実装の回。直近7日（12/10〜12/16 UTC）は PV 5510、訪問640（12/14 の記録は 5260、410）。検索（11/17〜12/14）はクリック87、表示5256、平均順位8.1（12/14 は 72、4611、8.2）。流入元別の訪問は取得が0行で、今回は見られていない（原因は未確認）。
+- 2026-12-17: 仕様2を実装し、`/sql/inner-join/` に6節と FAQ 2件を足して本番に出した（仕様の4節のうち「JOIN と INNER JOIN は同じ」を INNER の省略とカンマ区切りの2節に分け、USING を節にした）。3つ目の表 addresses は節の中の表で示した。公式（current は 19）の「結合テーブル」を Sonnet 経由で引用まで確かめ、結果表と本文の行数（9行、LEFT JOIN の3行と2行、USING の列順）は PGlite で実行してテストにした。テスト1,217件合格。演習は足していない（`join` カテゴリは途中に足すと URL が変わりうるため）。実ブラウザでの表示は確かめていない。
+- 2026-12-17: 「inner join」は順位4.3、表示422でクリック0のまま。ページの検索語は「inner join」と打ち間違いがほとんどで、語を足した検索は各1。次回（12/21 月）は調査の回: 11/19 と 11/21 の施策5件の評価、検索語の深掘り、次の競合調査。次の実装（12/24 木）は仕様5（`/sql/update/` に6節）。
