@@ -42,7 +42,10 @@ export const guideFixtures: Record<string, { setup: string; sources: string[] }>
   'intersect-except': { setup: "CREATE TABLE store_purchases (customer_id integer);\nCREATE TABLE online_purchases (customer_id integer);\nINSERT INTO store_purchases VALUES (1),(1),(1),(2),(3),(NULL);\nINSERT INTO online_purchases VALUES (1),(1),(4),(NULL),(NULL);", sources: ['SELECT * FROM store_purchases', 'SELECT * FROM online_purchases'] },
   with: employeeFixture,
   subquery: commerceFixture,
-  'inner-join': commerceFixture,
+  // addresses は「3つ以上の表」と USING の節でだけ使う。冒頭の元の表には出さず、節の中の表で示す。
+  'inner-join': { ...commerceFixture, setup: `${commerce}
+  CREATE TABLE addresses (customer_id integer PRIMARY KEY REFERENCES customers(id), city text NOT NULL);
+  INSERT INTO addresses VALUES (1, '札幌市'), (3, '福岡市');` },
   'left-join': commerceFixture,
   'window-functions': { setup: sales, sources: ['SELECT * FROM sales ORDER BY id'] },
   like: { setup: "CREATE TABLE products (id integer PRIMARY KEY, name text NOT NULL, code text NOT NULL, price integer NOT NULL);\nINSERT INTO products VALUES\n  (1, 'ボールペン黒', 'PEN-BK', 120),\n  (2, 'ボールペン赤', 'PEN-RD', 120),\n  (3, 'ノートA5', 'NOTE-A5', 300),\n  (4, 'ノートB5', 'NOTE-B5', 350),\n  (5, '蛍光ペン', 'pen-yl', 150),\n  (6, '割引券（10%）', 'SALE_10', 500),\n  (7, '割引券（10円）', 'SALE-10', 100);", sources: ["SELECT * FROM products ORDER BY id"] },

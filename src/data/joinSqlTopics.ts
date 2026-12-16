@@ -219,6 +219,182 @@ export const joinTopics: SqlTopic[] = [
             ]
           ]
         }
+      },
+      {
+        "heading": "ONに複数の条件を書く（ANDでつなぐ）",
+        "body": "ONには、ANDでつないで条件を2つ以上書けます。下のSQLは「顧客IDが同じ」に「金額が10000円以上」を足したものです。2つの条件を両方満たす組み合わせだけが結び付くので、8000円の注文102は相手が見つからず、結果は3行から2行に減ります。ONに書けるのはWHEREと同じ種類の条件で、2つの表の列を比べる条件に限りません。結合に使う列が2つある表（年と月の組など）では、同じ形で ON a.年 = b.年 AND a.月 = b.月 のように2組の列を突き合わせます。",
+        "code": "SELECT customers.name, orders.id, orders.amount\nFROM customers\nINNER JOIN orders\n  ON customers.id = orders.customer_id\n  AND orders.amount >= 10000\nORDER BY orders.id;",
+        "resultTable": {
+          "headers": [
+            "name",
+            "id",
+            "amount"
+          ],
+          "rows": [
+            [
+              "青木商店",
+              "101",
+              "12000"
+            ],
+            [
+              "北野物産",
+              "103",
+              "25000"
+            ]
+          ]
+        }
+      },
+      {
+        "heading": "ONとWHEREのどちらに条件を書くか",
+        "body": "INNER JOINでは、絞り込みの条件をONに書いてもWHEREに書いても結果は同じです。下のSQLは、前の節でONに書いた「金額が10000円以上」をWHEREへ移したもので、同じ2行が返ります。読みやすさのために、ONには表をつなぐ条件、WHEREには行を絞る条件と書き分けるのが一般的です。書く順番はFROM、JOIN … ON、WHERE、ORDER BYで、WHEREをJOINより前には書けません。ただしLEFT JOINでは結果が変わります。同じ条件をONに書くと注文のない中央商事も残って3行、WHEREに書くと2行です。",
+        "code": "SELECT customers.name, orders.id, orders.amount\nFROM customers\nINNER JOIN orders\n  ON customers.id = orders.customer_id\nWHERE orders.amount >= 10000\nORDER BY orders.id;",
+        "resultTable": {
+          "headers": [
+            "name",
+            "id",
+            "amount"
+          ],
+          "rows": [
+            [
+              "青木商店",
+              "101",
+              "12000"
+            ],
+            [
+              "北野物産",
+              "103",
+              "25000"
+            ]
+          ]
+        }
+      },
+      {
+        "heading": "3つ以上の表をINNER JOINでつなぐ（複数テーブルの結合）",
+        "body": "3つ目の表は、INNER JOIN … ON … をもう1組続けて書くとつなげます。ここでは顧客の届け先を持つaddresses（下の表）を足します。届け先があるのは顧客1の青木商店と顧客3の中央商事だけです。customersとordersをつないだ結果は3行でしたが、addressesもつなぐと2行に減ります。北野物産は注文があっても届け先が無く、中央商事は届け先があっても注文が無いためです。INNER JOINを重ねると、すべての表に相手がある行だけが残ります。4つ目以降も同じ形で足せます。",
+        "table": {
+          "headers": [
+            "customer_id（顧客ID）",
+            "city（届け先の市）"
+          ],
+          "rows": [
+            [
+              "1",
+              "札幌市"
+            ],
+            [
+              "3",
+              "福岡市"
+            ]
+          ]
+        },
+        "code": "SELECT customers.name, orders.id, orders.amount, addresses.city\nFROM customers\nINNER JOIN orders\n  ON customers.id = orders.customer_id\nINNER JOIN addresses\n  ON customers.id = addresses.customer_id\nORDER BY orders.id;",
+        "resultTable": {
+          "headers": [
+            "name",
+            "id",
+            "amount",
+            "city"
+          ],
+          "rows": [
+            [
+              "青木商店",
+              "101",
+              "12000",
+              "札幌市"
+            ],
+            [
+              "青木商店",
+              "102",
+              "8000",
+              "札幌市"
+            ]
+          ]
+        }
+      },
+      {
+        "heading": "USINGで同じ名前の列をつなぐ",
+        "body": "2つの表でつなぐ列の名前が同じなら、ONの代わりにUSING (列名) と短く書けます。ordersとaddressesはどちらもcustomer_idを持つので、USING (customer_id) は ON orders.customer_id = addresses.customer_id と同じ条件です。違いは結果の列です。SELECT * で見ると、USINGではcustomer_idが1列にまとまって先頭に並びます。ONで書いた場合はcustomer_idが2列出ます。customersとordersのように列名が違う（idとcustomer_id）ときは、USINGは使えません。",
+        "code": "SELECT *\nFROM orders\nINNER JOIN addresses\n  USING (customer_id)\nORDER BY id;",
+        "resultTable": {
+          "headers": [
+            "customer_id",
+            "id",
+            "amount",
+            "city"
+          ],
+          "rows": [
+            [
+              "1",
+              "101",
+              "12000",
+              "札幌市"
+            ],
+            [
+              "1",
+              "102",
+              "8000",
+              "札幌市"
+            ]
+          ]
+        }
+      },
+      {
+        "heading": "JOINとINNER JOINは同じ（INNERは省略できる）",
+        "body": "INNERは省略できます。JOINとだけ書くとINNER JOINとして扱われるので、下のSQLは最初のSQLと同じ3行を返します。どちらで書いても動作や速さは変わりません。LEFT JOINやFULL JOINと並べて書くときに種類がひと目で分かるよう、INNERを付けて書く人もいます。チームや教材の書き方にそろえれば十分です。",
+        "code": "SELECT customers.name, orders.id, orders.amount\nFROM customers\nJOIN orders\n  ON customers.id = orders.customer_id\nORDER BY orders.id;",
+        "resultTable": {
+          "headers": [
+            "name",
+            "id",
+            "amount"
+          ],
+          "rows": [
+            [
+              "青木商店",
+              "101",
+              "12000"
+            ],
+            [
+              "青木商店",
+              "102",
+              "8000"
+            ],
+            [
+              "北野物産",
+              "103",
+              "25000"
+            ]
+          ]
+        }
+      },
+      {
+        "heading": "FROMにカンマで並べてWHEREでつなぐ古い書き方",
+        "body": "古いSQLでは、FROMに表をカンマで並べ、つなぐ条件をWHEREに書く形をよく見かけます。下のSQLはINNER JOINで書いた最初のSQLと同じ3行を返します。ただし、この書き方ではWHEREの条件を書き忘れてもエラーになりません。条件が無いと、顧客3件と注文3件のすべての組み合わせである9行が返ります。JOIN … ON の形なら、つなぐ条件と絞り込みの条件が別の場所に分かれるので、書き忘れに気づきやすくなります。新しく書くSQLではJOINを使うのがおすすめです。",
+        "code": "SELECT customers.name, orders.id, orders.amount\nFROM customers, orders\nWHERE customers.id = orders.customer_id\nORDER BY orders.id;",
+        "resultTable": {
+          "headers": [
+            "name",
+            "id",
+            "amount"
+          ],
+          "rows": [
+            [
+              "青木商店",
+              "101",
+              "12000"
+            ],
+            [
+              "青木商店",
+              "102",
+              "8000"
+            ],
+            [
+              "北野物産",
+              "103",
+              "25000"
+            ]
+          ]
+        }
       }
     ],
     "notes": [
@@ -235,7 +411,15 @@ export const joinTopics: SqlTopic[] = [
       },
       {
         "question": "JOINとINNER JOINは同じですか？",
-        "answer": "はい。PostgreSQLではINNERを省略してJOINと書いても同じ意味です。このページでは結合の種類が分かるようにINNER JOINと書いています。"
+        "answer": "はい。PostgreSQLではINNERが既定なので、省略してJOINと書いても同じ意味で、同じ結果になります。このページでは結合の種類が分かるようにINNER JOINと書いています。"
+      },
+      {
+        "question": "内部結合と外部結合の違いは何ですか？",
+        "answer": "相手が見つからない行を残すかどうかが違います。内部結合（INNER JOIN）は、両方の表に相手がある行だけを返します。外部結合は相手のない行も残し、相手側の列をNULLにします。LEFT JOINは左の表の行をすべて、RIGHT JOINは右の表の行をすべて、FULL OUTER JOINは両方の表の行をすべて残します。このページの顧客と注文では、INNER JOINが3行、LEFT JOINが注文のない中央商事を含む4行です。"
+      },
+      {
+        "question": "INNER JOINは遅いのですか？",
+        "answer": "INNER JOINだから遅い、とは言えません。表の大きさ、つなぐ列のインデックスの有無、絞り込みの条件によって、PostgreSQLが結合の方法（Nested Loop、Hash Join、Merge Join）を選びます。遅いと感じたら、EXPLAINで実行計画を見て、どの方法が選ばれ、どこで行数が多くなっているかを確かめます。"
       },
       {
         "question": "ONでは同じ名前の列を指定する必要がありますか？",
@@ -251,13 +435,17 @@ export const joinTopics: SqlTopic[] = [
       {
         "label": "PostgreSQL公式：結合テーブル",
         "url": "https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-JOIN",
-        "description": "INNER JOINとLEFT JOIN、ONとWHEREの仕様"
+        "description": "INNERの省略、ONとUSING、ONとWHEREの処理順、カンマ区切りのFROM、結合の連鎖"
       }
     ],
     "related": [
       "select",
       "where",
-      "left-join"
+      "left-join",
+      "full-outer-join",
+      "self-join",
+      "cross-join",
+      "explain"
     ],
     "practiceCategory": "join"
   },

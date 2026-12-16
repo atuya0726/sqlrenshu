@@ -344,6 +344,21 @@ for (const topic of sqlTopics.filter((topic) => topic.slug !== 'select')) {
       });
     }
 
+    if (topic.slug === 'inner-join') {
+      it('shows the addresses table as stored and backs the row counts quoted in the text', async () => {
+        const addresses = await db.query<{ customer_id: number; city: string }>('SELECT * FROM addresses ORDER BY customer_id');
+        const shown = topic.sections.find((section) => section.code.includes('INNER JOIN addresses\n  ON'))!.table!;
+        expect(addresses.rows.map((row) => [String(row.customer_id), row.city])).toEqual(shown.rows);
+        expect((await db.query('SELECT COUNT(*) FROM customers, orders')).rows).toEqual([{ count: 9 }]);
+        expect((await db.query('SELECT 1 FROM customers LEFT JOIN orders ON customers.id = orders.customer_id AND orders.amount >= 10000')).rows).toHaveLength(3);
+        expect((await db.query('SELECT 1 FROM customers LEFT JOIN orders ON customers.id = orders.customer_id WHERE orders.amount >= 10000')).rows).toHaveLength(2);
+        expect((await db.query('SELECT * FROM orders INNER JOIN addresses ON orders.customer_id = addresses.customer_id')).fields.map((field) => field.name))
+          .toEqual(['id', 'customer_id', 'amount', 'customer_id', 'city']);
+        await expect(db.exec('SELECT * FROM customers INNER JOIN orders USING (customer_id)')).rejects.toThrow('does not exist');
+        await expect(db.exec('SELECT * FROM customers WHERE customers.id = 1 INNER JOIN orders ON customers.id = orders.customer_id')).rejects.toThrow('syntax error');
+      });
+    }
+
     if (topic.slug === 'having') {
       it('verifies the FAQ about HAVING without GROUP BY', async () => {
         expect((await db.query('SELECT COUNT(*) FROM employees HAVING COUNT(*) >= 5')).rows).toEqual([{ count: 5 }]);
