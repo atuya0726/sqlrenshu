@@ -6,7 +6,7 @@
 
 ## 仕様
 
-実装待ちは4件（2026-12-17）。実装の順は 仕様5 → 仕様6 → 仕様3 → 仕様4。12/10 に EXPLAIN、12/17 に INNER JOIN（仕様2）の仕様を実装して消した（調査の比較表は「テーマごとの差」に残る）。番号は付けた順で、優先の順ではない。
+実装待ちは5件（2026-12-21）。実装の順は 仕様5 → 仕様7 → 仕様6 → 仕様3 → 仕様4。12/10 に EXPLAIN、12/17 に INNER JOIN（仕様2）の仕様を実装して消した（調査の比較表は「テーマごとの差」に残る）。番号は付けた順で、優先の順ではない。
 
 ### 仕様3: `/sql/full-outer-join/` に5節を足す
 
@@ -92,15 +92,39 @@
 - 確かめること: 公式の「比較関数と演算子」（IS NULL、IS DISTINCT FROM、unknown）、「論理演算子」（真理値表）、ORDER BY の NULLS FIRST / LAST の既定、「集約関数」、UNIQUE 制約と NULL。出力はすべて PGlite の実物
 - 評価: 実施の28日後に、インデックスされるか、表示回数、出る検索語（null 判定、null 以外、null 比較、= null）を見る
 
+### 仕様7: `/sql/distinct/` に5節を足し、基本構文の節を直す
+
+- 優先度: 高（仕様5の次）
+- 種類: 既存ページの加筆。title と description は変えない（下の「title について」を参照）
+- 対象の検索語: sql distinct（表示29、順位11.5）、select distinct（12、18.7）、sql select distinct（5、27.8）、distinct sql（6、10.8）、distinct select（2、44.0）、sql distinct 使い方（1、87.0）、distinct とは sql（1、88.0）。ページ全体は表示125、順位15.4、クリック0（11/21〜12/18）。ガイドの多くが順位6〜9に並ぶ中で、このページだけ低い。12/7 は表示118、15.9 で、3週間ほぼ動いていない
+- 根拠: 12/21 に競合10本を読んだ。定番の論点（基本、複数列、GROUP BY との違い、COUNT(DISTINCT)、NULL）は自分も全部持ち、競合の半分以上が扱っていて自分に無い論点は無い。内容の浅さが主因という証拠は無い。差は2つ。(1) 競合の3本ずつが扱い、サジェストにも出る「続きの論点」が無い: 複数列の COUNT DISTINCT（サジェスト「select distinct 複数カラム」「combination of columns」）、特定の列だけで重複を除いてほかの列も出す（「sql distinct 一部だけ」「sql 重複 削除 特定 カラム」「1件 残す」）、JOIN で増えた行を DISTINCT で消す是非、SELECT DISTINCT *、重複行の DELETE、SUM(DISTINCT)（「sql select distinct sum」「sql sum 重複 除外」）。(2) 語のずれ: 「使い方」が title、h1、description、見出しのどこにも無く、「SELECT DISTINCT」は h2 の1つだけ。基本構文の h2 は具体例だけで、`SELECT DISTINCT 列 FROM 表` の一般形が目立たない。競合3本は title に「DISTINCTの使い方」、1本は「SELECT DISTINCT」を持つ
+- 足すもの:
+  - 既存の h2「DISTINCTの基本構文」を「SELECT DISTINCT の基本構文と使い方」に直し、先頭に一般形（`SELECT DISTINCT 列1, 列2 FROM 表`）と、書く位置（SELECT の直後に1回）を置く。今の具体例はその下に残す
+  - h2「SELECT DISTINCT * で行全体の重複を除く」: 全部の列が同じ行だけがまとまる。主キーがある表では何も減らないことを結果で見せる
+  - h2「複数の列の組み合わせの種類を数える」: `COUNT(DISTINCT (a, b))` と、`SELECT COUNT(*) FROM (SELECT DISTINCT a, b …)` の2通り。前者が PostgreSQL で通ることと NULL を含む行の数え方を実行で確かめてから書く（違いが出たら結果を並べる）。`COUNT(DISTINCT a, b)` はエラーになることを `failing` で
+  - h2「SUM(DISTINCT 列) と AVG(DISTINCT 列)」: 同じ値を1回だけ足す。使いどころは少なく、JOIN で増えた行の合計を直す目的で使うと金額が同じ別の行まで消えることを結果で見せる
+  - h2「JOIN で行が増えたときに DISTINCT で消してよいか」: 1対多の JOIN で増えた行を DISTINCT で消す例と、EXISTS で書き直す例を並べる。`/sql/exists/`、`/sql/inner-join/`（行が増える節）へリンク
+  - h2「1つの列だけで重複を除き、ほかの列も出す」: 今は FAQ と DISTINCT ON の節に分かれている。DISTINCT ON と ROW_NUMBER() の2通りを同じ表で見せる（「顧客ごとに最新の1件」）。`/postgresql/distinct-on/`、`/sql/row-number/`（スラッグは実装時に確かめる）へリンク
+  - h2「重複した行を削除して1件だけ残す」: 重複の検出（GROUP BY と HAVING。今は Tips）と、ROW_NUMBER か ctid を使った DELETE を1例。BEGIN と ROLLBACK は使わず、ガイドの実行環境で削除後の表を見せる。`/sql/delete/`、`/sql/delete-using/` へリンク。SELECT の DISTINCT は表を変えないことを先に1文
+  - FAQ 2件: 「DISTINCT と GROUP BY はどちらが速いか」（断定しない。同じ表で EXPLAIN を取り、計画が同じか違うかの実物だけを書く。`/sql/explain/` へ）、「DISTINCT と UNION の重複除去の違い」（`/sql/union/` へ）
+  - `related` に is-distinct-from を足す（サジェスト「sql distinct from」。入っていなければ）
+- title について: 11/21 の公開から変えておらず、28日は過ぎている。「使い方」「SELECT DISTINCT」を入れる案（例:「SQLのDISTINCTの使い方｜SELECT DISTINCTで重複を除く・複数列・COUNT・GROUP BYとの違い」）はあるが、加筆と同時に変えると効果を分けられないので、この仕様では変えない。加筆の評価日に順位が12より下のままなら、title を変える
+- 入れないもの: 製品ごとの違い（DISTINCTROW、SQL Server のエラー文）、UNIQUE 制約（`/sql/create-table/` にある）、ALL との違い
+- 演習: `distinct` カテゴリの採番を見て、末尾に足せるなら「組み合わせの種類を数える」「顧客ごとに最新の1件」の2問。途中に入るなら足さない
+- 確かめること: 公式の SELECT（DISTINCT 句、DISTINCT ON）、「集約式」（DISTINCT 付きの集約、行コンストラクタを渡したときの扱い）。出力とエラー文はすべて PGlite の実物
+- 評価: 実施の28日後に、ページの順位（15.4）と「sql distinct」（11.5）、「select distinct」（18.7）の順位、「複数」「重複 削除」「一部」を含む検索語が出るかを見る
+
 次に仕様にする候補（上から）。
 
 - SQL の処理順序（FROM → WHERE → GROUP BY → …）: sql-learning が持つ。12/14 のサジェストは「sql 実行順序」覚え方、サブクエリ、join where の5件だけで、「評価順序」「書く順番」は0件。需要は小さいと見る
 - STRING_AGG: `/sql/string-agg/` は表示55、順位5.1、クリック0（11/14〜12/11）。「string_aggとは」は順位1.0（表示3）。サジェストは order by、distinct、group by、within group、製品名。節はそろっているので様子見
-- WITH RECURSIVE: 「with recursive」表示39、順位8.9、クリック0。競合調査の候補
+- WITH RECURSIVE: 12/21 に競合9本を読んだ（比較表は「テーマごとの差」）。ページは表示111、順位8.2、クリック1。競合の半分以上が扱っていて自分に無い論点は無く、差が小さいので仕様にしていない。足すなら、部下から上司へ上向きにたどる（競合2本）、循環するデータでの止め方を節にする（CYCLE 句は今 Tips。配列で訪問済みを持つ形が2本）、SEARCH 句で深さ優先・幅優先に並べる（2本）、日付の連番（2本）、FAQ に MySQL・SQL Server・Oracle での書き方（4本。サジェスト「with recursive mysql／sqlserver／oracle」）と複数の CTE を並べるときの書き方（サジェスト「postgresql with recursive 複数」）。仕様が3件以下になったら仕様にする
+- NULLIF: `/sql/nullif/` は `https://` で表示109、`http://` で69（順位8.2、7.6、クリック2。11/21〜12/18）。合わせるとガイドで9番目。「nullif」21・11.1位、「sql nullif」19・7.5位、「postgresql nullif」18・6.8位。次の競合調査の第一候補。仕様6（NULL のまとめ）と範囲を分ける
+- IS DISTINCT FROM: `/sql/is-distinct-from/` は表示143、順位8.0、クリック2。「is distinct from」36・9.6位。競合調査の候補
 - DISTINCT ON の競合調査: `/postgresql/distinct-on/` は表示25、順位7.8で変わらず
 - CAST: `/sql/cast/` は表示33、順位6.2（11/7〜12/4）。検索語は「sql castとは」「sql cast int」など各1で、ほかは匿名化。型変換関数の専用ページを sql-reference が持つ
 - トランザクション、データ型、数値関数: 11/21 の品ぞろえ比較からの持ち越し
-- COUNT、BETWEEN の専用ページ: `/sql/distinct/` の評価（2026-12-19）を見てから
+- COUNT、BETWEEN の専用ページ: `/sql/distinct/` は 12/21 の評価で順位15.4にとどまった。基礎の語の専用ページを足す型は、仕様7の結果が出るまで広げない
 - CASE の演習に AND・OR の問題を足す: `case` カテゴリは問題の ID が並び順で決まるため、途中に足すと章末問題の URL が変わる。足すなら採番の仕組みを先に直す
 
 ## 検索語の機会
@@ -109,8 +133,8 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 
 | テーマ | ページ | 28日の表示、順位 | 主な検索語（表示、順位） | 型 | 見立て | 状態 |
 |---|---|---|---|---|---|---|
-| CASE | `/sql/case/` | 133、8.9 | sql case文（15、10.3）、sql case 文（3、18.3）、sql case null（3、13.7）、oracle sql case（3、23.0） | 伸ばせる、派生の検索語 | 11/21 に競合調査し、複数条件、LIKE、入れ子、WHERE、ORDER BY、UPDATE の7節を足した | 評価待ち（12/19） |
-| UNION ALL | `/sql/union/` | 53、9.9 | union all（19、8.0）、union union all 違い 系（各2、約10）、sql union all order by（2、10.0） | 伸ばせる、派生の検索語 | 11/21 に競合調査し、出所の列、GROUP BY、重複の件数、実行計画の4節とエラー例を足した | 評価待ち（12/19） |
+| CASE | `/sql/case/` | 133、8.9 | sql case文（15、10.3）、sql case 文（3、18.3）、sql case null（3、13.7）、oracle sql case（3、23.0） | 伸ばせる、派生の検索語 | 11/21 に競合調査し、複数条件、LIKE、入れ子、WHERE、ORDER BY、UPDATE の7節を足した。12/21 評価: 表示611、順位7.2、クリック7。「sql case文」は10.2 → 7.0 | 効いた（12/21） |
+| UNION ALL | `/sql/union/` | 53、9.9 | union all（19、8.0）、union union all 違い 系（各2、約10）、sql union all order by（2、10.0） | 伸ばせる、派生の検索語 | 11/21 に競合調査し、出所の列、GROUP BY、重複の件数、実行計画の4節とエラー例を足した。12/21 評価: 表示844、順位6.8、クリック8。「union all」は8.0 → 4.8 | 効いた（12/21） |
 | INNER JOIN | `/sql/inner-join/` | 53、6.8 | inner join（19、9.3） | 伸ばせる | 11/13 に LEFT JOIN との比較を足した。12/7 は表示206、順位9.2、クリック0。競合8本を読み、3つ以上の表、ON の複数条件、ON と WHERE、INNER の省略の節が無いと分かった。12/17 に6節を足した | 評価待ち（1/14） |
 | SELECT | `/sql/select/` | 35、6.8 | 検索語は匿名化されていて見えない | 伸ばせる | 前回は順位50より下で見送りにしたが、ページの平均順位は6.8に上がった。どの語で出ているかを次回確かめる | 未調査 |
 | ON CONFLICT | `/postgresql/on-conflict/` | 28、6.0 | on conflict do nothing（4、7.2） | 伸ばせる | DO NOTHING、DO UPDATE、MERGE を扱い済み。内容の不足は見当たらない。順位の推移を見る | 様子見 |
@@ -121,6 +145,8 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 | FULL OUTER JOIN | `/sql/full-outer-join/` | 82、6.8（12/7） | full outer join（13、9.0）、sql full outer join（5、10.6）、full outer join とは（3、14.3） | 伸ばせる、派生の検索語 | 12/7 に競合7本を読んだ。差分の取り出しと COALESCE は厚いが、UNION での代替、CROSS JOIN との違い、USING、3つ以上の表、使い道の節が無い | 仕様3（12/7） |
 | LATERAL、FILTER | `/postgresql/lateral/`、`/postgresql/filter/` | 14、7.3／10、6.8 | postgresql join lateral（1、4.0）、sql count filter（1、9〜10） | 伸ばせる | PostgreSQL 固有機能は順位6〜8にそろっている | 未調査 |
 | 文字列関数 | `/sql/string-functions/` | 11、14.2 | postgresql substring（1、89） | 意図に合っていない | 関数ごとのページを求められている可能性がある | 未調査 |
+| DISTINCT | `/sql/distinct/` | 125、15.4（12/21） | sql distinct（29、11.5）、select distinct（12、18.7）、sql select distinct（5、27.8） | 意図に合っていない | 12/21 に競合10本を読んだ。定番の論点はそろっていて、浅さが主因とは言えない。「使い方」「SELECT DISTINCT」の語が title と見出しに薄く、複数列の COUNT、1列だけで重複を除く、JOIN と DISTINCT、重複行の DELETE が無い | 仕様7（12/21） |
+| WITH RECURSIVE | `/sql/with-recursive/` | 111、8.2（12/21） | with recursive（50、9.0）、sql with recursive（10、7.4） | 伸ばせる | 12/21 に競合9本を読んだ。半分以上が扱っていて自分に無い論点は無い。上向きの探索、循環の止め方、SEARCH 句、製品ごとの違いが無い | 候補（12/21） |
 | NULL | 専用ページが無い（出ているのは問題 coalesce-03、not-in-02 と `/sql/nullif/`） | —（12/14） | postgresql null 空文字（5、10.6）、sql null 以外（4、78.0）、sql notnull（2、40.0） | 受け皿が無い | 12/14 に競合10本を読んだ。NULL 全体を1本にまとめたページは2本で、結果表も実行環境も無い。真理値表、並び順、GROUP BY、UNIQUE、NOT NULL、IS DISTINCT FROM がほぼ空白 | 仕様6（12/14） |
 | UPDATE | `/sql/update/` | 74、8.4（12/14） | sql update文（17、9.5）、update文 sql（11、8.8）、postgresql update文（5、9.0） | 伸ばせる、派生の検索語 | 12/14 に競合8本を読んだ。CASE、NULL、サブクエリ、別の表の値、更新前の SELECT、BEGIN と ROLLBACK の節が無い | 仕様5（12/14） |
 | DELETE USING、IS DISTINCT FROM | `/sql/delete-using/`、`/sql/is-distinct-from/` | — | is distinct from（6、8.5）、sql delete using（2、3.5） | 伸ばせる | ガイドは両方ある（11/23 に確認）。検索に出ているのは一覧と問題ページで、ガイドはまだ出ていない。インデックス待ち | 様子見（11/23） |
@@ -158,7 +184,14 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 - （12/14）個別の問題ページは93行、表示172（12/7 は63行、107）。`http://` の URL は34行、表示226に増えた（12/7 は18行）。`/sql/nullif/` は `http://` で43、`https://` で64と割れている。転送は 11/21 から効いているので再クロール待ち。
 - （12/14）直近7日（12/7〜12/13 UTC）は PV 5260、訪問410。訪問は直接200、Bing 170、Google 20、chatgpt.com 20（初めて出た）。入口は `/practice/` 160、トップ78、`/sql/case/` 29、`/sql/with/` 17。select、order-by、where、join の問題が各36〜57 PV 読まれる流れは同じ。平日に多く、土日は70〜130 PV に落ちる。
 
-次の競合調査の候補（上から）: WITH RECURSIVE、DISTINCT ON、CAST、SQL の練習（トップと `/practice/`）、STRING_AGG。
+- （12/21）検索（11/21〜12/18）は表示5874、クリック122、平均順位8.3。表示は 12/14 の4611から1.3倍で、伸びは鈍った。日別は 12/13〜12/17 が245〜409で、12/6〜12/10 の360〜548より少ない。検索語は505行（432行）、ページは223行。
+- （12/21）クリック122のうちトップ46、ガイド66、問題と一覧9。ガイドのクリックは 12/14 の38から1.7倍。CTR は 12/15 に5.4%、12/16 に6.9%（それまでは0.5〜3%）。クリックの付いた検索語は union all 6、sql case文 2、full outer join とは 2 のほか各1で、匿名化された語が大半。
+- （12/21）「inner join」の表示が 12/16（太平洋時間）から消えた。12/9〜12/15 は1日26〜41（12/11、12/12 は9、2）、順位1.0〜2.7、クリック0。12/16 は0、12/17 は1（順位10.0）、12/18 は0。ページ全体も 12/15 の30から 12/16 は4。12/17 朝（日本時間。太平洋時間では 12/16 の午後）の加筆と時期が重なるが、太平洋時間の 12/16 は日本時間の 12/16 17時からで、加筆の前の時間帯も含む。原因は分からない。順位1〜2で1週間クリック0という出方は通常の検索結果と考えにくく、表示は PC が82%。同じ時期に `/sql/union/`（36 → 9〜12）と `/sql/insert/`（74 → 10〜24）も減っている。12/28 に日別で見直す。
+- （12/21）ページ別の上位は `/sql/union/` 841、`/sql/case/` 611、`/sql/inner-join/` 554、`/sql/insert/` 454、`/sql/exists/` 271、`/sql/alter-table/` 191、`/postgresql/lateral/` 166、`/sql/full-outer-join/` 152、`/sql/is-distinct-from/` 143、`/sql/distinct/` 125、`/sql/with-recursive/` 111、`/sql/nullif/` 109（別に `http://` で69）、`/sql/date-arithmetic/` 105、`/sql/update/` 100。`/sql/create-index/` は表示35、順位19.7（「sql index」40.4位）で、distinct と同じく低い。評価は 12/31。
+- （12/21）`http://` の URL は28行、表示278（12/14 は34行、226）。行は減り、表示は増えた。
+- （12/21）直近7日（12/14〜12/20 UTC）は PV 5410、訪問710。訪問は直接316、Bing 240、Google 62、classroom.google.com 40、Teams 25、chatgpt.com 6。入口は `/practice/` 207、トップ140、`/sql/case/` 69、`/practice/select/` 21。Google からの訪問は 12/14 の20から3倍。平日は810〜1300 PV、土日は100〜120 PV で、平日の利用（授業か研修と見るが未確認）に偏る。
+
+次の競合調査の候補（上から）: NULLIF、IS DISTINCT FROM、CAST、SQL の練習（トップと `/practice/`）、STRING_AGG、DISTINCT ON。
 
 ## 競合
 
@@ -182,8 +215,10 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 | Zenn の2本、ゆるふわデバッグ、abe-tatsuya、Trend Desk、Qiita の1本、ビズドットオンライン、バビロンテック | 個人、企業ブログ | ビュー。概念、メリットとデメリット、性能の一般論 | 結果表は4本だけ。PostgreSQL は1本（2019年）。OR REPLACE、一覧と定義の確認、CHECK OPTION は0本 | 2026-12-07 |
 | paiza、@IT（2012）、クラスメソッド（2016）、CodingLS、ポテパン（2020）、Prisma 日本語版、Kemmy's Blog、SEへの道 | メディア、企業ブログ、個人 | UPDATE。CodingLS は21節で最も広い（CASE、サブクエリ、4製品の JOIN、エラー5例、RETURNING）。SEへの道は更新前の確認とトランザクションの手順 | 結果表が無いものが3本、更新前の表が無いものが2本。誤りが目立つ（paiza の結果表、Prisma の `SET 表名.列`、Kemmy の動かない CREATE TABLE）。PostgreSQL 向けは2本で浅い | 2026-12-14 |
 | sql-learning のブログ、ANCHORED.TECH、クラスメソッド、コツコツ情報ラボ（SQL Server）、Zenn の2本、侍エンジニアブログ、SQLhub（MySQL）、Global Axis（Oracle）、Qiita の1本 | メディア、企業ブログ、個人 | NULL。ANCHORED.TECH が最も広い（3値論理、COALESCE と NULLIF、COUNT、NOT IN、JOIN）。sql-learning は「完全ガイド」の題で7論点 | 範囲が狭いページが多い。結果表があるのは4本。PostgreSQL 向けは0本。誤りがある（NULLIF の UPDATE 例、結果表の転記違い） | 2026-12-14 |
+| CodingLS、アナリティクス沖縄、sqlhiroba.dev、blastengine、itc.tokyo、侍エンジニアブログ、キノコード、yuuri-programming、ビズドットオンライン、akihisa-h.com | 個人、企業ブログ、メディア | DISTINCT。CodingLS が最も広い（ROW_NUMBER での DELETE、UNIQUE 制約、性能、製品別）。アナリティクス沖縄は複数列の COUNT、JOIN、DISTINCT ON まで | 短いページが5本。結果表が無いか机上のものが多い。製品が不明のものが6本。速度の話は計測なし。練習問題は1本（3問、解答なし）。sqlhiroba.dev は別ページの演習へ誘導する | 2026-12-21 |
+| Zenn の2本、RJC、sqlhub、豆蔵デベロッパーサイト、CodingLS、Qiita の2本、reontosanta（2014） | 個人、企業ブログ | WITH RECURSIVE。RJC が最も広い（上司と部下の両方向、パス、SEARCH、カレンダー、閉路、製品別、エラー原文）。豆蔵は CYCLE 句に特化 | 無限ループの例に誤りのあるものが1本、方言が混ざって動かない SQL が1本。練習問題は0本、その場で実行できるものは0本 | 2026-12-21 |
 
-11/21 に読んだ18ページのどれにも、その場で実行できる環境と練習問題は無かった。11/23 に INSERT と ALTER TABLE で各9本を読んだ（RJC と CodingLS は両方で最も広い）。実行環境は0本、練習問題は Qiita のドリル1本だけ。読み取りは Sonnet に任せ、WebFetch の要約越しなので、見出しの階層と「載っていない」という判定には漏れがありうる。11/30 に EXISTS で7本、インデックスで12本、実行計画で8本を読んだ（ほかに2本は 403 で取得できず）。実行環境は0本、PostgreSQL 向けの練習問題は0本。WebSearch は日本での順位を返さず、指定した検索語では日本語のページがあまり出なかったため、読んだ27本が実際の上位とは限らない。12/7 に INNER JOIN で8本、FULL OUTER JOIN で7本（ほかに2本は 403）、ビューで8本を読んだ。23本とも実行環境は無く、練習問題は1本（1問）だけ。読み取りは Sonnet に任せた WebFetch の要約越しで、「扱っていない」は取得した本文に見つからなかったという意味。@IT の1本は1ページ目だけを読んだ。12/14 に UPDATE で8本、NULL で10本（ほかに1本は 403）を読んだ。18本とも実行環境は無く、練習問題は sql-learning が外部の練習ページへ誘導するだけ。読み取りは Sonnet に任せた WebFetch の要約越しで、@IT の1本は本文が文字化けしていた。
+11/21 に読んだ18ページのどれにも、その場で実行できる環境と練習問題は無かった。11/23 に INSERT と ALTER TABLE で各9本を読んだ（RJC と CodingLS は両方で最も広い）。実行環境は0本、練習問題は Qiita のドリル1本だけ。読み取りは Sonnet に任せ、WebFetch の要約越しなので、見出しの階層と「載っていない」という判定には漏れがありうる。11/30 に EXISTS で7本、インデックスで12本、実行計画で8本を読んだ（ほかに2本は 403 で取得できず）。実行環境は0本、PostgreSQL 向けの練習問題は0本。WebSearch は日本での順位を返さず、指定した検索語では日本語のページがあまり出なかったため、読んだ27本が実際の上位とは限らない。12/7 に INNER JOIN で8本、FULL OUTER JOIN で7本（ほかに2本は 403）、ビューで8本を読んだ。23本とも実行環境は無く、練習問題は1本（1問）だけ。読み取りは Sonnet に任せた WebFetch の要約越しで、「扱っていない」は取得した本文に見つからなかったという意味。@IT の1本は1ページ目だけを読んだ。12/14 に UPDATE で8本、NULL で10本（ほかに1本は 403）を読んだ。18本とも実行環境は無く、練習問題は sql-learning が外部の練習ページへ誘導するだけ。読み取りは Sonnet に任せた WebFetch の要約越しで、@IT の1本は本文が文字化けしていた。12/21 に DISTINCT で10本、WITH RECURSIVE で9本を読んだ。19本とも実行環境は無く、練習問題は1本（3問、解答なし）。読み取りは Sonnet に任せた WebFetch の要約越しで、WebSearch は米国向けの結果だったため、読んだ19本が日本での上位とは限らない。Qiita と Zenn の DISTINCT の記事は検索に出たが読んでいない。
 
 ### サイト全体の品ぞろえの差（2026-11-21）
 
@@ -457,3 +492,55 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 | その場で実行、練習問題 | 0本、外部への誘導が1本 | 仕様6 で付ける |
 
 サジェストは「仕様」の6に書いた。
+
+### DISTINCT（2026-12-21、競合10本）
+
+| 論点 | 競合 | 自分 |
+|---|---|---|
+| 基本構文、複数列は組み合わせで判定 | 10本、10本 | あり。一般形が目立たない → 仕様7 |
+| GROUP BY との違い | 8本 | あり |
+| COUNT(DISTINCT) | 7本 | あり（NULL を数えない点も） |
+| NULL の扱い | 5〜6本（1本は不正確） | あり |
+| ORDER BY との併用 | 3本（軽く2本） | あり（エラー例つき） |
+| DISTINCT ON | 3本 | あり（節と別ガイド） |
+| 複数列の COUNT DISTINCT | 3本（2本は CONCAT） | 無い → 仕様7 |
+| SELECT DISTINCT * | 3本 | 無い → 仕様7 |
+| JOIN で増えた行を DISTINCT で消す是非 | 3本（部分的に2本） | 無い → 仕様7 |
+| ROW_NUMBER で1列だけ重複を除く | 3本（コードは1本） | FAQ に DISTINCT ON と GROUP BY だけ → 仕様7 |
+| 重複行の DELETE | 3本（コードは1本） | 無い → 仕様7 |
+| 速度（GROUP BY との比較）、インデックス | 3本、4本（計測なし） | 無い → 仕様7（FAQ。EXPLAIN の実物） |
+| HAVING COUNT > 1 で重複を検出 | 2本 | あり（Tips） |
+| UNIQUE 制約、製品ごとの違い | 各2本 | 無い（入れない） |
+| SUM(DISTINCT)、EXISTS への書き換え、ALL との違い | 各1本 | 無い → SUM と EXISTS は仕様7 |
+| 括弧付き DISTINCT(col) の誤解 | 0本 | あり |
+| その場で実行、練習問題 | 0本、1本（3問、解答なし） | あり（演習8問） |
+
+サジェスト: 「sql distinct」とは、使い方、count、on、一部だけ、order by、from、group by 違い、order by 併用。「select distinct」とは、on、count、複数カラム、order by、sql、oracle、distinctrow。「sql select distinct」combination of columns、count、group by、sum。「sql distinct 使い方」count、sql server、oracle。「sql 重複 削除」1件 残す、group by、distinct 以外、特定 カラム、exists、カウント、複数カラム。「sql 重複 除外」union、sum、group by。
+
+title の比較: 競合は「DISTINCTの使い方」（3本）、「DISTINCTとは？」（1本）、「SELECT DISTINCT」（1本）、「完全ガイド」（1本）。自分は「SQLのDISTINCTとは？重複を除く書き方と複数列・COUNT・GROUP BYとの違い」。
+
+### WITH RECURSIVE（2026-12-21、競合9本）
+
+| 論点 | 競合 | 自分 |
+|---|---|---|
+| 基本構文（非再帰項と再帰項） | 9本 | あり |
+| 階層をたどる | 8本 | あり |
+| 無限ループ、循環 | 7本 | あり（よくある間違い、終了条件の節） |
+| 深さ（level） | 6本 | あり |
+| 経路（path） | 6本 | 文字列はあり。配列は無い |
+| 連番 | 4本 | あり |
+| CYCLE 句 | 4本 | Tips にある |
+| 製品ごとの違い | 4本（Oracle の CONNECT BY は2本） | 無い |
+| UNION と UNION ALL | 3本 | あり |
+| 深さの上限で止める | 3本 | あり（Tips） |
+| 最大再帰回数の設定（MySQL、SQL Server） | 3本 | 無い |
+| 上向きにたどる（祖先） | 2本 | 無い |
+| SEARCH 句 | 2本 | 無い |
+| 配列で訪問済みを持つ | 2本 | 無い |
+| 日付の連番、LIMIT | 各2本 | 無い |
+| 部品表、最短経路 | 各1本 | 無い |
+| 起点を変えて部分木だけ | 1本 | あり |
+| 型が合わないエラー | 1本 | あり |
+| その場で実行、練習問題 | 0本、0本 | あり（演習8問） |
+
+サジェスト: 「with recursive」sql、応用情報、とは、mysql、sqlserver、oracle、with 違い、union all。「sql with recursive」とは、使い方、postgresql、tree、cte。「postgresql with recursive」複数、無限 ループ、階層、cycle、update、tree。「sql 再帰」再帰クエリ、無限 ループ、oracle、再帰結合、再帰検索。「再帰クエリ」とは、postgresql、sqlserver、oracle、mysql、sqlite。
