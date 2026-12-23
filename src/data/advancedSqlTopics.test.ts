@@ -76,6 +76,10 @@ for (const topic of sqlTopics.filter((topic) => topic.slug !== 'select')) {
     for (const extra of [...topic.notes, ...topic.mistakes]) {
       if (!extra.code) continue;
       it(`${extra.title}: executes its example`, async () => {
+        if ('error' in extra && typeof extra.error === 'string') {
+          await expect(db.exec(extra.code!)).rejects.toThrow(extra.error);
+          return;
+        }
         const result = await db.exec(extra.code!);
         expect(result.length).toBeGreaterThan(0);
       });
@@ -223,6 +227,52 @@ for (const topic of sqlTopics.filter((topic) => topic.slug !== 'select')) {
       it('matches the grouped assignment with the separate one', async () => {
         await db.exec('UPDATE products SET (price, stock) = (250, 40) WHERE id = 1');
         expect((await db.query('SELECT price, stock FROM products WHERE id = 1')).rows).toEqual([{ price: 250, stock: 40 }]);
+      });
+      it('counts rows kept by ELSE but not rows excluded by WHERE', async () => {
+        expect((await db.exec('UPDATE products SET price = CASE WHEN price >= 150 THEN price - 20 ELSE price END')).at(-1)!.affectedRows).toBe(5);
+        expect((await db.exec('UPDATE products SET price = price - 20 WHERE price >= 130')).at(-1)!.affectedRows).toBe(2);
+      });
+      it('matches no row with = NULL and one row with IS NULL', async () => {
+        await db.exec('UPDATE products SET price = NULL WHERE id = 4');
+        expect((await db.exec('UPDATE products SET price = 160 WHERE price = NULL')).at(-1)!.affectedRows).toBe(0);
+        expect((await db.query('SELECT price FROM products WHERE id = 4')).rows).toEqual([{ price: null }]);
+        expect((await db.exec('UPDATE products SET price = 160 WHERE price IS NULL')).at(-1)!.affectedRows).toBe(1);
+      });
+      it('rejects a multi-row subquery and assigns NULL when the subquery returns no row', async () => {
+        await expect(db.exec('UPDATE products SET price = (SELECT price FROM products) WHERE id = 5')).rejects.toThrow('more than one row returned by a subquery used as an expression');
+        await db.exec('UPDATE products SET price = (SELECT price FROM products WHERE id = 999) WHERE id = 5');
+        expect((await db.query('SELECT price FROM products WHERE id = 5')).rows).toEqual([{ price: null }]);
+      });
+      it('selects the same rows with EXISTS as with IN, and rejects UPDATE ... JOIN and LIMIT', async () => {
+        expect((await db.query('SELECT id FROM products WHERE EXISTS (SELECT 1 FROM arrivals WHERE arrivals.product_id = products.id) ORDER BY id')).rows)
+          .toEqual((await db.query('SELECT id FROM products WHERE id IN (SELECT product_id FROM arrivals) ORDER BY id')).rows);
+        await expect(db.exec('UPDATE products JOIN arrivals ON products.id = arrivals.product_id SET stock = 1')).rejects.toThrow('syntax error');
+        await expect(db.exec('UPDATE products SET stock = 20 WHERE stock = 0 LIMIT 1')).rejects.toThrow('syntax error');
+      });
+      it('updates the two rows previewed by SELECT, including rows whose value does not change', async () => {
+        expect((await db.exec('UPDATE products SET stock = 20 WHERE stock = 0')).at(-1)!.affectedRows).toBe(2);
+        expect((await db.exec('UPDATE products SET stock = 20 WHERE stock = 20')).at(-1)!.affectedRows).toBe(2);
+      });
+      it('shows the change inside the transaction, keeps it after COMMIT, and cannot undo an UPDATE without BEGIN', async () => {
+        const zeros = async () => (await db.query('SELECT id FROM products WHERE stock = 0')).rows.length;
+        await db.exec('BEGIN; UPDATE products SET stock = 0;');
+        expect(await zeros()).toBe(5);
+        await db.exec('ROLLBACK;');
+        expect(await zeros()).toBe(2);
+        await db.exec('BEGIN; UPDATE products SET stock = 20 WHERE stock = 0; COMMIT;');
+        expect(await zeros()).toBe(0);
+        await db.exec('UPDATE products SET stock = 0');
+        await db.exec('ROLLBACK;');
+        expect(await zeros()).toBe(5);
+      });
+      it('runs the SQL quoted in the FAQs', async () => {
+        const quoted = topic.faqs.flatMap((faq) => faq.answer.match(/UPDATE products SET [^;]+;/g) ?? []);
+        expect(quoted).toHaveLength(3);
+        const affected = [];
+        for (const sql of quoted) affected.push((await db.exec(sql)).at(-1)!.affectedRows);
+        expect(affected).toEqual([2, 2, 1]);
+        expect((await db.query('SELECT price, stock FROM products ORDER BY id')).rows)
+          .toEqual([{ price: 210, stock: 50 }, { price: 130, stock: 100 }, { price: 80, stock: 20 }, { price: 150, stock: 30 }, { price: 100, stock: 0 }]);
       });
     }
 

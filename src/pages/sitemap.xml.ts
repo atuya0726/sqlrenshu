@@ -56,6 +56,7 @@ const updatedPaths: Record<string, string> = {
     ...Array.from({ length: 8 }, (_, index) => `/practice/explain/explain-${String(index + 1).padStart(2, '0')}/`),
   ].map((path) => [path, '2026-12-10'])),
   '/sql/inner-join/': '2026-12-17',
+  '/sql/update/': '2026-12-24',
 };
 
 export function lastModified(path: string) {

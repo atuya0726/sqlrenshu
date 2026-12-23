@@ -81,7 +81,7 @@ type SqlTopic = {
     table?: GuideTable;      // 演算子一覧など、SQLより前に置く説明用の表
     resultTable?: GuideTable; // SQLの直後に表示する実行結果
   }[];
-  mistakes: { title: string; body: string; code?: string }[]; // 実害のある間違いだけ
+  mistakes: { title: string; body: string; code?: string; error?: string }[]; // 実害のある間違いだけ。codeがエラーになる例はerrorにエラー文を書く（テストで照合）
   notes: {
     title: string;
     body: string;

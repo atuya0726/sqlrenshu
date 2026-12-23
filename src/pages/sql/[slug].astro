@@ -74,6 +74,7 @@ const jsonLd = [
             <p class="font-medium">{mistake.title}</p>
             <p class="mt-2 text-sm leading-7 text-muted"><SqlTerms text={mistake.body} /></p>
             {mistake.code && <div class="mt-4"><CodeBlock code={mistake.code} /></div>}
+            {mistake.error && <p class="mt-3 text-sm text-muted">エラー：<code>{mistake.error}</code></p>}
           </div>)}</div>
         </>}
         <AdSlot placement={`sql-${topic.slug}-middle`} />
