@@ -6,7 +6,7 @@
 
 ## 仕様
 
-実装待ちは5件（2026-12-21）。実装の順は 仕様5 → 仕様7 → 仕様6 → 仕様3 → 仕様4。12/10 に EXPLAIN、12/17 に INNER JOIN（仕様2）の仕様を実装して消した（調査の比較表は「テーマごとの差」に残る）。番号は付けた順で、優先の順ではない。
+実装待ちは4件（2026-12-24）。実装の順は 仕様7 → 仕様6 → 仕様3 → 仕様4。12/10 に EXPLAIN、12/17 に INNER JOIN（仕様2）、12/24 に UPDATE（仕様5）の仕様を実装して消した（調査の比較表は「テーマごとの差」に残る）。番号は付けた順で、優先の順ではない。
 
 ### 仕様3: `/sql/full-outer-join/` に5節を足す
 
@@ -47,28 +47,9 @@
 - 確かめること: 公式の CREATE VIEW（更新可能ビューの条件、CHECK OPTION、OR REPLACE の制約）、DROP VIEW、「ルールとビュー」は読まなくてよい。出力とエラー文はすべて PGlite の実物
 - 評価: 実施の28日後に、インデックスされるか、表示回数、出る検索語（ビュー、create view、確認、更新、削除）を見る
 
-### 仕様5: `/sql/update/` に6節を足す
-
-- 優先度: 高
-- 種類: 既存ページの加筆。title と description は変えない
-- 対象の検索語: sql update文（表示17、順位9.5）、update文 sql（11、8.8）、postgresql update文（5、9.0）、update set where（3、5.0）。ページ全体は表示74、順位8.4、クリック0（11/14〜12/11。`http://` の行を含む）。INSERT（表示312）の3分の1で、基礎の語としては表示が少ない
-- 根拠: 12/14 に競合8本を読んだ。自分の h2 は基本構文、1行の更新、複数列、現在の値での計算、複数行、RETURNING、よくある間違いの7節（本番 HTML で確認）。競合は、サブクエリの結果で更新が6本、別テーブルの値で更新が6本（自分は `/sql/update-from/` に別ガイドがあるが、update のページに節が無い）、IN や EXISTS で対象を絞るが4本、CASE で行ごとに違う値が3本、NULL が3本。サジェストは「sql update」複数、select、join、別テーブルの値、null、inner join、複数行 一括、from。「sql update文」null、select、inner join、case、set 複数。「sql update case」更新しない、else 更新しない、複数列、複数条件。更新前の SELECT とトランザクションで試す手順は各2本だけで、結果を見せるものは無い。競合には誤りが多い（結果表の列違い、PostgreSQL で通らない `SET 表名.列`、動かない CREATE TABLE）
-- 足すもの:
-  - h2「CASE で行ごとに違う値に書き換える」: 1文で条件ごとに別の値を入れる。ELSE を書かないと条件に合わない行が NULL になることを結果で見せ、「更新しない行」は `ELSE 元の列` か WHERE で外すと書く（サジェスト「case 更新しない」「else 更新しない」）。`/sql/case/` の UPDATE の節と例が重ならないようにし、相互にリンク
-  - h2「NULL に書き換える、NULL の行だけ書き換える」: `SET 列 = NULL` と `WHERE 列 IS NULL`。`WHERE 列 = NULL` では0行になることを UPDATE 0 の実物で
-  - h2「サブクエリの結果で書き換える」: SET の右辺にスカラーサブクエリ（集計値など）、WHERE に IN か EXISTS で対象を選ぶ例を1つずつ
-  - h2「別の表の値で書き換える（UPDATE … FROM）」: 最小の例を1つだけ置き、結合先が複数行に合うときの注意は `/sql/update-from/` へ送る。MySQL の `UPDATE … JOIN` は PostgreSQL では書けないことを1文
-  - h2「UPDATE の前に SELECT で対象を確かめる」: 同じ WHERE で SELECT して件数を見てから UPDATE する流れ。更新件数（UPDATE n）の読み方
-  - h2「BEGIN と ROLLBACK で試してから確定する」: BEGIN、UPDATE、SELECT で確認、ROLLBACK で元に戻る。COMMIT で確定。ガイドの実行環境で文をまたいでトランザクションが保てるかを先に確かめ、保てなければ1回の実行に全部の文を入れる形にする（`/sql/explain/` の BEGIN と ROLLBACK の節と同じ出し方）
-  - よくある間違いに足す: 型の違う値、NOT NULL や CHECK の制約違反をエラーの実物で（`failing`）
-  - FAQ 2件: 「複数の行を別々の値で一括更新するには」（CASE、または VALUES を FROM に置く形。後者は実行で確かめてから）、「UPDATE に LIMIT は付けられるか」（PostgreSQL の UPDATE に LIMIT は無い。公式の構文で確かめ、主キーをサブクエリで選ぶ形を示す）
-- 入れないもの: 製品別の構文表、ロックと性能、ONLY、複数テーブルの同時更新
-- 確かめること: 公式の UPDATE（構文に LIMIT が無いこと、FROM、RETURNING）。演習に足すかは `update` カテゴリの採番を見てから決める（途中に足すと URL が変わるなら足さない）
-- 評価: 実施の28日後に、ページの表示と「sql update文」の順位、「case」「null」「select」「複数」を含む検索語が出るかを見る
-
 ### 仕様6: `/sql/null/`（新規）と演習
 
-- 優先度: 中（仕様5の次）
+- 優先度: 中（仕様7の次）
 - 種類: 新しいガイド1本と、演習カテゴリ `null`（6〜8問）
 - 対象の検索語: 専用ページが無く、ほかのページに散って出ている。nullif（19、9.6）、sql nullif（16、7.5）、postgresql null 空文字（5、10.6。問題 coalesce-03）、sql null 以外（4、78.0。問題 not-in-02）、sql notnull（2、40.0）、sql case null（4、8.8）、is distinct from（26、7.6）。「sql null 以外」が順位78で、合うページが無い（受け皿が無い）。サジェストは「sql null」判定、以外、検索、比較、= null、の場合、0、置換、空文字 置き換え、insert、update。「sql null 比較」比較演算子、同士の比較、大小比較、数値 比較。「sql null 以外」を抽出、カウント。「postgresql null」判定、nullを入れる、の場合 0、nulls first、nulls last、変換
 - 根拠: 12/14 に競合10本を読んだ（ほかに1本は 403）。NULL 全体を1本にまとめたページは2本だけで、どちらも結果表も実行環境も無い。定番は IS NULL（9本）と COALESCE（6本）。「= NULL」が効かない理由を UNKNOWN と WHERE の仕組みまで書くのは2本、AND・OR・NOT の真理値表は部分的に1本、ORDER BY での位置は1本、GROUP BY と DISTINCT は部分的に1本、UNIQUE と NULL、NOT NULL 制約、IS DISTINCT FROM、INSERT・UPDATE で NULL を入れるは0本。PostgreSQL を対象にしたページは0本。競合には誤りがある（NULLIF を使った UPDATE 例、結果表の転記違い）
@@ -94,7 +75,7 @@
 
 ### 仕様7: `/sql/distinct/` に5節を足し、基本構文の節を直す
 
-- 優先度: 高（仕様5の次）
+- 優先度: 高（次に実装する）
 - 種類: 既存ページの加筆。title と description は変えない（下の「title について」を参照）
 - 対象の検索語: sql distinct（表示29、順位11.5）、select distinct（12、18.7）、sql select distinct（5、27.8）、distinct sql（6、10.8）、distinct select（2、44.0）、sql distinct 使い方（1、87.0）、distinct とは sql（1、88.0）。ページ全体は表示125、順位15.4、クリック0（11/21〜12/18）。ガイドの多くが順位6〜9に並ぶ中で、このページだけ低い。12/7 は表示118、15.9 で、3週間ほぼ動いていない
 - 根拠: 12/21 に競合10本を読んだ。定番の論点（基本、複数列、GROUP BY との違い、COUNT(DISTINCT)、NULL）は自分も全部持ち、競合の半分以上が扱っていて自分に無い論点は無い。内容の浅さが主因という証拠は無い。差は2つ。(1) 競合の3本ずつが扱い、サジェストにも出る「続きの論点」が無い: 複数列の COUNT DISTINCT（サジェスト「select distinct 複数カラム」「combination of columns」）、特定の列だけで重複を除いてほかの列も出す（「sql distinct 一部だけ」「sql 重複 削除 特定 カラム」「1件 残す」）、JOIN で増えた行を DISTINCT で消す是非、SELECT DISTINCT *、重複行の DELETE、SUM(DISTINCT)（「sql select distinct sum」「sql sum 重複 除外」）。(2) 語のずれ: 「使い方」が title、h1、description、見出しのどこにも無く、「SELECT DISTINCT」は h2 の1つだけ。基本構文の h2 は具体例だけで、`SELECT DISTINCT 列 FROM 表` の一般形が目立たない。競合3本は title に「DISTINCTの使い方」、1本は「SELECT DISTINCT」を持つ
@@ -148,7 +129,7 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 | DISTINCT | `/sql/distinct/` | 125、15.4（12/21） | sql distinct（29、11.5）、select distinct（12、18.7）、sql select distinct（5、27.8） | 意図に合っていない | 12/21 に競合10本を読んだ。定番の論点はそろっていて、浅さが主因とは言えない。「使い方」「SELECT DISTINCT」の語が title と見出しに薄く、複数列の COUNT、1列だけで重複を除く、JOIN と DISTINCT、重複行の DELETE が無い | 仕様7（12/21） |
 | WITH RECURSIVE | `/sql/with-recursive/` | 111、8.2（12/21） | with recursive（50、9.0）、sql with recursive（10、7.4） | 伸ばせる | 12/21 に競合9本を読んだ。半分以上が扱っていて自分に無い論点は無い。上向きの探索、循環の止め方、SEARCH 句、製品ごとの違いが無い | 候補（12/21） |
 | NULL | 専用ページが無い（出ているのは問題 coalesce-03、not-in-02 と `/sql/nullif/`） | —（12/14） | postgresql null 空文字（5、10.6）、sql null 以外（4、78.0）、sql notnull（2、40.0） | 受け皿が無い | 12/14 に競合10本を読んだ。NULL 全体を1本にまとめたページは2本で、結果表も実行環境も無い。真理値表、並び順、GROUP BY、UNIQUE、NOT NULL、IS DISTINCT FROM がほぼ空白 | 仕様6（12/14） |
-| UPDATE | `/sql/update/` | 74、8.4（12/14） | sql update文（17、9.5）、update文 sql（11、8.8）、postgresql update文（5、9.0） | 伸ばせる、派生の検索語 | 12/14 に競合8本を読んだ。CASE、NULL、サブクエリ、別の表の値、更新前の SELECT、BEGIN と ROLLBACK の節が無い | 仕様5（12/14） |
+| UPDATE | `/sql/update/` | 74、8.4（12/14） | sql update文（17、9.5）、update文 sql（11、8.8）、postgresql update文（5、9.0） | 伸ばせる、派生の検索語 | 12/14 に競合8本を読んだ。CASE、NULL、サブクエリ、別の表の値、更新前の SELECT、BEGIN と ROLLBACK の節が無かったので 12/24 に9節を足した。1/21 に評価する | 実装済み（12/24） |
 | DELETE USING、IS DISTINCT FROM | `/sql/delete-using/`、`/sql/is-distinct-from/` | — | is distinct from（6、8.5）、sql delete using（2、3.5） | 伸ばせる | ガイドは両方ある（11/23 に確認）。検索に出ているのは一覧と問題ページで、ガイドはまだ出ていない。インデックス待ち | 様子見（11/23） |
 | ウィンドウ関数 | `/sql/window-functions/` | 11、4.7 | 検索語は見えない | 伸ばせる | 前回の順位55〜65から上がった。表示が少ないので様子を見る | 様子見 |
 | SQL の練習（サイト全体） | `/`、`/practice/` | 31、1.7／22、5.4 | 見えない（トップのクリック25は指名検索と思われるが未確認） | 受け皿が無い | サジェストに「sql 練習サイト」「sql 練習問題 初心者／上級」「sql 練習 ブラウザ」がある。`/practice/` が順位5.4で出始めた | 未調査 |
@@ -233,7 +214,7 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 | 正規化、DB 設計、ER | 5 | 6（「練習問題」を含む） | 無い | — | 候補。実行環境が生きにくい |
 | ストアド、トリガー | 5 | 各10 | 無い | PL/pgSQL の関数とトリガーは動く | 見送り寄り。検索する人の多くは Oracle や MySQL の構文を探していると見る（未確認） |
 | DISTINCT の専用ページ | 5前後 | 11 | 節のみ | 動く | 2026-11-21 に `/sql/distinct/` と演習8問を公開 |
-| COUNT など集計関数の専用ページ | 5前後 | 11 | 節のみ | 動く | 仕様5の結果を見て |
+| COUNT など集計関数の専用ページ | 5前後 | 11 | 節のみ | 動く | DISTINCT（当時の仕様5）の結果を見て |
 | BETWEEN、IN の専用ページ | 4前後 | between 10 | 節のみ | 動く | 同上 |
 | 数値関数（ROUND など） | 5 | 未取得 | 専用ページ無し | 動く | 候補 |
 | トランザクション | 3 | 3 | 無い | 動く（BEGIN、ROLLBACK、SAVEPOINT） | 候補 |
@@ -453,22 +434,22 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 | 論点 | 競合 | 自分 |
 |---|---|---|
 | 基本構文、複数列 | 8本、8本 | あり |
-| サブクエリの結果で更新 | 6本 | 無い → 仕様5 |
-| 別の表の値で更新（FROM、JOIN） | 6本 | 別ガイド（`/sql/update-from/`）。このページに節が無い → 仕様5 |
+| サブクエリの結果で更新 | 6本 | あり（12/24 に足した） |
+| 別の表の値で更新（FROM、JOIN） | 6本 | あり（12/24 に足した。詳細は `/sql/update-from/`） |
 | WHERE 忘れの危険 | 5本 | あり（よくある間違い） |
 | 現在の値での計算、複数行の更新 | 各4本 | あり |
-| IN や EXISTS で対象を絞る | 4本 | 無い → 仕様5 |
-| CASE で行ごとに違う値 | 3本 | 無い（`/sql/case/` に UPDATE の節はある）→ 仕様5 |
-| NULL に更新、NULL の行を更新 | 3本 | 無い → 仕様5 |
-| RETURNING、更新件数 | 各3本 | RETURNING はあり。件数は仕様5 |
-| LIMIT 付きの更新 | 3本 | 無い → 仕様5（FAQ） |
-| 更新前の SELECT、BEGIN と ROLLBACK | 各2本 | 無い → 仕様5 |
-| エラー例（型、制約） | 2本 | 無い → 仕様5 |
+| IN や EXISTS で対象を絞る | 4本 | あり（12/24 に足した） |
+| CASE で行ごとに違う値 | 3本 | あり（12/24 に足した） |
+| NULL に更新、NULL の行を更新 | 3本 | あり（12/24 に足した） |
+| RETURNING、更新件数 | 各3本 | あり（件数は 12/24 に足した） |
+| LIMIT 付きの更新 | 3本 | あり（12/24、FAQ） |
+| 更新前の SELECT、BEGIN と ROLLBACK | 各2本 | あり（12/24 に足した） |
+| エラー例（型、制約） | 2本 | あり（12/24 に足した） |
 | 製品ごとの違い、性能とロック | 2本、1本 | 無い（入れない） |
 | 結合先が複数行に合うときの挙動 | 0本 | `/sql/update-from/` にある |
 | その場で実行、練習問題 | 0本、0本 | あり |
 
-サジェストは「仕様」の5に書いた。
+サジェスト（12/14）は「sql update」複数、select、join、別テーブルの値、null、inner join、複数行 一括、from。「sql update文」null、select、inner join、case、set 複数。「sql update case」更新しない、else 更新しない、複数列、複数条件。
 
 ### NULL（2026-12-14、競合10本）
 

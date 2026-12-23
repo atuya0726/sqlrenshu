@@ -52,7 +52,7 @@ Claude の共通スキル `search-console` と `cloudflare-web-analytics` で取
 | 1 | EXISTSとINSERTを加筆し、LATERALの演習6問とCREATE INDEXのガイド・演習8問を追加した。 | 公開前後の各28日でガイドの表示・クリック、対象検索語の順位、LATERALとCREATE INDEXの演習ページへの訪問を比較する。公開後のクロール日も記録する。 |
 | 2 | 12/14 に基礎ガイドと同じ抜き取り問題の登録状況を再計測し、11/13 公開分を評価する。UNION・CASE・DISTINCT は12/19の評価日以降に比較する。 | 登録済み件数と旧 noindex の再クロールを確認する。検索用タイトルを変更する場合は、同じページ・検索語・近い順位帯のクリックと CTR を比較する。 |
 
-演習一覧の導線変更は保留。実装待ちの仕様は5件（12/21）。実装の順は UPDATE の加筆、DISTINCT の加筆、NULL のまとめ（新規）、FULL OUTER JOIN の加筆、ビュー（新規）。INNER JOIN の加筆は 12/17 に実装した。
+演習一覧の導線変更は保留。実装待ちの仕様は4件（12/24）。実装の順は DISTINCT の加筆、NULL のまとめ（新規）、FULL OUTER JOIN の加筆、ビュー（新規）。INNER JOIN の加筆は 12/17、UPDATE の加筆は 12/24 に実装した。
 
 ## 施策の検証
 
@@ -76,6 +76,7 @@ Claude の共通スキル `search-console` と `cloudflare-web-analytics` で取
 | 2026-12-10 | `/sql/explain/`（新規）、`/practice/explain/`（8問） | EXPLAIN のガイドを新設（19節。cost・rows・width、cost の計算、読む順、Index Scan、Index Cond と Filter、Index Only Scan、Bitmap Scan、結合3方式、Sort と HashAggregate、EXPLAIN ANALYZE、loops、BEGIN と ROLLBACK、見積もりのずれと ANALYZE）。演習は計画の行、またはインデックス作成後の計画で採点 | インデックスされるか、表示回数、出る検索語（実行計画、explain、見方、cost、explain analyze）。演習への訪問 | 2027-01-07 | |
 | 2026-12-10 | `/sql/create-index/`、`/sql/union/`、`/sql/exists/` と実行環境 | PGlite の `enable_seqscan` を既定値（on）に戻し、結果が変わった実行計画3件と説明を直した（複合インデックスの2列目だけの条件は Index Scan → Seq Scan、UNION は Sort と Unique → HashAggregate、NOT EXISTS は Nested Loop Anti Join → Hash Right Anti Join） | 正確さの修正。順位への効果は狙っていない。12/31 の create-index と exists の評価では、この日の変更が混じることに注意する | 2026-12-31 | |
 | 2026-12-17 | `/sql/inner-join/` | 6節を追加（ON の複数条件、ON と WHERE、3つ以上の表、USING、INNER の省略、カンマで並べる古い書き方）。FAQ 2件（内部結合と外部結合の違い、遅いのか）。`related` に full-outer-join、self-join、cross-join、explain。title と description は変更なし | 「inner join」（実施前28日 11/17〜12/14 は表示422、順位4.3、クリック0）。ページ全体は表示544、順位5.2、クリック0。「複数」「on」「where」「using」を含む検索語が出るか、クリックが付くか | 2027-01-14 | |
+| 2026-12-24 | `/sql/update/` | 9節を追加（CASE、ELSE の省略、NULL にする、IS NULL の行、サブクエリの値、IN で行を選ぶ、UPDATE … FROM、事前の SELECT、BEGIN と ROLLBACK）。型違いと NOT NULL 違反のエラー例、FAQ 2件（別々の値で一括更新、LIMIT）。`related` に update-from、subquery、exists。title と description は変更なし | 「sql update文」（実施前28日 11/24〜12/21 は表示20、順位9.6、クリック0）。ページ全体は表示135（`http://` の15を含む）、順位10.1、クリック1。「case」「null」「select」「複数」を含む検索語が出るか | 2027-01-21 | |
 
 ## ユーザーに依頼中
 
@@ -95,8 +96,8 @@ Claude の共通スキル `search-console` と `cloudflare-web-analytics` で取
 4. ASP 登録後にアフィリエイトの実リンクを入れ、広告である旨の表記を付ける
 5. ORDER BY の無いガイドの結果表を、`enable_seqscan = on` での実際の並びと照合する（12/10 に設定を変えたため。テストは行順を無視して合格している）
 6. 12/28 に「inner join」の表示を日別で見直す（12/16 から1日0〜1。それまでは26〜41）。戻っていなければ `/sql/inner-join/` を URL 検査し、12/17 の加筆との関係を調べる
-7. Web Analytics の `--by ""`（合計）が PV 3000、訪問0を返し、日別の合計（5410、710）と合わない（12/21）。スキル側の不具合か API の標本化かは未確認。当面は日別の合計を使う
-8. `pnpm test` が約2分50秒かかる（12/14、1,210件）。模範解答を PGlite で実行する仕組みのため。速くするかはユーザーが決める
+7. Web Analytics の `--by ""`（合計）が PV 3000、訪問0を返し、日別の合計（5410、710）と合わない（12/21）。スキル側の不具合か API の標本化かは未確認。当面は日別の合計を使う 12/24 は日別の取得が続けて2回0行になり、数分後の再取得で7行返った。同じ日の値も取得のたびに変わる（12/21 の訪問は30と57）。0行のときは時間をおいて取り直す
+8. `pnpm test` が約2分50秒かかる（12/14、1,210件）。模範解答を PGlite で実行する仕組みのため。速くするかはユーザーが決める。12/24 は1,234件を8つのプロセスに分けてビルドと同時に走らせ、全体で約2分30秒だった（問題カタログの分は約80秒、ガイドの分が約150秒で最も長い）
 
 ## ログ
 
@@ -147,3 +148,6 @@ Claude の共通スキル `search-console` と `cloudflare-web-analytics` で取
 - 2026-12-21: 調査の回。直近7日（12/14〜12/20 UTC）は PV 5410、訪問710（12/14 は 5260、410）。検索（11/21〜12/18）はクリック122、表示5874、平均順位8.3で、表示の伸びは1.3倍に鈍った。11/19 と 11/21 の施策5件を評価した。CASE（表示137 → 611、順位8.7 → 7.2）と UNION（67 → 844、9.6 → 6.8）の加筆は効いた。DISTINCT の新設は順位15.4で効いていない。create-table と演習リンクは量が足りず、評価日を1回延ばした。
 - 2026-12-21: 「inner join」の表示が 12/16 から1日0〜1に落ちた（それまでは26〜41、順位1〜3、クリック0）。12/17 の加筆と時期が重なり、原因は分からない。ページは変えていない。12/28 に見直す（バックログ6）。
 - 2026-12-21: DISTINCT（競合10本）と WITH RECURSIVE（9本）の競合調査。DISTINCT は定番の論点がそろっていて、足りないのは続きの論点（複数列の COUNT、1列だけで重複を除く、JOIN と DISTINCT、重複行の DELETE）と「使い方」「SELECT DISTINCT」の語。仕様7にした。WITH RECURSIVE は差が小さく、候補にとどめた。本文の変更は無し。次回（12/24 木）は仕様5（`/sql/update/` に6節）を実装する。12/28 月は 11/26 の施策2件（alter-table、問題ページの静的HTML）の評価。
+- 2026-12-24: 実装の回。直近7日（12/17〜12/23 UTC）は PV 4350、訪問476（12/21 の記録は 5410、710）。平日の訪問が先週の112〜121（12/17、18）から 12/21〜23 は57〜84に下がった。年末の休みの影響かは次回以降の数字で見る。流入元は直接187、Bing 183、Google 52、classroom.google.com 40。検索（11/24〜12/21）はクリック132、表示6579、平均順位8.4（12/21 は 122、5874、8.3）。
+- 2026-12-24: 仕様5を実装し、`/sql/update/` に9節、エラー例2件、FAQ 2件を足して本番に出した（仕様の6節のうち、CASE、NULL、サブクエリは1節1論点に合わせて2節ずつに分けた）。元の表に入荷の表 arrivals を足し、price を NULL を許す列にした。公式（current は 19）の UPDATE、条件式、比較、トランザクションを読んで裏取りし、本文の件数とエラー文、FAQ の SQL は PGlite の実行でテストにした。MySQL の公式ページは障害で読めず、MySQL の書き方には触れていない（PostgreSQL で構文エラーになることだけを書いた）。テスト1,234件合格。実ブラウザでの表示は確かめていない。
+- 2026-12-24: 演習は足していない（`update` は途中に足すと URL が変わるため）。次回（12/28 月）は調査の回: 11/26 の施策2件（alter-table、問題ページの静的HTML）の評価、「inner join」の表示の見直し（バックログ6）。次の実装（12/31 木）は仕様7（`/sql/distinct/` に5節）。
