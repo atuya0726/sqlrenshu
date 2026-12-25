@@ -85,6 +85,7 @@ Claude の共通スキル `search-console` と `cloudflare-web-analytics` で取
 
 - [ ] AdSense の「サイト」で `sqlrenshu.com` の未完了タスクを確認し、再審査をリクエストする（12/2 の判断）。11/26 に全379問へ入力データと実行結果を掲載し、49問の解説を加筆した。所有権確認用のメタタグと `ads.txt` は本番で確認済み。Search Console では、11/30 時点で noindex が残っていた `/practice/select/select-01/` が12/1 の再クロールで登録された。12/14 の再計測は検索の改善を追うために行う。Google の[公開要件](https://support.google.com/adsense/answer/9724?hl=ja)に検索インデックス件数の下限は示されていない。
 - [ ] Search Console の URL 検査で、次の8件のインデックス登録をリクエストする（12/14 の検査で未登録だったもの）。ガイド2件: `/sql/left-join/`、`/sql/coalesce/`（Google に未認識）。問題6件: `/practice/order-by/order-by-01/`、`/practice/where/where-01/`、`/practice/having/having-01/`、`/practice/join/join-01/`、`/practice/subquery/subquery-01/`、`/practice/join/join-05/`（9月の noindex のクロール結果が残っている。本番に noindex は無い）。11/30 に挙げた order-by、like、group-by、having、update、delete のガイドは登録済みになったので不要。
+- [ ] Search Console の URL 検査で、12/25 に新しく作った4ページのインデックス登録をリクエストする: `/playground/`、`/practice/beginner/`、`/practice/intermediate/`、`/practice/advanced/`
 - [ ] Search Console の「サイトマップ」で、エラーになっている `https://www.sqlrenshu.com/sitemap.xml` を削除する。`https://sqlrenshu.com/sitemap.xml` の送信し直しは不要になった（Google が 11/23 に読み直し、480件を認識した。今は492件）
 - [ ] ASP に登録する（A8.net、もしもアフィリエイト、Amazon アソシエイト）
 - [ ] Zenn / Qiita / X への投稿をするか決める（下書きはエージェントが作る）
@@ -160,4 +161,4 @@ Claude の共通スキル `search-console` と `cloudflare-web-analytics` で取
 - 2026-12-25: 不具合を1件直した。問題を解く画面で `BEGIN` の途中にエラーを出すと、開き直すまで何を実行しても失敗し続けていた。12/24 に UPDATE のガイドで BEGIN と ROLLBACK を説明したため、試した人が踏みうる状態だった。
 - 2026-12-25: 仕様10の途中で、練習問題の実行結果の誤りを3件見つけて直した（`a67039f`）。同じ名前の列が2つあると両方に後の値が出る（`count, count` が 5 4 ではなく 4 4）、`now()` が日付だけになる、`COPY ... FROM STDIN` の後は何も実行できない。公開しているガイドの結果表1,530個には、同じ名前の列は無く、影響なし。よくあるエラーには日本語の説明も付けた。
 - 2026-12-25: PostgreSQLの初期データ（`.data`）が圧縮されずに送られていたのを直した（`2884cee`）。本番で 4.94MB → 1.37MB。初回に読み込む量は、本体の 2.91MB と合わせて約7.9MB → 約4.3MB。
-- 2026-12-25: 仕様10（`/playground/`）を実装して本番に出した。テスト1,385件合格。
+- 2026-12-25: 仕様10（`/playground/`、`c26ca79`）を実装して本番に出した。テスト1,385件合格。本番で、初回の準備は約1.0秒、「表を最初に戻す」は約0.4秒（手元の回線、1画面だけで計測）。
