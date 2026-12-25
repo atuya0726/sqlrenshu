@@ -148,7 +148,7 @@ SELECTを参考にした最小形は次のとおり。
 }
 ```
 
-2026-11-13以降に追加する構文は、1構文1ファイルで置く。`src/data/topics/{slug}.ts`が`topic`（SqlTopic）と`fixture`（元の表を作るSQLと表示確認用のSELECT）を、`src/questions/topics/{slug}.ts`が`entries`（`buildExerciseEntries`の結果）をexportすれば、ガイド・演習・テストへ自動で登録される。掲載順とカテゴリ名は`src/lib/categories.ts`の`categoryLabels`・`practiceOrder`・`extraTopicSlugs`に追加し、`src/lib/types.ts`の`QuestionCategory`にもslugを足す。更新系の構文は`extraDmlSlugs`にも加える。一覧ページの見出しは`practiceGroups`で決まるので、新しいslugはどれかの見出しの`slugs`にも加える（`practiceOrder`と同じ順。`src/lib/categories.test.ts`が漏れを検出する）。
+2026-11-13以降に追加する構文は、1構文1ファイルで置く。`src/data/topics/{slug}.ts`が`topic`（SqlTopic）と`fixture`（元の表を作るSQLと表示確認用のSELECT）を、`src/questions/topics/{slug}.ts`が`entries`（`buildExerciseEntries`の結果）をexportすれば、ガイド・演習・テストへ自動で登録される。掲載順とカテゴリ名は`src/lib/categories.ts`の`categoryLabels`・`practiceOrder`・`extraTopicSlugs`に追加し、`src/lib/types.ts`の`QuestionCategory`にもslugを足す。更新系の構文は`extraDmlSlugs`にも加える。一覧ページの見出しは`practiceGroups`で決まるので、新しいslugはどれかの見出しの`slugs`にも加える（`practiceOrder`と同じ順。`src/lib/categories.test.ts`が漏れを検出する）。ガイドの一覧も`practiceOrder`の順に並ぶ（`src/data/sqlTopics.ts`が並べ替える）ので、入門の途中に足した構文も、演習と同じ位置に入る。
 
 新しいガイドには、関係の深いガイド3本以上からリンクする（節やTipsの`links`か、`related`）。一覧ページからしかリンクの無いガイドは、読む人にも検索エンジンにも見つけてもらいにくい。行き先のページと節があること、どのガイドも3本以上からリンクされていることは、`src/data/guideLinks.test.ts`が検査する。本文で「〜のガイドで説明しています」と書いたら、その場所に`links`を置く。
 

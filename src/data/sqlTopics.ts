@@ -1,4 +1,5 @@
 import { orderByTopic, whereTopic } from './remainingSqlTopics';
+import { categoryForGuide, practiceCategories } from '../lib/categories';
 import { advancedSqlTopics } from './advancedSqlTopics';
 
 export type GuideTable = { headers: string[]; rows: string[][] };
@@ -34,7 +35,7 @@ export type SqlTopic = {
 /** 節の位置を表す、URLの # の後ろ。 */
 export const guideSectionId = (section: SqlTopic['sections'][number], index: number) => section.id ?? `section-${index + 1}`;
 
-export const sqlTopics: SqlTopic[] = [
+const topics: SqlTopic[] = [
   {
     "slug": "select",
     "label": "SELECT",
@@ -294,5 +295,10 @@ export const sqlTopics: SqlTopic[] = [
   whereTopic,
   ...advancedSqlTopics,
 ];
+
+// 一覧の見出しが2回出ないように、演習カテゴリと同じ順に並べる。同じカテゴリのガイド（INNER JOIN と LEFT JOIN など）は、上に書いた順のまま。
+const categoryOrder = practiceCategories.map((category) => category.slug);
+const orderOf = (topic: SqlTopic) => { const index = categoryOrder.indexOf(categoryForGuide(topic.slug)); return index === -1 ? categoryOrder.length : index; };
+export const sqlTopics: SqlTopic[] = [...topics].sort((a, b) => orderOf(a) - orderOf(b));
 
 export const sqlTopicBySlug = Object.fromEntries(sqlTopics.map((topic) => [topic.slug, topic]));

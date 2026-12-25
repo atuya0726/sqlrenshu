@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { postgresqlFeatures } from '../data/postgresqlFeatures';
 import { sqlTopics } from '../data/sqlTopics';
-import { groupByPractice, guideHrefForCategory, practiceCategories, practiceGroups } from './categories';
+import { categoryForGuide, groupByPractice, guideHrefForCategory, practiceCategories, practiceGroups } from './categories';
 
 describe('practiceGroups', () => {
   it('covers every practice category exactly once, in the practice order', () => {
@@ -11,6 +11,11 @@ describe('practiceGroups', () => {
   it('keeps each group contiguous so headings never repeat', () => {
     const grouped = groupByPractice(practiceCategories, (category) => category.slug);
     expect(grouped.map((entry) => entry.group.id)).toEqual(practiceGroups.map((group) => group.id));
+  });
+
+  it('lists the guides in the same order, so the guide index never repeats a heading either', () => {
+    const headings = groupByPractice(sqlTopics, (topic) => categoryForGuide(topic.slug)).map((entry) => entry.group.id);
+    expect(headings).toEqual([...new Set(headings)]);
   });
 });
 
