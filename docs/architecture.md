@@ -28,6 +28,7 @@ Browser
 - `/practice/`: 難易度、構文、総合問題からの問題選択。全問題名、使い方、FAQもここに置く。
 - `/practice/beginner/`、`/practice/intermediate/`、`/practice/advanced/`: 初級・中級・上級の受け皿。向いている人、進め方、埋め込みの1問、その級の問題一覧、FAQ。
 - `/practice/100-knock/`: SQL100本ノック。公開中の問題から100問を選び、10問ずつ10組に並べる。問題を新しく作らず、問題ページへ`#knock`を付けてリンクする。`#knock`で開いた問題ページは、何本目かの案内と「次へ」がノックの順番に切り替わる（`global.css`の`.knock-only`。JavaScriptは使わない）。
+- `/practice/sites/`: ほかのSQL練習サイトとの比較。画面で確かめた事実だけを、確かめた日付つきで載せる。自分のサイトは数に関わらず最後に置く。
 - `/practice/{category}/`: 問題選択。長文SEO解説を置かない。
 - `/practice/{category}/{id}/`: SQLを書くプロダクト本体。
 - `/playground/`: 設問のない実行環境。サンプルデータ、使い方、できること・できないこと、ほかのデータベースからの書き換え、FAQもここに置く。
@@ -74,6 +75,7 @@ src/
     guideSamples.ts           # ガイドの表と例文を、実行環境で開く形にしたもの
     sampleDatabases.ts        # SQL実行環境のサンプルデータと例文
     playgroundPage.ts         # SQL実行環境のページの文章。できること・書き換え例はテストで実行する
+    practiceSites.ts          # SQL練習サイトの比較。確かめた日付、各サイトの事実、目的別のおすすめ
     insertSqlTopic.ts         # INSERTの元の表・SQL・結果表
     updateSqlTopic.ts         # UPDATEの元の表・SQL・結果表
     deleteSqlTopic.ts         # DELETEの元の表・SQL・結果表

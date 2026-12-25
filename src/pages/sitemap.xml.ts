@@ -1,6 +1,7 @@
 import { questions } from '@/questions/catalog';
 import { sqlTopics } from '@/data/sqlTopics';
 import { postgresqlFeatures } from '@/data/postgresqlFeatures';
+import { practiceSitesHref } from '@/data/practiceSites';
 import { difficulties, difficultyHref } from '@/lib/difficulty';
 import { knockHref } from '@/lib/knock';
 
@@ -59,7 +60,7 @@ const updatedPaths: Record<string, string> = {
   ].map((path) => [path, '2026-12-10'])),
   '/sql/inner-join/': '2026-12-17',
   '/sql/update/': '2026-12-24',
-  ...Object.fromEntries(['/', '/practice/', knockHref, '/playground/', '/sql/', '/sql/distinct/', '/sql/full-outer-join/', '/sql/jsonb/', '/postgresql/returning/', '/about/', '/privacy/'].map((path) => [path, '2026-12-25'])),
+  ...Object.fromEntries(['/', '/practice/', knockHref, practiceSitesHref, '/playground/', '/sql/', '/sql/distinct/', '/sql/full-outer-join/', '/sql/jsonb/', '/postgresql/returning/', '/about/', '/privacy/'].map((path) => [path, '2026-12-25'])),
   ...Object.fromEntries(difficulties.map(({ slug }) => [difficultyHref(slug), '2026-12-25'])),
   ...Object.fromEntries(['null', 'create-view'].flatMap((slug) => [`/sql/${slug}/`, `/practice/${slug}/`, ...Array.from({ length: 8 }, (_, index) => `/practice/${slug}/${slug}-0${index + 1}/`)]).map((path) => [path, '2026-12-25'])),
 };
@@ -90,6 +91,7 @@ export function GET({ site }: { site?: URL }) {
     '/', '/practice/', '/playground/', '/postgresql/', '/sql/', '/about/', '/privacy/', '/contact/',
     ...sqlTopics.map((topic) => `/sql/${topic.slug}/`),
     knockHref,
+    practiceSitesHref,
     ...difficulties.map(({ slug }) => difficultyHref(slug)),
     ...new Set(questions.map((question) => `/practice/${question.category}/`)),
     ...questions.map((question) => `/practice/${question.category}/${question.id}/`),

@@ -6,6 +6,7 @@ import SqlPlayground from '@/components/SqlPlayground.astro';
 import ProgressSummary from '@/components/ProgressSummary.astro';
 import { questions } from '@/questions/catalog';
 import { sqlTopics } from '@/data/sqlTopics';
+import { practiceSites, practiceSitesHref } from '@/data/practiceSites';
 import { categoryForGuide, groupByPractice } from '@/lib/categories';
 import { faqJsonLd } from '@/lib/jsonLd';
 
@@ -27,6 +28,7 @@ const uses = [
   { title: '総合問題で力を試す', body: '前月比、名寄せ、在庫への反映など、複数の構文を1つのSQLに組み立てます。', href: '/practice/advanced/', link: '上級の問題へ' },
   { title: '自由にSQLを試す', body: '設問なしで、好きなSQLを書いて実行します。サンプルデータ3組つきで、自分の表も作れます。', href: '/playground/', link: 'SQL実行環境へ' },
   { title: '授業や研修で使う', body: '登録が要らないので、解いてほしい問題のURLを伝えるだけで、全員がすぐに始められます。', href: '/practice/', link: '問題の一覧へ' },
+  { title: 'ほかのサイトと比べて選ぶ', body: `日本語のSQL練習サイト${practiceSites.length}件を、登録なしで解ける問題数、使えるデータベース、料金などで比べています。`, href: practiceSitesHref, link: 'SQL練習サイトの比較へ' },
 ];
 const faqs = [
   { question: 'SQL練習室は無料ですか？', answer: '無料です。練習問題もガイドも、登録せずにすべて使えます。' },

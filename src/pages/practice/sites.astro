@@ -1,0 +1,138 @@
+---
+import { lastModified } from '../sitemap.xml';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import CodeBlock from '@/components/CodeBlock.astro';
+import FaqList from '@/components/FaqList.astro';
+import GuideTable from '@/components/GuideTable.astro';
+import { databaseDifference, practiceSites, practiceSitesHref, siteFaqs, sitePurposes, sitesCheckedOn, type PracticeSite } from '@/data/practiceSites';
+import { questions } from '@/questions/catalog';
+import { breadcrumbJsonLd, faqJsonLd } from '@/lib/jsonLd';
+
+const count = practiceSites.length;
+const [year, month, day] = sitesCheckedOn.split('-').map(Number);
+const checked = `${year}年${month}月${day}日`;
+const allFree = practiceSites.filter((site) => site.total === `${site.free}問`).length;
+const title = `SQL練習サイト${count}選を比較｜無料・登録なしで解けるおすすめ【${year}年${month}月】`;
+const description = `ブラウザでSQLを書いて実行できる日本語の練習サイト${count}件を、${checked}に1つずつ開いて比べました。登録なしで解ける問題数、データベースの種類、自動採点の有無、スマートフォン対応、料金を表にまとめ、初心者向け、MySQL、PostgreSQL、試験対策などの目的別に紹介します。`;
+const byId = new Map(practiceSites.map((site) => [site.id, site]));
+const freeText = (site: PracticeSite) => site.free > 0 ? `${site.free}問` : site.freeNote!;
+// ほかのサイトは新しいタブで開き、自分のサイトは同じタブで開く。
+const linkTo = (site: PracticeSite) => site.url.startsWith('/') ? { href: site.url } : { href: site.url, target: '_blank', rel: 'noopener' };
+const columns: [label: string, width: string, value: (site: PracticeSite) => string][] = [
+  ['登録なし', 'w-24', freeText],
+  ['全体', 'w-26', (site) => site.total],
+  ['データベース', 'w-44', (site) => site.database],
+  ['自動採点', 'w-32', (site) => site.grading],
+  ['難しさの分け方', 'w-36', (site) => site.levels],
+  ['スマートフォン', 'w-48', (site) => site.phone],
+  ['料金', 'w-48', (site) => site.price],
+];
+const criteria = [
+  '日本語の画面か、日本語に訳されたページがある。',
+  'ブラウザの中で、自分でSQLを書いて実行する。',
+  `${checked}に開いて、内容を確かめられた。`,
+];
+const jsonLd = [
+  {
+    '@context': 'https://schema.org', '@type': 'Article', headline: title, description, inLanguage: 'ja', datePublished: '2026-12-25', dateModified: lastModified(practiceSitesHref),
+    mainEntityOfPage: new URL(practiceSitesHref, Astro.site), author: { '@type': 'Organization', name: 'SQL練習室', url: new URL('/about/', Astro.site) },
+  },
+  breadcrumbJsonLd(Astro.site, [['SQL演習', '/practice/'], ['SQL練習サイトの比較', practiceSitesHref]]),
+  faqJsonLd(siteFaqs),
+];
+---
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  <header class="workspace-shell py-12">
+    <a class="link focus-ring text-sm" href="/practice/">← 演習一覧</a>
+    <h1 class="mt-4 text-2xl">SQL練習サイト{count}選の比較<span class="inline-block">（{year}年{month}月に確認）</span></h1>
+    <p class="mt-3 max-w-2xl leading-8 text-muted">ブラウザの中でSQLを書いて実行できる、日本語の練習サイトを{count}件集めました。{checked}に1つずつ開き、登録なしで何問解けるか、どのデータベースが動くか、間違えたときに何が表示されるかを確かめて並べています。</p>
+    <p class="mt-5 max-w-2xl rounded-xl border border-line bg-neutral-50 px-5 py-4 text-sm leading-7">このページは、比較に入っているSQL練習室の運営者が書いています。登録なしで解ける問題数の多い順に並べ、SQL練習室だけは、数に関わらず最後に置きました。紹介料の入るリンクはありません。</p>
+  </header>
+
+  <section class="workspace-shell border-t border-line py-10">
+    <h2 class="text-lg">目的別のおすすめ</h2>
+    <dl class="mt-4 max-w-4xl divide-y divide-line">
+      {sitePurposes.map((purpose) => (
+        <div class="py-4 sm:flex sm:gap-8">
+          <dt class="shrink-0 font-medium sm:w-64">{purpose.title}</dt>
+          <dd class="mt-2 space-y-2 text-sm leading-7 sm:mt-0">{purpose.picks.map((pick) => <p><a class="link focus-ring" href={`#${pick.site}`}>{byId.get(pick.site)!.name}</a><span class="ml-2 text-muted">{pick.reason}</span></p>)}</dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+
+  <section id="compare" class="workspace-shell scroll-mt-14 border-t border-line py-10">
+    <h2 class="text-lg">SQL練習サイトの比較表</h2>
+    <p class="mt-2 max-w-3xl text-sm leading-7 text-muted">「登録なし」は、会員登録やログインをせずに解ける問題の数です。サイト名を押すと、そのサイトが開きます。<span class="xl:hidden">表は横に動かせます。</span></p>
+    <div class="mt-5 overflow-x-auto rounded-xl border border-line" tabindex="0" role="region" aria-label="SQL練習サイトの比較表">
+      <table class="w-full min-w-[72rem] table-fixed border-collapse text-sm">
+        <thead><tr class="bg-neutral-50 text-left"><th scope="col" class="sticky left-0 z-10 w-32 border-r border-line bg-neutral-50 px-3 py-2.5 font-medium text-muted sm:w-48">サイト</th>{columns.map(([label, width]) => <th scope="col" class={`px-3 py-2.5 font-medium text-muted ${width}`}>{label}</th>)}</tr></thead>
+        <tbody>
+          {practiceSites.map((site) => (
+            <tr class="border-t border-line align-top">
+              <th scope="row" class="sticky left-0 z-10 border-r border-line bg-white px-3 py-2.5 text-left leading-6 font-medium"><a class="link focus-ring" {...linkTo(site)}>{site.name}</a></th>
+              {columns.map(([, , value]) => <td class="px-3 py-2.5 leading-6">{value(site)}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <ul class="mt-3 max-w-3xl list-disc space-y-1 pl-5 text-xs leading-6 text-muted">
+      <li>問題数は、各サイトの画面に出ている数か、一覧に並ぶ問題を数えた数です。コマンド道場とsite.qlには、ほかに知識を問う問題もありますが、数に入れていません。</li>
+      <li>スマートフォンの○は、画面の幅を390pxにしたパソコンのChromeで1問を実行し、結果か採点まで表示できたものです。スマートフォンの実機では確かめていません。</li>
+      <li>「未確認」は、登録しないと見られない所です。</li>
+    </ul>
+  </section>
+
+  <section class="workspace-shell border-t border-line py-10">
+    <h2 class="text-lg">各サイトの特徴と注意点</h2>
+    <div class="mt-5 grid gap-x-12 gap-y-9 md:grid-cols-2">
+      {practiceSites.map((site) => (
+        <article id={site.id} class="scroll-mt-16">
+          <h3 class="font-medium"><a class="link focus-ring" {...linkTo(site)}>{site.name}</a></h3>
+          <p class="mt-1 text-xs leading-6 text-muted">登録なし：{freeText(site)}／全体：{site.total}／{site.database}</p>
+          <p class="mt-1.5 text-sm leading-7">{site.note}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="workspace-shell border-t border-line py-10">
+    <h2 class="text-lg">SQL練習サイトの選び方</h2>
+    <div class="max-w-3xl">
+      <h3 class="mt-6 font-medium">登録なしで何問解けるかを先に見る</h3>
+      <p class="mt-2 text-sm leading-7 text-muted">「無料」と書いてあっても、解くには登録が要るサイトがあります。登録なしで全部の問題を解けるのは、{count}件のうち{allFree}件でした。登録が要るサイトも、最初の数問は登録せずに試せることが多いので、画面の使いやすさを見てから決められます。</p>
+
+      <h3 class="mt-8 font-medium">使う予定のデータベースに合わせる</h3>
+      <p class="mt-2 text-sm leading-7 text-muted">SELECTやJOINの基本はどれも同じですが、同じSQLが、あるデータベースでは動き、別のデータベースではエラーになることがあります。次のSQLは、分類ごとの件数を数えながら、GROUP BYに書いていないnameも選んでいます。</p>
+      <div class="mt-4"><CodeBlock code={databaseDifference.sql} sandboxHref={databaseDifference.sandboxHref} /></div>
+      <GuideTable table={databaseDifference.sqlite} caption="SQLiteの結果（文具2件、家具1件の表で実行）" />
+      <p class="mt-3 text-sm leading-7 text-muted">SQLiteでは動きますが、文具は2件あるので、nameには<a class="link focus-ring" href="https://www.sqlite.org/lang_select.html#bareagg" target="_blank" rel="noopener">どちらか1件の値</a>が入ります。PostgreSQLでは、次のエラーになります。</p>
+      <p class="mt-3 overflow-x-auto rounded-lg bg-neutral-50 px-4 py-3 font-mono text-xs leading-6">ERROR: {databaseDifference.postgresqlError}</p>
+      <p class="mt-3 text-sm leading-7 text-muted">SQLiteを使うサイトで動いた書き方が、仕事で使うPostgreSQLでは通らないことがあります。使うデータベースが決まっている人は、比較表の「データベース」の列から選んでください。エラーを直すには、nameをGROUP BYに足すか、MIN(name)のように集計の式で囲みます。まとめ方の基本は<a class="link focus-ring" href="/sql/group-by/">GROUP BYのガイド</a>で説明しています。</p>
+
+      <h3 class="mt-8 font-medium">間違えたときに、どこが違うかまで出るかを見る</h3>
+      <p class="mt-2 text-sm leading-7 text-muted">列の数、行の数、値のどれが違うかを教えてくれるサイトなら、解答例を見る前に自分で直せます。正誤だけのサイトでは、期待する結果と自分の結果を見比べて、違う所を探します。</p>
+
+      <h3 class="mt-8 font-medium">教材型と問題集型を使い分ける</h3>
+      <p class="mt-2 text-sm leading-7 text-muted">初めて学ぶ間は、説明と問題が交互に並ぶ教材型のほうが迷いません。文法を一通り読んだ後は、説明の少ない問題集型で、何も見ずに書く回数を増やします。1つのサイトで両方を済ませる必要はありません。</p>
+    </div>
+  </section>
+
+  <section class="workspace-shell border-t border-line py-10">
+    <h2 class="text-lg">載せる基準と確かめ方</h2>
+    <div class="max-w-3xl text-sm leading-7 text-muted">
+      <p class="mt-3">次の3つを満たすサイトを載せています。</p>
+      <ul class="mt-2 list-disc space-y-1 pl-5">{criteria.map((item) => <li>{item}</li>)}</ul>
+      <p class="mt-4">どのサイトも、会員登録とログインをせずに確かめました。登録なしで解けて自動採点があるサイトでは、正しい答えと間違った答えを実際に送り、採点の表示を見ています。登録しないと見られない部分は、登録前に読めるページに書いてあることだけを載せました。</p>
+      <p class="mt-4">SQLの問題があっても、選択式で答えるものと、自分のパソコンに環境を作って解くものは入れていません。後者の代表の「データサイエンス100本ノック」については、<a class="link focus-ring" href="/practice/100-knock/">SQL100本ノックのページ</a>で違いを説明しています。</p>
+      <p class="mt-4">問題数や料金は、後から変わることがあります。違っている所や、載っていない練習サイトがあれば、<a class="link focus-ring" href="/contact/">お問い合わせ</a>から教えてください。</p>
+    </div>
+  </section>
+
+  <section class="workspace-shell border-t border-line py-10">
+    <h2 class="text-lg">SQL練習サイトについてよくある質問</h2>
+    <FaqList faqs={siteFaqs} />
+    <p class="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm"><a class="link focus-ring" href="/practice/">SQL練習室の{questions.length}問を見る →</a><a class="link focus-ring" href="/practice/beginner/">初級の問題から始める →</a><a class="link focus-ring" href="/playground/">問題なしでSQLを試す →</a></p>
+  </section>
+</BaseLayout>
