@@ -153,7 +153,9 @@ SELECTを参考にした最小形は次のとおり。
 
 すべての入門ガイドで、基本 → 単独要素 → 比較・判断基準の順に本文を構成する。上級者向けの発展内容はTipsへ分け、本文の必修要素と混ぜない。各節には結果の具体的な読み方や、誤りによって何が変わるかも添える。タイトル・見出し・FAQは実際の疑問に答えるものであり、検索順位の上昇を保証するものではない。
 
-SELECTは`src/data/selectSqlTopic.test.ts`、それ以外の全SQLガイドは`src/data/advancedSqlTopics.test.ts`でSQLをPGlite実行する。後者の元データは`src/data/__fixtures__/sqlGuideData.ts`に定義する。掲載する元の表とテスト用データを一致させ、結果の列名・列順・値・行数も確認する。
+SELECTは`src/data/selectSqlTopic.test.ts`、それ以外の全SQLガイドは`src/data/advancedSqlTopics.test.ts`でSQLをPGlite実行する。元データは`src/data/guideFixtures.ts`に定義する。掲載する元の表とテスト用データを一致させ、結果の列名・列順・値・行数も確認する。JSONは、PostgreSQLが返す文字のまま（`{"a": 1}`、`->`の結果は`"Acme"`）で載せる。
+
+ガイドのコードブロックには「実行環境で開く」が自動で付く（`src/data/guideSamples.ts`）。`guideSamples.test.ts`が、実行環境と同じ動かし方で全SQLを実行し、掲載した結果とエラーに合うことを確かめる。掲載したエラーには日本語の説明が必要なので、テストが落ちたら`src/lib/sqlErrorHelp.ts`に足す。
 
 1. PostgreSQL公式ドキュメントの該当ページを読み、仕様と注意点を確認する。
 2. SELECTのデータ構造を複製し、全フィールドを新しい構文向けに書き換える。

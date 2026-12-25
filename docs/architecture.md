@@ -24,7 +24,7 @@ Browser
 
 ページの責務は次のように分ける。
 
-- `/sql/{syntax}/`: 検索流入と理解。PostgreSQL公式資料を簡略化した解説、節ごとのコード例、対応カテゴリがある場合はその場で動く1エディタと本格演習リンク。
+- `/sql/{syntax}/`: 検索流入と理解。PostgreSQL公式資料を簡略化した解説、節ごとのコード例（「実行環境で開く」から`/playground/`で動かせる）、対応カテゴリがある場合はその場で動く1エディタと本格演習リンク。
 - `/practice/`: 難易度、構文、総合問題からの問題選択。全問題名、使い方、FAQもここに置く。
 - `/practice/beginner/`、`/practice/intermediate/`、`/practice/advanced/`: 初級・中級・上級の受け皿。向いている人、進め方、埋め込みの1問、その級の問題一覧、FAQ。
 - `/practice/{category}/`: 問題選択。長文SEO解説を置かない。
@@ -68,6 +68,8 @@ src/
     intersectExceptSqlTopic.ts # INTERSECT・EXCEPTの元の表・SQL・結果表
     likeSqlTopic.ts           # LIKEの元の表・SQL・結果表
     difficultyPages.ts        # 難易度別ページの文章と、載せる問題
+    guideFixtures.ts          # ガイドの例で使う表。テストと実行環境で共用
+    guideSamples.ts           # ガイドの表と例文を、実行環境で開く形にしたもの
     sampleDatabases.ts        # SQL実行環境のサンプルデータと例文
     playgroundPage.ts         # SQL実行環境のページの文章。できること・書き換え例はテストで実行する
     insertSqlTopic.ts         # INSERTの元の表・SQL・結果表
@@ -79,6 +81,7 @@ src/
     types.ts                  # 言語共通coreと翻訳可能copy
     pglite.ts                 # 問題DB lifecycle
     queryResult.ts            # 問題の実行結果の形（同じ名前の列も分けて持つ）
+    textParsers.ts            # 日時とJSONを、PostgreSQLが返した文字のまま受け取る
     sandboxRunner.ts          # SQL実行環境の実行と表の一覧。Workerとテストで共用
     sandboxDatabase.ts        # SQL実行環境のWorkerの開始・実行・停止
     sandboxShare.ts           # SQL実行環境の共有リンク（URLの # より後ろ）
@@ -97,6 +100,7 @@ src/
     practice/[category]/[id].astro
     postgresql/[slug].astro
     playground.astro          # SQL実行環境。中身は components/SqlSandbox.astro
+    playground/guides.json.ts # ガイドの表と例文。実行環境が、初めて使うときに読み込む
   workers/
     pglite.worker.ts          # 練習問題のDB
     sandbox.worker.ts         # SQL実行環境のDB
@@ -155,6 +159,7 @@ MVPでは1問題画面に1エディタ・1 Worker。複数ミニ問題の同時�
 - 止める手段は、Workerごと終わらせて作り直すこと。「停止」「表を最初に戻す」「データの切り替え」と、60秒の時間切れ、`COPY ... FROM STDIN`などでPGliteが落ちたときは、すべてこの作り直しで復帰する。
 - 共有リンクのSQLは自動では実行しない。結果、表名、エラーは`textContent`で出し、HTMLとして解釈させない。
 - 時刻の表示は日本時間（`SET TIME ZONE 'Asia/Tokyo'`）。
+- ガイドのSQLは`/playground/#data=sql-{slug}&example={番号}`で開く。番号は`guideSamples.ts`の並びから自動で決まり、データにないSQLへリンクしようとするとビルドが止まる。ガイドの例文はどれも最初の表から始めるため、例文のボタンは、前の実行で表が変わっているときだけ作り直してから実行する。
 
 ## 5. SQL採点ロジック
 

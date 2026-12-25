@@ -1,7 +1,7 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { createDatabase } from './createDatabase';
 import type { Question } from './types';
-import { dateTimeParsers } from './dateTimeParsers';
+import { textParsers } from './textParsers';
 import { gradeResult } from './grader';
 import { formatSqlValue } from './formatSqlValue';
 
@@ -48,7 +48,7 @@ async function preview(db: PGlite, question: Question) {
 
 // ビルド用のDBを1つだけ起動し、問題ごとに初期状態へ戻して順に実行する。
 export async function practicePaths(questions: Question[]) {
-  const db = await createDatabase({ parsers: dateTimeParsers });
+  const db = await createDatabase({ parsers: textParsers });
   try {
     const paths = [];
     for (const question of questions) {

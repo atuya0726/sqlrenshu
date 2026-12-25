@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PGlite } from '@electric-sql/pglite';
 import { createDatabase } from '../lib/createDatabase';
-import { dateTimeParsers } from '../lib/dateTimeParsers';
+import { textParsers } from '../lib/textParsers';
 import { questions } from '../questions/catalog';
 import { sqlTopics } from './sqlTopics';
 import { postgresqlFeatures, type PgTable } from './postgresqlFeatures';
@@ -10,7 +10,7 @@ const displayValue = (value: unknown) => (value === null ? 'NULL' : String(value
 
 // 各例は、setupを流した直後の新しいDBで実行する。
 async function withDb<T>(setup: string, fn: (db: PGlite) => Promise<T>): Promise<T> {
-  const db = await createDatabase({ parsers: dateTimeParsers });
+  const db = await createDatabase({ parsers: textParsers });
   try {
     await db.exec(setup);
     return await fn(db);

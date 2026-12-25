@@ -6,6 +6,7 @@ import AdSlot from '@/components/AdSlot.astro';
 import CodeBlock from '@/components/CodeBlock.astro';
 import GuideTable from '@/components/GuideTable.astro';
 import SqlTerms from '@/components/SqlTerms.astro';
+import { guideSandboxHref } from '@/data/guideSamples';
 import { sqlTopics, sqlTopicBySlug } from '@/data/sqlTopics';
 import { getQuestionsByCategory } from '@/questions/catalog';
 
@@ -13,6 +14,7 @@ export function getStaticPaths() { return sqlTopics.map((topic) => ({ params:{ s
 const topic = sqlTopicBySlug[Astro.params.slug!];
 const practiceQuestions = topic.practiceCategory ? getQuestionsByCategory(topic.practiceCategory) : [];
 const mainExercise = practiceQuestions.find((question) => question.id === topic.practiceQuestionId) ?? practiceQuestions[0];
+const sandboxHref = (sql: string) => guideSandboxHref(`/sql/${topic.slug}/`, sql);
 const updated = lastModified(`/sql/${Astro.params.slug}/`);
 const jsonLd = [
   { '@context':'https://schema.org','@type':'TechArticle',dateModified:updated,headline:topic.title,description:topic.description,inLanguage:'ja',mainEntityOfPage:new URL(Astro.url.pathname, Astro.site),citation:topic.references.map((reference) => reference.url) },
@@ -45,7 +47,7 @@ const jsonLd = [
           </ul>
         </nav>
         {topic.sampleTables && <><h2 id="sample-tables">例で使う表</h2><p>{topic.sampleIntro}</p>{topic.sampleTables.map((table) => <GuideTable table={table} caption={table.caption} />)}</>}
-        <h2 id="syntax">{topic.label}の基本構文</h2><div class="not-prose mt-4"><CodeBlock code={topic.syntax} /></div>
+        <h2 id="syntax">{topic.label}の基本構文</h2><div class="not-prose mt-4"><CodeBlock code={topic.syntax} sandboxHref={sandboxHref(topic.syntax)} /></div>
         {topic.sections.map((section, index) => <><h2 id={`section-${index + 1}`}>{section.heading}</h2><p><SqlTerms text={section.body} /></p>
           {section.table && <div class="not-prose mt-5 overflow-x-auto rounded-xl border border-line">
             <table class="w-full border-collapse text-sm">
@@ -53,7 +55,7 @@ const jsonLd = [
               <tbody>{section.table.rows.map((row) => <tr class="divide-x divide-line">{row.map((cell, cellIndex) => <td class={`border-b border-line px-4 py-2.5 ${cellIndex === row.length - 1 ? 'font-mono text-xs' : ''}`}>{cell}</td>)}</tr>)}</tbody>
             </table>
           </div>}
-          <div class="not-prose mt-5"><CodeBlock code={section.code} /></div>
+          <div class="not-prose mt-5"><CodeBlock code={section.code} sandboxHref={sandboxHref(section.code)} /></div>
           {section.resultTable && <GuideTable table={section.resultTable} caption="実行結果" />}
           {section.failing && <div class="not-prose mt-6 rounded-xl border border-line p-5">
             <p class="text-sm font-medium">続けて次のSQLを実行すると、エラーになります。</p>
@@ -67,13 +69,13 @@ const jsonLd = [
             Tips — {note.title}
           </p>
           <p class="mt-2 leading-7 text-muted"><SqlTerms text={note.body} /></p>
-          {note.code && <div class="mt-4"><CodeBlock code={note.code} /></div>}
+          {note.code && <div class="mt-4"><CodeBlock code={note.code} sandboxHref={sandboxHref(note.code)} /></div>}
         </aside>)}
         {topic.mistakes.length > 0 && <><h2 id="mistakes">{topic.label}でよくある間違い</h2>
           <div class="not-prose space-y-5">{topic.mistakes.map((mistake) => <div class="rounded-xl border border-line p-5">
             <p class="font-medium">{mistake.title}</p>
             <p class="mt-2 text-sm leading-7 text-muted"><SqlTerms text={mistake.body} /></p>
-            {mistake.code && <div class="mt-4"><CodeBlock code={mistake.code} /></div>}
+            {mistake.code && <div class="mt-4"><CodeBlock code={mistake.code} sandboxHref={sandboxHref(mistake.code)} /></div>}
             {mistake.error && <p class="mt-3 text-sm text-muted">エラー：<code>{mistake.error}</code></p>}
           </div>)}</div>
         </>}

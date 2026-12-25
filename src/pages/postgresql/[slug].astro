@@ -3,11 +3,13 @@ import { lastModified } from '../sitemap.xml';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import CodeBlock from '@/components/CodeBlock.astro';
 import GuideTable from '@/components/GuideTable.astro';
+import { guideSandboxHref } from '@/data/guideSamples';
 import { postgresqlFeatures, postgresqlFeatureBySlug } from '@/data/postgresqlFeatures';
 import { sqlTopicBySlug } from '@/data/sqlTopics';
 
 export function getStaticPaths() { return postgresqlFeatures.map((feature) => ({ params:{ slug:feature.slug } })); }
 const feature = postgresqlFeatureBySlug[Astro.params.slug!];
+const sandboxHref = (sql: string) => guideSandboxHref(`/postgresql/${feature.slug}/`, sql);
 const pageUrl = new URL(Astro.url.pathname, Astro.site);
 const updated = lastModified(`/postgresql/${Astro.params.slug}/`);
 const jsonLd = [
@@ -52,7 +54,7 @@ const jsonLd = [
         {feature.examples.map((example, index) => <>
           <h2 id={`example-${index + 1}`}>{example.heading}</h2>
           <p>{example.body}</p>
-          <div class="not-prose mt-5"><CodeBlock code={example.code} /></div>
+          <div class="not-prose mt-5"><CodeBlock code={example.code} sandboxHref={sandboxHref(example.code)} /></div>
           <GuideTable table={example.resultTable} caption="実行結果" />
           <p>{example.resultNote}</p>
         </>)}
@@ -60,14 +62,14 @@ const jsonLd = [
         <div class="not-prose space-y-5">{feature.mistakes.map((mistake) => <div class="rounded-xl border border-line p-5">
           <p class="font-medium">{mistake.title}</p>
           <p class="mt-2 text-sm leading-7 text-muted">{mistake.body}</p>
-          <div class="mt-4"><CodeBlock code={mistake.code} /></div>
+          <div class="mt-4"><CodeBlock code={mistake.code} sandboxHref={sandboxHref(mistake.code)} /></div>
           {mistake.error && <p class="mt-3 text-sm text-muted">実行するとエラーになります：<code>{mistake.error}</code></p>}
         </div>)}</div>
         <h2 id="alternatives">標準SQLや他のデータベースでの書き方</h2>
         {feature.alternatives.map((alternative) => <>
           <h3>{alternative.heading}</h3>
           <p>{alternative.body}</p>
-          {alternative.code && <div class="not-prose mt-5"><CodeBlock code={alternative.code} /></div>}
+          {alternative.code && <div class="not-prose mt-5"><CodeBlock code={alternative.code} sandboxHref={sandboxHref(alternative.code)} /></div>}
           {alternative.resultTable && <GuideTable table={alternative.resultTable} caption="実行結果" />}
         </>)}
         <h2>関連するSQLガイドと演習</h2>

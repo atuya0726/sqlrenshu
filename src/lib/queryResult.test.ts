@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PGlite } from '@electric-sql/pglite';
 import { createDatabase } from './createDatabase';
-import { dateTimeParsers } from './dateTimeParsers';
+import { textParsers } from './textParsers';
 import { toSqlResult, uniqueColumnKeys } from './queryResult';
 
 describe('uniqueColumnKeys', () => {
@@ -19,7 +19,7 @@ describe('toSqlResult', () => {
     await db.exec("CREATE TABLE people (id integer, name text); INSERT INTO people VALUES (1, 'a'), (2, NULL);");
   });
   afterAll(async () => { await db.close(); });
-  const run = async (sql: string) => toSqlResult((await db.exec(sql, { parsers: dateTimeParsers, rowMode: 'array' })).at(-1)!);
+  const run = async (sql: string) => toSqlResult((await db.exec(sql, { parsers: textParsers, rowMode: 'array' })).at(-1)!);
 
   it('keeps both values when two columns have the same name', async () => {
     const counts = await run('SELECT count(*), count(name) FROM people');

@@ -1,7 +1,12 @@
 ---
+import { guideSamples } from '@/data/guideSamples';
 import { sampleDatabases } from '@/data/sampleDatabases';
 
 // 設問のない実行環境。表は「表を最初に戻す」を押すまで残り、SQLは何文でもまとめて実行できる。
+const guideGroups = [
+  { label: 'SQLガイドの表と例文', prefix: '/sql/' },
+  { label: 'PostgreSQLガイドの表と例文', prefix: '/postgresql/' },
+];
 const quietButton = 'focus-ring rounded-md border border-line bg-white px-3 py-1.5 text-sm hover:border-brand hover:text-brand';
 ---
 <sql-sandbox class="block scroll-mt-4">
@@ -20,6 +25,9 @@ const quietButton = 'focus-ring rounded-md border border-line bg-white px-3 py-1
         <span class="shrink-0 text-muted">データ</span>
         <select data-sample class="focus-ring min-w-0 max-w-full rounded-md border border-line bg-white px-2 py-1.5">
           {sampleDatabases.map((sample) => <option value={sample.slug}>{sample.label}</option>)}
+          {guideGroups.map(({ label, prefix }) => <optgroup label={label}>
+            {guideSamples.filter(({ href }) => href?.startsWith(prefix)).map((sample) => <option value={sample.slug}>{sample.label}</option>)}
+          </optgroup>)}
         </select>
       </label>
       <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
@@ -56,8 +64,11 @@ const quietButton = 'focus-ring rounded-md border border-line bg-white px-3 py-1
 
       <div class="min-w-0 border-t border-line sm:col-start-1">
         <div class="border-b border-line px-4 py-3">
-          <p class="text-xs text-muted">例文（押すと入力して実行します）</p>
-          <div data-examples class="mt-2 flex flex-wrap gap-2">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-muted">
+            <p data-examples-label>例文（押すと入力して実行します）</p>
+            <a data-guide hidden href="/sql/" class="link focus-ring">ガイドを読む →</a>
+          </div>
+          <div data-examples class="-m-1 mt-1 flex flex-wrap gap-2 p-1">
             {sampleDatabases[0].examples.map((example, index) => <button type="button" data-example={index} class="chip focus-ring bg-white">{example.title}</button>)}
           </div>
         </div>
@@ -78,7 +89,7 @@ const quietButton = 'focus-ring rounded-md border border-line bg-white px-3 py-1
 
 <script>
   import type { EditorView } from '@codemirror/view';
-  import { sampleDatabases, type SampleDatabase } from '@/data/sampleDatabases';
+  import { sampleDatabases, type SandboxSample } from '@/data/sampleDatabases';
   import { SandboxDatabase, SandboxStopped } from '@/lib/sandboxDatabase';
   import { TIME_LIMIT_SECONDS } from '@/lib/sandboxLimits';
   import type { SandboxRun, SandboxStatement, SandboxTable } from '@/lib/sandboxRunner';
@@ -100,8 +111,12 @@ const quietButton = 'focus-ring rounded-md border border-line bg-white px-3 py-1
   // 表を返さない SELECT は、CREATE TABLE AS で行を作ったとき。
   const changedRows: Record<string, string> = { INSERT: '追加', UPDATE: '更新', DELETE: '削除', MERGE: '処理', COPY: 'コピー', SELECT: '作成' };
 
-  const findSample = (slug: string | null | undefined) => sampleDatabases.find((sample) => sample.slug === slug) ?? sampleDatabases[0];
-  const isExample = (sql: string) => sampleDatabases.some(({ examples }) => examples.some((example) => example.sql === sql));
+  /** 例文が多いガイドでも、結果が画面の外へ押し出されないようにする。 */
+  const GUIDE_EXAMPLES = ['max-sm:flex-nowrap', 'max-sm:overflow-x-auto', 'sm:max-h-36', 'sm:overflow-y-auto'];
+  /** 表の中身を変えることがあるSQL。WITH の中の INSERT のように、結果からは分からないものがあるため、文字で調べる。 */
+  const CHANGES_TABLES = /\b(INSERT|INTO|UPDATE|DELETE|MERGE|TRUNCATE|CREATE|ALTER|DROP|COPY|BEGIN|START|SET|ANALYZE|VACUUM|DO|CALL|nextval|setval)\b/i;
+  /** 同じSQLを続けて2回実行したときに出やすいエラー。 */
+  const LEFTOVER_ERROR = /already exists|^duplicate key|of relation ".+" does not exist/;
 
   function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
     const node = document.createElement(tag);
@@ -111,12 +126,16 @@ const quietButton = 'focus-ring rounded-md border border-line bg-white px-3 py-1
   }
 
   class SqlSandboxElement extends HTMLElement {
-    private sample!: SampleDatabase;
+    private sample!: SandboxSample;
+    /** ガイドの表と例文。初めて使うときに読み込む。 */
+    private guides: SandboxSample[] = [];
     private editor!: EditorView;
     private readonly database = new SandboxDatabase();
     private phase: 'loading' | 'ready' | 'running' | 'failed' = 'loading';
     /** 時間のかかっている処理を、利用者が止められる状態か。 */
     private canStop = false;
+    /** 用意した後に、表を変えることがあるSQLを実行したか。 */
+    private changed = false;
     /** 準備中に頼まれた実行。準備ができたら動かす。 */
     private waiting: Execution | null = null;
     /** 例文や共有リンクに置き換える前に、利用者が書いていたもの。 */
@@ -129,7 +148,7 @@ const quietButton = 'focus-ring rounded-md border border-line bg-white px-3 py-1
 
     connectedCallback() {
       const draft = this.load();
-      this.sample = findSample(draft.sample);
+      this.sample = sampleDatabases.find(({ slug }) => slug === draft.sample) ?? sampleDatabases[0];
       this.previous = draft.previous ?? null;
       this.editor = createSqlEditor({
         parent: this.find('editor'),
@@ -156,7 +175,12 @@ const quietButton = 'focus-ring rounded-md border border-line bg-white px-3 py-1
         this.clearResults();
         void this.restart('表を最初の状態に戻しました。');
       });
-      this.find('sample').addEventListener('change', (event) => this.switchSample(findSample((event.target as HTMLSelectElement).value)));
+      this.find('sample').addEventListener('change', async (event) => {
+        const sample = await this.findSample((event.target as HTMLSelectElement).value);
+        if (sample) return this.switchSample(sample);
+        this.renderSample();
+        this.showStatus('ガイドの表を読み込めませんでした。通信の状態を確かめて、もう一度選んでください。', 'bad');
+      });
       this.find('examples').addEventListener('click', (event) => {
         const index = (event.target as HTMLElement).closest<HTMLElement>('[data-example]')?.dataset.example;
         if (index !== undefined) this.useExample(this.sample.examples[Number(index)].sql);
@@ -165,7 +189,7 @@ const quietButton = 'focus-ring rounded-md border border-line bg-white px-3 py-1
         const reference = (event.target as HTMLElement).closest<HTMLElement>('[data-reference]')?.dataset.reference;
         if (reference) void this.execute({ sql: `SELECT * FROM ${reference};`, done: `${reference} の中身です。` });
       });
-      this.find('restore').addEventListener('click', () => this.restore());
+      this.find('restore').addEventListener('click', () => void this.restore());
       this.find('dismiss').addEventListener('click', () => {
         this.previous = null;
         this.showNotice(null);
@@ -174,7 +198,17 @@ const quietButton = 'focus-ring rounded-md border border-line bg-white px-3 py-1
       this.find('share').addEventListener('click', () => void this.share());
       this.find('share-copy').addEventListener('click', () => void this.copyShareUrl());
       window.addEventListener('hashchange', () => void this.openShared(true));
-      void this.openShared(false);
+      void this.start(draft.sample);
+    }
+
+    private async start(draftSample?: string) {
+      const sample = await this.findSample(draftSample);
+      if (!sample) this.showNotice('前に使っていたガイドの表を読み込めませんでした。通信の状態を確かめて、ページを開き直してください。');
+      else if (sample !== this.sample) {
+        this.sample = sample;
+        this.renderSample();
+      }
+      await this.openShared(false);
     }
 
     // ---- 書きかけのSQLの保存（このブラウザの中だけ） ----
@@ -199,12 +233,32 @@ const quietButton = 'focus-ring rounded-md border border-line bg-white px-3 py-1
 
     private get sql() { return this.editor.state.doc.toString(); }
 
+    /** データの組を名前から探す。ガイドの表を読み込めなければ null。 */
+    private async findSample(slug: string | null | undefined): Promise<SandboxSample | null> {
+      const known = () => [...sampleDatabases, ...this.guides].find((sample) => sample.slug === slug);
+      // 選択肢にない名前のリンクは、1つ目のデータで開く。
+      if (!known() && [...this.find<HTMLSelectElement>('sample').options].some(({ value }) => value === slug)) {
+        try {
+          const response = await fetch('/playground/guides.json');
+          if (!response.ok) return null;
+          this.guides = await response.json();
+        } catch {
+          return null;
+        }
+      }
+      return known() ?? sampleDatabases[0];
+    }
+
+    private isExample(sql: string) {
+      return [...sampleDatabases, ...this.guides].some(({ examples }) => examples.some((example) => example.sql === sql));
+    }
+
     /** データの組とSQLを入れ替える。利用者が自分で書いたSQLは、後で戻せるように残す。 */
-    private open(sample: SampleDatabase, sql: string) {
+    private open(sample: SandboxSample, sql: string) {
       const current = this.sql;
       this.waiting = null;
       if (current !== sql) {
-        if (current.trim() && !isExample(current)) this.previous = { sample: this.sample.slug, sql: current };
+        if (current.trim() && !this.isExample(current)) this.previous = { sample: this.sample.slug, sql: current };
         this.editor.dispatch({ changes: { from: 0, to: this.editor.state.doc.length, insert: sql }, selection: { anchor: 0 } });
         this.editor.scrollDOM.scrollTop = 0;
       }
@@ -214,8 +268,8 @@ const quietButton = 'focus-ring rounded-md border border-line bg-white px-3 py-1
       }
     }
 
-    private switchSample(sample: SampleDatabase) {
-      const untouched = !this.sql.trim() || isExample(this.sql);
+    private switchSample(sample: SandboxSample) {
+      const untouched = !this.sql.trim() || this.isExample(this.sql);
       this.forgetShared();
       this.open(sample, untouched ? sample.examples[0].sql : this.sql);
       this.save();
@@ -226,13 +280,19 @@ const quietButton = 'focus-ring rounded-md border border-line bg-white px-3 py-1
     private useExample(sql: string) {
       this.open(this.sample, sql);
       this.showNotice(this.previous ? '例文に置き換えました。' : null);
-      void this.execute({ sql, done: '例文を実行しました。' });
+      const execution = { sql, done: '例文を実行しました。' };
+      if (!this.sample.href || !this.changed) return void this.execute(execution);
+      // ガイドの例文は、どれも最初の表から始める。前の変更が残っていると、ガイドと違う結果になる。
+      this.waiting = execution;
+      this.clearResults();
+      void this.restart('表を最初の状態に戻しました。');
     }
 
-    private restore() {
+    private async restore() {
       const { previous } = this;
       if (!previous) return;
-      const sample = findSample(previous.sample);
+      const sample = await this.findSample(previous.sample);
+      if (!sample) return this.showStatus('ガイドの表を読み込めませんでした。通信の状態を確かめて、もう一度押してください。', 'bad');
       const switched = sample !== this.sample;
       this.open(sample, previous.sql);
       this.previous = null;
@@ -244,12 +304,18 @@ const quietButton = 'focus-ring rounded-md border border-line bg-white px-3 py-1
     }
 
     private renderSample() {
-      this.find<HTMLSelectElement>('sample').value = this.sample.slug;
-      this.find('examples').replaceChildren(...this.sample.examples.map((example, index) => {
-        const button = element('button', 'chip focus-ring bg-white', example.title);
+      const { slug, examples, href } = this.sample;
+      this.find<HTMLSelectElement>('sample').value = slug;
+      this.find('examples-label').textContent = href ? '例文（押すと、表を最初の状態に戻して実行します）' : '例文（押すと入力して実行します）';
+      this.find('guide').hidden = !href;
+      if (href) this.find<HTMLAnchorElement>('guide').href = href;
+      this.find('examples').classList[href ? 'add' : 'remove'](...GUIDE_EXAMPLES);
+      this.find('examples').replaceChildren(...examples.flatMap((example, index) => {
+        if (example.hidden) return [];
+        const button = element('button', 'chip focus-ring shrink-0 bg-white', example.title);
         button.type = 'button';
         button.dataset.example = String(index);
-        return button;
+        return [button];
       }));
     }
 
@@ -263,15 +329,19 @@ const quietButton = 'focus-ring rounded-md border border-line bg-white px-3 py-1
 
     /** アドレスの # より後ろを読み、データベースを用意する。jump は、ページを開いた後にリンクが変わったとき。 */
     private async openShared(jump: boolean) {
+      const { hash } = window.location;
       let shared: Awaited<ReturnType<typeof readShareHash>> = null;
+      let sample: SandboxSample | null = null;
       try {
-        shared = await readShareHash(window.location.hash);
+        shared = await readShareHash(hash);
+        if (shared) sample = await this.findSample(shared.sample);
+        if (shared && !sample) this.showNotice('ガイドの表を読み込めませんでした。通信の状態を確かめて、ページを開き直してください。');
       } catch {
         this.showNotice('共有リンクを読み取れませんでした。リンクが途中で切れていないか確かめてください。');
       }
-      if (shared) {
-        const sample = findSample(shared.sample);
-        const sql = (shared.sql ?? sample.examples[0].sql).replace(/\r\n?/g, '\n');
+      if (hash !== window.location.hash) return; // 読み込んでいる間に、別のリンクが押された
+      if (shared && sample) {
+        const sql = (shared.sql ?? (sample.examples[shared.example - 1] ?? sample.examples[0]).sql).replace(/\r\n?/g, '\n');
         this.sharedSql = sql;
         this.open(sample, sql);
         this.clearResults();
@@ -341,6 +411,7 @@ const quietButton = 'focus-ring rounded-md border border-line bg-white px-3 py-1
       if (message) this.showStatus('データベースを用意しています…');
       try {
         this.showTables(await this.database.start(this.sample.setupSql));
+        this.changed = false;
       } catch (error) {
         if (error instanceof SandboxStopped) return; // 後から始まった作り直しに任せる
         this.setPhase('failed');
@@ -415,6 +486,7 @@ const quietButton = 'focus-ring rounded-md border border-line bg-white px-3 py-1
         box.append(element('p', 'whitespace-pre-wrap font-mono text-sm text-bad', `${error.line ? `${error.line + skippedLines}行目: ` : ''}${error.message}`));
         const help = explainSqlError(error.message, sql);
         if (help) box.append(element('p', 'mt-2 text-sm leading-6', help));
+        if (this.changed && LEFTOVER_ERROR.test(error.message)) box.append(element('p', 'mt-2 text-sm leading-6', '前に実行した変更が、表に残っているためかもしれません。「表を最初に戻す」を押すと、最初の状態から試せます。'));
         const more = [error.detail, error.hint].filter(Boolean).join('\n');
         if (more) box.append(element('p', 'mt-2 whitespace-pre-wrap font-mono text-xs leading-5 text-muted', more));
         parts.push(box);
@@ -422,6 +494,7 @@ const quietButton = 'focus-ring rounded-md border border-line bg-white px-3 py-1
       this.find('results').replaceChildren(...parts);
       this.find('time').textContent = `${Math.max(1, Math.round(run.milliseconds)).toLocaleString()}ミリ秒`;
       if (run.tables) this.showTables(run.tables);
+      if (statements.length && !run.rolledBack && CHANGES_TABLES.test(sql)) this.changed = true;
 
       const messages: string[] = [];
       if (!error) messages.push(statements.length ? done : '実行する文がありません。コメントだけになっていないか確かめてください。');

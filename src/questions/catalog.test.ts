@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { dateTimeParsers } from '../lib/dateTimeParsers';
+import { textParsers } from '../lib/textParsers';
 import type { PGlite } from '@electric-sql/pglite';
 import { createDatabase } from '../lib/createDatabase';
 import { questions } from './catalog';
@@ -12,7 +12,7 @@ const extraQuestionCount = questions.filter((question) => extraCategories.includ
 
 describe('question catalog', () => {
   let db: PGlite;
-  beforeAll(async () => { db = await createDatabase({ parsers: dateTimeParsers }); });
+  beforeAll(async () => { db = await createDatabase({ parsers: textParsers }); });
   afterAll(async () => { await db.close(); });
 
   it('contains 152 unique questions with the intended chapter sizes', () => {

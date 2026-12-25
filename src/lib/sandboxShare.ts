@@ -1,5 +1,6 @@
 // SQL実行環境の共有リンク。SQLはURLの # より後ろに入れる。# より後ろは、ブラウザがサーバーへ送らない。
-// 形式: #data=サンプルの名前&z=圧縮したSQL、#data=サンプルの名前&sql=そのままのSQL、#data=サンプルの名前（データを選ぶだけ）
+// 形式: #data=サンプルの名前&z=圧縮したSQL、#data=サンプルの名前&sql=そのままのSQL、
+//       #data=サンプルの名前（データを選ぶだけ）、#data=サンプルの名前&example=番号（そのデータの例文を選ぶ）
 
 const MAX_BYTES = 200_000;
 
@@ -48,15 +49,21 @@ export async function buildShareHash(sample: string, sql: string): Promise<strin
   return `${data}&z=${toBase64Url(compressed)}`;
 }
 
-/** 共有リンクでなければ null、データを選ぶだけのリンクなら sql が null。読み取れないリンクでは例外を投げる。 */
-export async function readShareHash(hash: string): Promise<{ sample: string | null; sql: string | null } | null> {
+/** データの組と、その例文を選ぶリンク。番号は1から数える。 */
+export function buildExampleHash(sample: string, number: number): string {
+  return `#data=${encodeURIComponent(sample)}&example=${number}`;
+}
+
+/** 共有リンクでなければ null。データか例文を選ぶだけのリンクでは sql が null になる。読み取れないリンクでは例外を投げる。 */
+export async function readShareHash(hash: string): Promise<{ sample: string | null; sql: string | null; example: number } | null> {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
   const sample = params.get('data');
+  const example = Number(params.get('example')) || 1;
   const compressed = params.get('z');
   if (compressed === null) {
     const sql = params.get('sql');
-    return sample === null && sql === null ? null : { sample, sql };
+    return sample === null && sql === null ? null : { sample, sql, example };
   }
   const bytes = await readAll(new Blob([fromBase64Url(compressed)]).stream().pipeThrough(new DecompressionStream('deflate-raw')));
-  return { sample, sql: new TextDecoder('utf-8', { fatal: true }).decode(bytes) };
+  return { sample, sql: new TextDecoder('utf-8', { fatal: true }).decode(bytes), example };
 }

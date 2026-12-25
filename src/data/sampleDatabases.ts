@@ -3,13 +3,22 @@
 
 export type SampleSlug = 'shop' | 'company' | 'school' | 'empty';
 
-export interface SampleDatabase {
-  slug: SampleSlug;
+/** 実行環境が必要とする、1組のデータ。サンプルデータのほかに、ガイドの表（guideSamples.ts）も同じ形で開く。 */
+export interface SandboxSample {
+  slug: string;
   label: string;
+  setupSql: string;
+  /** hidden は、リンクからだけ開く例文。 */
+  examples: { title: string; sql: string; hidden?: boolean }[];
+  /** ガイドの表なら、そのガイドのパス。 */
+  href?: string;
+}
+
+export interface SampleDatabase extends SandboxSample {
+  slug: SampleSlug;
   /** 何の練習に向いているか。ページのサンプルデータの節に出す。 */
   lead: string;
   tables: { name: string; row: string; count: number }[];
-  setupSql: string;
   /** 1つ目を、エディタの初めの内容にする。 */
   examples: { title: string; sql: string }[];
 }

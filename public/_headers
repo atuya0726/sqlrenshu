@@ -6,6 +6,10 @@
 /_astro/*.data
   Content-Type: application/wasm
 
+# ガイドの表と例文。実行環境が読み込むデータで、検索結果に出すページではない。
+/playground/guides.json
+  X-Robots-Tag: noindex
+
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

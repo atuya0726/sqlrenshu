@@ -30,6 +30,9 @@ const cases: [sql: string, expected: string][] = [
   ['CREATE TABLE a (n TINYINT);', 'SMALLINT'],
   ['CREATE TABLE a (n NUMBER(5));', 'NUMERIC'],
   ['CREATE TABLE a (n foo);', '「foo」という型はありません'],
+  ['ALTER TABLE items ADD COLUMN memo text AFTER id;', 'AFTER は、MySQLの書き方'],
+  ['ALTER TABLE items ADD COLUMN memo text FIRST;', 'FIRST は、MySQLの書き方'],
+  ['SELECT CAST(id int) FROM items;', '「int」の付近'],
   ['SELECT TOP 3 * FROM items;', 'TOP はSQL Server'],
   ['SELECT * FROM items LIMIT 0, 5;', 'LIMIT 5 OFFSET 0'],
   ['SELECT `name` FROM items;', '` はMySQL'],
@@ -54,9 +57,16 @@ const cases: [sql: string, expected: string][] = [
   ['SELECT * FROM items WHERE name = "あ";', "'あ' のように"],
   ['SELECT id AS number FROM items WHERE number = 1;', 'SELECT で付けた別名'],
   ['UPDATE items SET foo = 1;', '表「items」に「foo」という列はありません'],
+  ['ALTER TABLE items ADD COLUMN name text;', '「name」という列がすでにあります'],
+  ['DROP TABLE nothing;', 'DROP TABLE IF EXISTS nothing'],
+  ['DROP INDEX nothing;', '「nothing」というインデックスはありません'],
+  ['ALTER TABLE items DROP CONSTRAINT nothing;', '「nothing」という制約はありません'],
   ['SELECT id FROM items JOIN parts ON parts.item_id = items.id;', '表名.id'],
   ['SELECT * FROM items WHERE x.id = 1;', '「x」が FROM にも JOIN にもありません'],
   ['SELECT items.id FROM items i;', '別名で書きます'],
+  ['SELECT items.id FROM parts JOIN items AS i ON i.id = parts.item_id;', '別名で書きます'],
+  ['SELECT * FROM items AS i JOIN (SELECT * FROM parts WHERE item_id = i.id) AS p ON true;', 'LATERAL を付けます'],
+  ['SELECT * FROM items, (SELECT * FROM parts WHERE item_id = items.id) AS p;', 'LATERAL を付けます'],
   ['SELECT * FROM items JOIN items ON true;', 'それぞれに別名'],
   ['SELECT id, count(*) FROM items;', '「items.id」は集計していない列'],
   ['SELECT * FROM items WHERE count(*) > 1;', 'HAVING'],
@@ -64,6 +74,9 @@ const cases: [sql: string, expected: string][] = [
   ['SELECT * FROM items WHERE rank() OVER (ORDER BY id) = 1;', 'ウィンドウ関数は WHERE に書けません'],
   ['SELECT row_number() FROM items;', 'OVER (...)'],
   ['SELECT DISTINCT name FROM items ORDER BY id;', 'SELECT にも書く'],
+  ['SELECT DISTINCT ON (name) name, id FROM items ORDER BY id;', 'カッコの中と同じ列'],
+  ['INSERT INTO items (id) VALUES (1) ON CONFLICT (name) DO NOTHING;', '主キーか UNIQUE の付いた列'],
+  ["INSERT INTO items (id, name) VALUES (90, 'a'), (90, 'b') ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name;", '同じ行を2回更新できない'],
   ["INSERT INTO items VALUES (1, 'x', 1);", 'すでにある値'],
   ["INSERT INTO items VALUES (NULL, 'x', 1);", '「id」は NOT NULL'],
   ['INSERT INTO parts VALUES (1, 99);', '先に参照先の行を追加'],
@@ -71,6 +84,12 @@ const cases: [sql: string, expected: string][] = [
   ["INSERT INTO items VALUES (9, 'x', 0);", 'CHECK'],
   ['DROP TABLE items;', 'CASCADE'],
   ['INSERT INTO numbered VALUES (1);', '自動で入る列'],
+  ['ALTER TABLE items ADD COLUMN stock integer NOT NULL;', '「stock」が NULL の行がある'],
+  ['ALTER TABLE same ADD UNIQUE (n);', '重複した行を直します'],
+  ['ALTER TABLE items ADD CHECK (n > 1);', '条件に合わない行が、すでに表にあります'],
+  ['CREATE TABLE a (x integer PRIMARY KEY, y integer PRIMARY KEY);', '1つの表に1つだけ'],
+  ['CREATE TABLE a (n integer REFERENCES items (n));', '主キーか UNIQUE の付いた列だけ'],
+  ['ALTER TABLE items ALTER COLUMN name TYPE integer;', 'USING name::integer'],
   ['INSERT INTO parts VALUES (1, 1, 1);', '列の数より多く'],
   ['INSERT INTO parts (id, item_id) VALUES (1);', '列の数より少なく'],
   ["SELECT 'abc'::integer;", '「abc」は integer 型'],
@@ -96,6 +115,8 @@ describe('explainSqlError', () => {
       CREATE TABLE items (id integer PRIMARY KEY, name varchar(5), n integer CHECK (n > 0));
       CREATE TABLE parts (id integer, item_id integer REFERENCES items (id));
       CREATE TABLE numbered (id integer GENERATED ALWAYS AS IDENTITY);
+      CREATE TABLE same (n integer);
+      INSERT INTO same VALUES (1), (1);
       INSERT INTO items VALUES (1, 'あ', 1), (2, 'い', 2);
       INSERT INTO parts VALUES (1, 1);
     `);

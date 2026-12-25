@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PGlite } from '@electric-sql/pglite';
 import { createDatabase } from '../lib/createDatabase';
+import { guideFixtures } from './guideFixtures';
 import { sqlTopicBySlug } from './sqlTopics';
 
 const topic = sqlTopicBySlug.select;
@@ -11,13 +12,7 @@ describe('SELECT guide examples', () => {
   let db: PGlite;
   beforeAll(async () => {
     db = await createDatabase();
-    await db.exec(`
-      CREATE TABLE employees (id integer PRIMARY KEY, name text, department text, salary integer);
-      INSERT INTO employees VALUES
-        (1, '青木', '営業', 300000),
-        (2, '北野', '開発', 400000),
-        (3, '中央', '営業', 350000);
-    `);
+    await db.exec(guideFixtures.select.setup);
   });
   afterAll(async () => { await db.close(); });
 

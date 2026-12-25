@@ -20,16 +20,16 @@ export const topic: SqlTopic = {
   sampleTables: [
     {
       caption: 'products：商品4件',
-      headers: ["id","name","attrs"], rows: [["1","ノートPC","{\"tags\":[\"pc\",\"work\"],\"brand\":\"Acme\",\"price\":98000,\"specs\":{\"os\":\"Linux\",\"ram\":16}}"],["2","マウス","{\"tags\":[\"accessory\",\"work\"],\"brand\":\"Boltix\",\"price\":2500}"],["3","モニター","{\"tags\":[\"display\"],\"brand\":\"Acme\",\"price\":32000,\"specs\":{\"size\":27}}"],["4","キーボード","{\"tags\":[\"accessory\"],\"brand\":\"Boltix\",\"price\":6800}"]],
+      headers: ["id","name","attrs"], rows: [["1","ノートPC","{\"tags\": [\"pc\", \"work\"], \"brand\": \"Acme\", \"price\": 98000, \"specs\": {\"os\": \"Linux\", \"ram\": 16}}"],["2","マウス","{\"tags\": [\"accessory\", \"work\"], \"brand\": \"Boltix\", \"price\": 2500}"],["3","モニター","{\"tags\": [\"display\"], \"brand\": \"Acme\", \"price\": 32000, \"specs\": {\"size\": 27}}"],["4","キーボード","{\"tags\": [\"accessory\"], \"brand\": \"Boltix\", \"price\": 6800}"]],
     },
   ],
   syntax: "SELECT name, attrs ->> 'brand' AS brand\nFROM products\nORDER BY id;",
   sections: [
     {
       heading: '->はjsonb、->>はtextで値を取り出す',
-      body: "attrs -> 'brand'はキーbrandの値をjsonbのまま返し、attrs ->> 'brand'は同じ値をtextとして返します。この結果表では両方ともAcmeと表示されますが、->の実体はJSONの文字列（二重引用符つきの\"Acme\"）です。右辺をJSONとして書いた'\"Acme\"'と比べるとtrueになることで、jsonbのままだと分かります。WHEREで普通の文字列と比べたり、画面に表示したりする用途では->>を使います。さらに別のキーをたどりたいときは、jsonbを返す->でつなぎます。存在しないキーを指定してもエラーにはならず、NULLが返ります。",
+      body: "attrs -> 'brand'はキーbrandの値をjsonbのまま返し、attrs ->> 'brand'は同じ値をtextとして返します。brand_json列だけが\"Acme\"と二重引用符つきなのは、JSONの文字列のままだからです。->>で取り出したbrand_text列には付きません。jsonbのまま比べるときは、json_is_acme列のように、右辺もJSONとして'\"Acme\"'と書きます。WHEREで普通の文字列と比べたり、画面に表示したりする用途では->>を使います。さらに別のキーをたどりたいときは、jsonbを返す->でつなぎます。存在しないキーを指定してもエラーにはならず、NULLが返ります。",
       code: "SELECT\n  name,\n  attrs -> 'brand' AS brand_json,\n  attrs ->> 'brand' AS brand_text,\n  attrs -> 'brand' = '\"Acme\"' AS json_is_acme\nFROM products\nORDER BY id;",
-      resultTable: { headers: ["name","brand_json","brand_text","json_is_acme"], rows: [["ノートPC","Acme","Acme","true"],["マウス","Boltix","Boltix","false"],["モニター","Acme","Acme","true"],["キーボード","Boltix","Boltix","false"]] },
+      resultTable: { headers: ["name","brand_json","brand_text","json_is_acme"], rows: [["ノートPC","\"Acme\"","Acme","true"],["マウス","\"Boltix\"","Boltix","false"],["モニター","\"Acme\"","Acme","true"],["キーボード","\"Boltix\"","Boltix","false"]] },
     },
     {
       heading: '#>>と連続した->で入れ子の値を取り出す',

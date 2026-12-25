@@ -1,3 +1,7 @@
+// ガイドの例で使う表。例文のテストと、例文を実行環境で開くとき（guideSamples.ts）の両方で使う。
+/** setup は表を作るSQL、sources はガイドに載せた「例で使う表」を確かめる SELECT。 */
+export interface GuideFixture { setup: string; sources: string[] }
+
 const employees = `
   CREATE TABLE employees (id integer PRIMARY KEY, name text, department text, salary integer);
   INSERT INTO employees VALUES
@@ -22,7 +26,15 @@ const sales = `
 `;
 const employeeFixture = { setup: employees, sources: ['SELECT * FROM employees ORDER BY id'] };
 const commerceFixture = { setup: commerce, sources: ['SELECT * FROM customers ORDER BY id', 'SELECT * FROM orders ORDER BY id'] };
-export const guideFixtures: Record<string, { setup: string; sources: string[] }> = {
+export const guideFixtures: Record<string, GuideFixture> = {
+  select: {
+    setup: `CREATE TABLE employees (id integer PRIMARY KEY, name text, department text, salary integer);
+      INSERT INTO employees VALUES
+        (1, '青木', '営業', 300000),
+        (2, '北野', '開発', 400000),
+        (3, '中央', '営業', 350000);`,
+    sources: ['SELECT * FROM employees ORDER BY id'],
+  },
   'order-by': employeeFixture,
   where: employeeFixture,
   'group-by': employeeFixture,
@@ -55,5 +67,5 @@ export const guideFixtures: Record<string, { setup: string; sources: string[] }>
 };
 
 // src/data/topics/{slug}.ts がexportする fixture（元の表を作るSQLと、表示用の確認SELECT）を取り込む。
-const extraModules = import.meta.glob<{ topic: { slug: string }; fixture: { setup: string; sources: string[] } }>('../topics/*.ts', { eager: true });
+const extraModules = import.meta.glob<{ topic: { slug: string }; fixture: GuideFixture }>('./topics/*.ts', { eager: true });
 for (const module of Object.values(extraModules)) guideFixtures[module.topic.slug] = module.fixture;

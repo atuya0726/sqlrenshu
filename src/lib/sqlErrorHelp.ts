@@ -46,6 +46,13 @@ function isOneTypoAway(word: string, keyword: string): boolean {
   return left.length + right.length === 1 || (left.length === 1 && right.length === 1) || (left.length === 2 && left === [...right].reverse().join(''));
 }
 
+/** FROM や JOIN に書いた表に、別名が付いているか。 */
+function hasAlias(table: string, code: string): boolean {
+  const name = table.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const following = code.match(new RegExp(`(?:\\b(?:from|join|update)|,)\\s*(?:\\w+\\.)?${name}\\s+(?:as\\s+)?([^\\s,();]+)`, 'i'))?.[1];
+  return following !== undefined && !/^(on|using|where|join|inner|left|right|full|cross|natural|group|order|having|limit|offset|union|intersect|except|set|returning)$/i.test(following);
+}
+
 function explainSyntaxError(near: string, code: string): string {
   const upper = near.toUpperCase();
   if (near === '\\') return '\\d のような psql のコマンドは使えません。表と列は「テーブル」の欄で確かめられます。';
@@ -56,7 +63,9 @@ function explainSyntaxError(near: string, code: string): string {
   if (/\bselect\s+top\s+\(?\d/i.test(code)) return 'TOP はSQL Serverの書き方です。PostgreSQLでは、文の最後に LIMIT 件数 と書きます。';
   if (near === '(' && /\b(int|integer|bigint|smallint)\s*\(\d+\)/i.test(code)) return 'PostgreSQLの整数の型には、INT(11) のような桁数を付けません。INTEGER とだけ書きます。';
   if (upper === 'FROM' && /,\s*from\b/i.test(code)) return 'FROM の直前に、余分なカンマがあります。';
-  const intended = keywords.find((keyword) => isOneTypoAway(upper, keyword));
+  if (['AFTER', 'FIRST'].includes(upper) && /\badd\b/i.test(code)) return `列の位置を決める ${upper} は、MySQLの書き方です。PostgreSQLでは、足した列は必ず最後に付きます。`;
+  // INT は INTO に似ているが、書き間違いではなく型の名前。
+  const intended = upper === 'INT' ? undefined : keywords.find((keyword) => isOneTypoAway(upper, keyword));
   if (intended) return `「${near}」は ${intended} の書き間違いではありませんか。`;
   if (['WHERE', 'GROUP', 'HAVING', 'ORDER', 'FROM', 'JOIN', 'LEFT', 'INNER'].includes(upper)) return `${upper} の位置か、その直前を見直してください。句は SELECT、FROM、JOIN、WHERE、GROUP BY、HAVING、ORDER BY、LIMIT の順に書きます。`;
   return `「${near}」の付近で、書き方が正しくありません。直前のつづり、カンマ、カッコの対応を見直してください。`;
@@ -72,6 +81,9 @@ const rules: [pattern: RegExp, explain: (match: RegExpMatchArray, sql: string) =
   [/^relation "dual" does not exist/i, () => 'DUAL はOracleの表です。PostgreSQLでは FROM を書かず、SELECT だけで計算できます。'],
   [/^relation "(.+)" does not exist/, ([, name]) => `「${name}」という表はありません。「テーブル」の欄にある名前と、つづりが合っているか見直してください。`],
   [/^relation "(.+)" already exists/, ([, name]) => `「${name}」という名前は、すでに使われています。別の名前にするか、先に DROP で消します。`],
+  [/^column "(.+)" of relation "(.+)" already exists/, ([, column, table]) => `表「${table}」には、「${column}」という列がすでにあります。`],
+  [/^(table|view|index) "(.+)" does not exist/, ([, kind, name]) => `「${name}」という${{ table: '表', view: 'ビュー', index: 'インデックス' }[kind]}はありません。DROP ${kind.toUpperCase()} IF EXISTS ${name} と書くと、なくてもエラーになりません。`],
+  [/^constraint "(.+)" of relation "(.+)" does not exist/, ([, name, table]) => `表「${table}」に「${name}」という制約はありません。`],
   [/^column "(.+)" of relation "(.+)" does not exist/, ([, column, table]) => `表「${table}」に「${column}」という列はありません。`],
   [/^column "(.+)" does not exist/, ([, name], sql) => {
     if (sql.includes(`"${name}"`)) return `" で囲んだ「${name}」は、列の名前として扱われます。文字列は '${name}' のように ' で囲みます。`;
@@ -81,7 +93,9 @@ const rules: [pattern: RegExp, explain: (match: RegExpMatchArray, sql: string) =
   }],
   [/^column reference "(.+)" is ambiguous/, ([, name]) => `「${name}」という列が、2つ以上の表にあります。表名.${name} のように、どの表の列かを書きます。`],
   [/^missing FROM-clause entry for table "(.+)"/, ([, name]) => `「${name}」が FROM にも JOIN にもありません。表を足すか、名前を見直してください。`],
-  [/^invalid reference to FROM-clause entry for table "(.+)"/, ([, name]) => `表に別名を付けたときは、「${name}」ではなく別名で書きます。`],
+  [/^invalid reference to FROM-clause entry for table "(.+)"/, ([, name], sql) => (hasAlias(name, codeOnly(sql))
+    ? `表に別名を付けたときは、「${name}」ではなく別名で書きます。`
+    : `この場所からは「${name}」の列を使えません。FROM や JOIN に書いたサブクエリの中で、横に並べた表の列を使うときは、サブクエリの前に LATERAL を付けます。`)],
   [/^table name "(.+)" specified more than once/, ([, name]) => `「${name}」を2回使っています。同じ表を2回使うときは、それぞれに別名を付けます。`],
 
   [/^column "(.+)" must appear in the GROUP BY clause/, ([, name]) => `「${name}」は集計していない列です。GROUP BY に足すか、SUM や COUNT などの集約関数で囲みます。`],
@@ -90,6 +104,7 @@ const rules: [pattern: RegExp, explain: (match: RegExpMatchArray, sql: string) =
   [/^window functions are not allowed in (\w+)/, ([, clause]) => `ウィンドウ関数は ${clause} に書けません。サブクエリか WITH で先に計算し、外側の WHERE で絞ります。`],
   [/^window function (.+) requires an OVER clause/, ([, name]) => `${name} の後ろに OVER (...) が必要です。`],
   [/^for SELECT DISTINCT, ORDER BY expressions must appear in select list/, () => 'DISTINCT と一緒に使う ORDER BY の列は、SELECT にも書く必要があります。'],
+  [/^SELECT DISTINCT ON expressions must match initial ORDER BY expressions/, () => 'ORDER BY の先頭には、DISTINCT ON のカッコの中と同じ列を書きます。どの1行を残すかを決める列は、その後ろに足します。'],
 
   [/^function (\w+)\((.*)\) does not exist/, ([, name, types]) => {
     const other = otherFunctions[name];
@@ -106,7 +121,14 @@ const rules: [pattern: RegExp, explain: (match: RegExpMatchArray, sql: string) =
   [/^LIMIT #,# syntax is not supported/, () => 'LIMIT 0, 5 はMySQLの書き方です。PostgreSQLでは LIMIT 5 OFFSET 0 と、件数と飛ばす行数を分けて書きます。'],
 
   [/^duplicate key value violates unique constraint/, () => '主キーや UNIQUE の列に、すでにある値を入れようとしています。'],
+  [/^there is no unique or exclusion constraint matching the ON CONFLICT specification/, () => 'ON CONFLICT のカッコには、主キーか UNIQUE の付いた列を書きます。今の列には、その制約がありません。'],
+  [/^ON CONFLICT DO UPDATE command cannot affect row a second time/, () => '1つの INSERT の中に、同じキーの行が2つ以上あります。DO UPDATE は同じ行を2回更新できないので、先にキーごとに1行へまとめます。'],
   [/^null value in column "(.+)" of relation/, ([, name]) => `「${name}」は NOT NULL の列なので、値を省けません。`],
+  [/^column "(.+)" of relation ".+" contains null values/, ([, name]) => `「${name}」が NULL の行があるので、NOT NULL にできません。列を足すときは DEFAULT を付け、今ある列なら先に UPDATE で値を入れます。`],
+  [/^could not create unique index/, () => '同じ値の行がすでにあるので、重複を禁止できません。先に、重複した行を直します。'],
+  [/^check constraint ".+" of relation ".+" is violated by some row/, () => '条件に合わない行が、すでに表にあります。先にその行を直すと、制約を付けられます。'],
+  [/^multiple primary keys for table/, () => '主キーは、1つの表に1つだけです。2つ以上の列を組み合わせるときは、列の定義の後に PRIMARY KEY (列1, 列2) と書きます。'],
+  [/^there is no unique constraint matching given keys for referenced table "(.+)"/, ([, name]) => `参照できるのは、主キーか UNIQUE の付いた列だけです。「${name}」の列に、その制約がありません。`],
   [/^insert or update on table .+ violates foreign key constraint/, () => '参照先の表にない値を入れようとしています。先に参照先の行を追加します。'],
   [/^update or delete on table .+ violates foreign key constraint/, () => 'ほかの表から参照されている行です。先に、参照している側の行を消すか変えます。'],
   [/^new row for relation .+ violates check constraint/, () => 'CHECK で決めた条件に合わない値です。'],
@@ -115,6 +137,7 @@ const rules: [pattern: RegExp, explain: (match: RegExpMatchArray, sql: string) =
   [/^INSERT has more expressions than target columns/, () => '値の数が、列の数より多くなっています。'],
   [/^INSERT has more target columns than expressions/, () => '値の数が、列の数より少なくなっています。'],
 
+  [/^column "(.+)" cannot be cast automatically to type (.+)/, ([, name, type]) => `この型の変更は、自動ではできません。ALTER COLUMN ${name} TYPE ${type} USING ${name}::${type} のように、変換の方法を書きます。`],
   [/^invalid input syntax for type (\w+): "(.*)"/, ([, type, value]) => `「${value}」は ${type} 型の値に変換できません。`],
   [/^date\/time field value out of range: "(.*)"/, ([, value]) => `「${value}」は、存在しない日付か時刻です。`],
   [/^value too long for type character varying\((\d+)\)/, ([, length]) => `この列に入る文字は ${length} 文字までです。`],

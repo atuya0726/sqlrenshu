@@ -1,4 +1,4 @@
-import { dateTimeParsers } from './dateTimeParsers';
+import { textParsers } from './textParsers';
 import { toSqlResult, type SqlResult } from './queryResult';
 import { resetScripts } from './resetScripts';
 import { PGliteWorker } from '@electric-sql/pglite/worker';
@@ -101,7 +101,7 @@ export class QuestionDatabase {
   async execute(sql: string): Promise<SqlResult> {
     return this.enqueue(async () => {
       if (!this.db) throw new Error('データベースが初期化されていません。');
-      const results = await this.db.exec(sql, { parsers: dateTimeParsers, rowMode: 'array' });
+      const results = await this.db.exec(sql, { parsers: textParsers, rowMode: 'array' });
       const last = results.at(-1);
       return last ? toSqlResult(last) : { columns: [], rows: [] };
     });
