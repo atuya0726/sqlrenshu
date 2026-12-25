@@ -7,3 +7,7 @@ onlyBuiltDependencies:
   - esbuild
   - sharp
   - workerd
+# svgo が使う css-what と domutils の古い版に、脆弱性の指摘がある。svgo が css-select 7 を使うようになったら消す。
+overrides:
+  'svgo>css-select': ^7.0.0
+  'svgo>css-what': ^8.1.0
