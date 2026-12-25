@@ -59,7 +59,7 @@ const updatedPaths: Record<string, string> = {
   ].map((path) => [path, '2026-12-10'])),
   '/sql/inner-join/': '2026-12-17',
   '/sql/update/': '2026-12-24',
-  ...Object.fromEntries(['/', '/practice/', knockHref, '/playground/', '/sql/', '/sql/jsonb/', '/about/', '/privacy/'].map((path) => [path, '2026-12-25'])),
+  ...Object.fromEntries(['/', '/practice/', knockHref, '/playground/', '/sql/', '/sql/distinct/', '/sql/jsonb/', '/about/', '/privacy/'].map((path) => [path, '2026-12-25'])),
   ...Object.fromEntries(difficulties.map(({ slug }) => [difficultyHref(slug), '2026-12-25'])),
 };
 

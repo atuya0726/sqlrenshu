@@ -127,6 +127,6 @@ ORDER BY id;`,
     { label: 'PostgreSQL公式：比較関数と演算子（IS DISTINCT FROM）', url: 'https://www.postgresql.org/docs/current/functions-comparison.html', description: 'IS DISTINCT FROM・IS NOT DISTINCT FROMの意味と、NULLの扱い' },
     { label: 'PostgreSQL公式：行と配列の比較', url: 'https://www.postgresql.org/docs/current/functions-comparisons.html#ROW-WISE-COMPARISON', description: '複数列の行どうしの比較と、IS DISTINCT FROMの扱い' },
   ],
-  related: ['where', 'coalesce', 'case', 'inner-join', 'not-in', 'nullif'],
+  related: ['where', 'coalesce', 'case', 'inner-join', 'not-in', 'nullif', 'distinct'],
   practiceCategory: 'is-distinct-from',
 };

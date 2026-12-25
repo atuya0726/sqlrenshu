@@ -168,6 +168,7 @@ export const deleteTopic: SqlTopic = {
     {
       "heading": "別の表を使ったサブクエリで削除する",
       "body": "WHEREにINとサブクエリを使うと、別の表にある値を基準に削除できます。discontinuedにはid 2と5があるため、productsのペンと付箋が削除されます。サブクエリ側の表は変更されません。",
+      "links": [{ "label": "重複した行を、1件だけ残して削除する", "href": "/sql/distinct/#delete-duplicates" }],
       "code": "DELETE FROM products\nWHERE id IN (SELECT product_id FROM discontinued);\n\nSELECT * FROM products ORDER BY id;",
       "resultTable": {
         "headers": [

@@ -7,7 +7,7 @@ import CodeBlock from '@/components/CodeBlock.astro';
 import GuideTable from '@/components/GuideTable.astro';
 import SqlTerms from '@/components/SqlTerms.astro';
 import { guideSandboxHref } from '@/data/guideSamples';
-import { sqlTopics, sqlTopicBySlug } from '@/data/sqlTopics';
+import { guideSectionId, sqlTopics, sqlTopicBySlug } from '@/data/sqlTopics';
 import { getQuestionsByCategory } from '@/questions/catalog';
 
 export function getStaticPaths() { return sqlTopics.map((topic) => ({ params:{ slug:topic.slug } })); }
@@ -16,6 +16,7 @@ const practiceQuestions = topic.practiceCategory ? getQuestionsByCategory(topic.
 const mainExercise = practiceQuestions.find((question) => question.id === topic.practiceQuestionId) ?? practiceQuestions[0];
 const sandboxHref = (sql: string) => guideSandboxHref(`/sql/${topic.slug}/`, sql);
 const updated = lastModified(`/sql/${Astro.params.slug}/`);
+const syntaxHeading = topic.syntaxGuide?.heading ?? `${topic.label}の基本構文`;
 const jsonLd = [
   { '@context':'https://schema.org','@type':'TechArticle',dateModified:updated,headline:topic.title,description:topic.description,inLanguage:'ja',mainEntityOfPage:new URL(Astro.url.pathname, Astro.site),citation:topic.references.map((reference) => reference.url) },
   { '@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[
@@ -40,16 +41,19 @@ const jsonLd = [
           <p class="font-medium">このページでわかること</p>
           <ul class="mt-3 grid gap-2 text-sm text-muted sm:grid-cols-2">
             {topic.sampleTables && <li><a class="link" href="#sample-tables">例で使う表</a></li>}
-            <li><a class="link" href="#syntax">{topic.label}の基本構文</a></li>
-            {topic.sections.map((section, index) => <li><a class="link" href={`#section-${index + 1}`}>{section.heading}</a></li>)}
+            <li><a class="link" href="#syntax">{syntaxHeading}</a></li>
+            {topic.sections.map((section, index) => <li><a class="link" href={`#${guideSectionId(section, index)}`}>{section.heading}</a></li>)}
             {topic.notes.length > 0 && <li><a class="link" href="#tips">知っていると便利なTips</a></li>}
             {topic.mistakes.length > 0 && <li><a class="link" href="#mistakes">よくある間違い</a></li>}
           </ul>
         </nav>
         {topic.sampleTables && <><h2 id="sample-tables">例で使う表</h2><p>{topic.sampleIntro}</p>{topic.sampleTables.map((table) => <GuideTable table={table} caption={table.caption} />)}</>}
-        <h2 id="syntax">{topic.label}の基本構文</h2><div class="not-prose mt-4"><CodeBlock code={topic.syntax} sandboxHref={sandboxHref(topic.syntax)} /></div>
-        {topic.sections.map((section, index) => <><h2 id={`section-${index + 1}`}>{section.heading}</h2><p><SqlTerms text={section.body} /></p>
-          {section.table && <div class="not-prose mt-5 overflow-x-auto rounded-xl border border-line">
+        <h2 id="syntax">{syntaxHeading}</h2>
+        {topic.syntaxGuide && <><div class="not-prose mt-4"><CodeBlock code={topic.syntaxGuide.form} /></div><p>{topic.syntaxGuide.body}</p></>}
+        <div class="not-prose mt-4"><CodeBlock code={topic.syntax} sandboxHref={sandboxHref(topic.syntax)} /></div>
+        {topic.sections.map((section, index) => <><h2 id={guideSectionId(section, index)}>{section.heading}</h2><p><SqlTerms text={section.body} /></p>
+          {section.table?.caption && <GuideTable table={section.table} caption={section.table.caption} />}
+          {section.table && !section.table.caption && <div class="not-prose mt-5 overflow-x-auto rounded-xl border border-line">
             <table class="w-full border-collapse text-sm">
               <thead><tr class="bg-neutral-50">{section.table.headers.map((header) => <th class="border-b border-line px-4 py-2.5 text-left font-medium text-muted">{header}</th>)}</tr></thead>
               <tbody>{section.table.rows.map((row) => <tr class="divide-x divide-line">{row.map((cell, cellIndex) => <td class={`border-b border-line px-4 py-2.5 ${cellIndex === row.length - 1 ? 'font-mono text-xs' : ''}`}>{cell}</td>)}</tr>)}</tbody>
@@ -62,6 +66,7 @@ const jsonLd = [
             <div class="mt-3"><CodeBlock code={section.failing.code} /></div>
             <p class="mt-3 text-sm text-muted">エラー：<code>{section.failing.error}</code></p>
           </div>}
+          {section.links && <div class="not-prose mt-5 space-y-2 text-sm">{section.links.map((link) => <p><a class="link" href={link.href}>{link.label} →</a></p>)}</div>}
         </>)}
         {topic.notes.map((note, index) => <aside id={index === 0 ? 'tips' : undefined} class="not-prose mt-8 border-l-4 border-brand py-1 pl-5">
           <p class="flex items-center gap-2 font-mono text-sm font-semibold text-brand">

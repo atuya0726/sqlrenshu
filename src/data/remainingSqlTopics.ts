@@ -727,6 +727,7 @@ export const groupByTopic: SqlTopic = {
     {
       "heading": "COUNT DISTINCTで月給が何種類あるかを数える",
       "body": "COUNT(DISTINCT salary)は、重複を除いた月給の種類数です。営業は300000円と350000円の2種類、開発は2人とも400000円なので1種類になります。NULLは数えないためサポートは0です。",
+      "links": [{ "label": "COUNT(DISTINCT 列)の使い方（NULL、複数の列の組み合わせ）", "href": "/sql/distinct/#count-distinct" }],
       "code": "SELECT department, COUNT(DISTINCT salary) AS salary_types\nFROM employees\nGROUP BY department;",
       "resultTable": {
         "headers": [
@@ -847,7 +848,8 @@ export const groupByTopic: SqlTopic = {
     "where",
     "having",
     "left-join",
-    "window-functions"
+    "window-functions",
+    "distinct"
   ],
   "practiceCategory": "group-by"
 };
@@ -932,6 +934,7 @@ export const havingTopic: SqlTopic = {
     {
       "heading": "HAVING COUNTで2人以上の部署を選ぶ",
       "body": "GROUP BYの後ろにHAVING COUNT(*) >= 2を足します。集計した人数を比べるので、営業と開発が残り、1人のサポートは外れます。WHERE COUNT(*) >= 2とは書けません。集計結果を条件にする場所がHAVINGです。",
+      "links": [{ "label": "同じ書き方で、重複している行を調べる", "href": "/sql/distinct/#find-duplicates" }],
       "code": "SELECT department, COUNT(*) AS people\nFROM employees\nGROUP BY department\nHAVING COUNT(*) >= 2;",
       "resultTable": {
         "headers": [
@@ -1062,7 +1065,8 @@ export const havingTopic: SqlTopic = {
   "related": [
     "group-by",
     "where",
-    "subquery"
+    "subquery",
+    "distinct"
   ],
   "practiceCategory": "having"
 };
@@ -1757,6 +1761,7 @@ export const windowFunctionsTopic: SqlTopic = {
     {
       "heading": "順位を条件にするには外側のWHEREで絞る",
       "body": "ウィンドウ関数の結果は、同じSELECTのWHEREでは条件にできません。まず内側で売上順のpositionを付け、その結果にrankedという名前を付けます。外側でposition <= 2とすると、40万円と30万円の2行が残ります。",
+      "links": [{ "label": "ROW_NUMBERで、重複した行を1件だけ残して削除する", "href": "/sql/distinct/#delete-duplicates" }],
       "code": "SELECT id, salesperson, month_no, amount, position\nFROM (\n  SELECT id, salesperson, month_no, amount,\n    ROW_NUMBER() OVER (ORDER BY amount DESC, id) AS position\n  FROM sales\n) AS ranked\nWHERE position <= 2\nORDER BY position;",
       "resultTable": {
         "headers": [

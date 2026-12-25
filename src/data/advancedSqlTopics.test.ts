@@ -10,7 +10,7 @@ import { extraSqlTopics } from './advancedSqlTopics';
 
 // INSERT・UPDATE・DELETEは表を書き換えるため、各テストの前に元の状態へ戻す。
 const dmlSlugs = ['insert', 'update', 'delete', ...extraDmlSlugs];
-const isolatedSlugs = [...dmlSlugs, 'exists'];
+const isolatedSlugs = [...dmlSlugs, 'exists', 'distinct'];
 const extraSlugs = new Set([...extraTopicSlugs, ...extraSqlTopics.map((topic) => topic.slug)]);
 const unordered = (rows: string[][]) => rows.map((row) => JSON.stringify(row)).sort();
 const displayValue = (value: unknown, type: number) => {
@@ -350,6 +350,41 @@ for (const topic of sqlTopics.filter((topic) => topic.slug !== 'select')) {
         expect((await db.query('SELECT DISTINCT (customer), item FROM orders')).rows).toHaveLength(5);
         await expect(db.exec('SELECT customer, DISTINCT item FROM orders')).rejects.toThrow('syntax error');
         expect((await db.query('SELECT customer FROM orders GROUP BY customer')).rows).toHaveLength(3);
+      });
+      it('counts pairs the same way with a row value and a subquery, while joined text loses the NULL rows', async () => {
+        const pairs = async (sql: string) => (await db.query<{ pairs: number }>(sql)).rows[0].pairs;
+        expect(await pairs('SELECT COUNT(DISTINCT (customer, item)) AS pairs FROM orders')).toBe(5);
+        expect(await pairs('SELECT COUNT(*) AS pairs FROM (SELECT DISTINCT customer, item FROM orders) AS distinct_pairs')).toBe(5);
+        expect(await pairs('SELECT COUNT(DISTINCT customer || item) AS pairs FROM orders')).toBe(3);
+      });
+      it('plans DISTINCT and GROUP BY alike, and rejects DISTINCT with OVER, as the FAQ says', async () => {
+        const plan = async (sql: string) => (await db.query<{ 'QUERY PLAN': string }>(`EXPLAIN ${sql}`)).rows.map((row) => row['QUERY PLAN']);
+        const distinct = await plan('SELECT DISTINCT customer FROM orders');
+        expect(distinct[0]).toContain('HashAggregate');
+        expect(await plan('SELECT customer FROM orders GROUP BY customer')).toEqual(distinct);
+        await expect(db.exec('SELECT customer, COUNT(DISTINCT item) OVER (PARTITION BY customer) FROM orders')).rejects.toThrow('DISTINCT is not implemented for window functions');
+        const kinds = await db.query('SELECT id, kinds FROM orders JOIN (SELECT customer, COUNT(DISTINCT item) AS kinds FROM orders GROUP BY customer) AS counts USING (customer) ORDER BY id');
+        expect(kinds.rows).toEqual([[1, 2], [2, 1], [3, 2], [4, 2], [5, 0], [6, 1]].map(([id, count]) => ({ id, kinds: count })));
+        expect((await db.query('SELECT customer FROM orders UNION SELECT name FROM customers')).rows).toHaveLength(4);
+      });
+      it('repeats customers in the join, and adds up the points once each through EXISTS', async () => {
+        const joined = await db.query<{ name: string }>('SELECT name FROM customers JOIN orders ON orders.customer = customers.name');
+        expect(joined.rows.map((row) => row.name).sort()).toEqual(['中央', '北野', '北野', '青木', '青木', '青木']);
+        expect((await db.query('SELECT SUM(points) AS total FROM customers WHERE EXISTS (SELECT 1 FROM orders WHERE orders.customer = customers.name)')).rows).toEqual([{ total: 250 }]);
+        // 節の中に示した customers の表。
+        const shown = topic.sections.find((section) => section.id === 'join')!.table!.rows;
+        const customers = await db.query<{ name: string; points: number }>('SELECT * FROM customers');
+        expect(customers.rows.map((row) => [row.name, String(row.points)])).toEqual(shown);
+      });
+      it('takes two rows for each customer with rn <= 2, and runs every suggested fix', async () => {
+        const latest = topic.sections.find((section) => section.code.includes('ROW_NUMBER') && section.code.includes('rn = 1'))!.code;
+        expect((await db.query<{ id: number }>(latest.replace('rn = 1', 'rn <= 2'))).rows.map((row) => row.id).sort()).toEqual([1, 2, 4, 5, 6].sort());
+        for (const [, , fix] of topic.sections.find((section) => section.id === 'not-working')!.table!.rows) expect((await db.query(`${fix} FROM orders`)).rows.length).toBeLessThan(6);
+      });
+      it('leaves one of each identical row through ctid', async () => {
+        const remaining = (await db.exec(topic.notes.find((note) => note.code!.includes('ctid'))!.code!)).at(-1)!;
+        expect(remaining.rows).toHaveLength(5);
+        expect((await db.query('SELECT 1 FROM orders')).rows).toHaveLength(6);
       });
     }
 

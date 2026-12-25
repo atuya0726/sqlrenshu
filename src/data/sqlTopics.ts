@@ -2,6 +2,7 @@ import { orderByTopic, whereTopic } from './remainingSqlTopics';
 import { advancedSqlTopics } from './advancedSqlTopics';
 
 export type GuideTable = { headers: string[]; rows: string[][] };
+export type GuideLink = { label: string; href: string };
 
 export type SqlTopic = {
   slug: string;
@@ -12,8 +13,12 @@ export type SqlTopic = {
   sampleIntro?: string;
   sampleTables?: (GuideTable & { caption: string })[];
   syntax: string;
+  syntaxGuide?: { heading: string; form: string; body: string }; // 基本構文の節の見出し、一般形（「列1, 列2, ...」を含む見本で、実行はできない）、書き方の説明。syntaxはその後に置く
   sections: {
-    heading: string; body: string; code: string; table?: GuideTable; resultTable?: GuideTable;
+    heading: string; body: string; code: string; resultTable?: GuideTable;
+    table?: GuideTable & { caption?: string }; // SQLより前に置く表。その節だけで使うデータの表には、captionで表の名前を付ける
+    id?: string; // ほかのページからこの節へリンクするときの名前（#の後ろ）。省略時は section-番号
+    links?: GuideLink[]; // 節の最後に置く、続きを読むためのリンク
     failing?: { code: string; error: string }; // 節のSQLに続けて実行するとエラーになる例（制約違反など）。エラー文はテストで照合する
   }[];
   mistakes: { title: string; body: string; code?: string; error?: string }[]; // errorがあるときは、codeがそのエラーになることをテストで照合する
@@ -21,10 +26,13 @@ export type SqlTopic = {
   faqs: { question: string; answer: string }[];
   references: { label: string; url: string; description: string }[];
   related: string[];
-  seeAlso?: { label: string; href: string }[]; // /sql/ 以外の関連ページ（/postgresql/ など）。関連構文の並びに足す
+  seeAlso?: GuideLink[]; // /sql/ 以外の関連ページ（/postgresql/ など）。関連構文の並びに足す
   practiceCategory?: string;
   practiceQuestionId?: string; // ガイド内に埋め込む問題。省略時はカテゴリの1問目
 };
+
+/** 節の位置を表す、URLの # の後ろ。 */
+export const guideSectionId = (section: SqlTopic['sections'][number], index: number) => section.id ?? `section-${index + 1}`;
 
 export const sqlTopics: SqlTopic[] = [
   {
@@ -220,6 +228,7 @@ export const sqlTopics: SqlTopic[] = [
       {
         "heading": "DISTINCTで部署の重複を除く",
         "body": "どんな部署があるかを知りたいときは、SELECTの直後にDISTINCTを付けます。前の結果に2回出ていた営業が1行にまとまり、営業と開発の2行になります。社員データを削除する処理ではなく、検索結果の重複を除く指定です。",
+        "links": [{ "label": "DISTINCTの使い方（複数の列、COUNT、1つの列だけで重複を除く）", "href": "/sql/distinct/" }],
         "code": "SELECT DISTINCT department\nFROM employees;",
         "resultTable": {
           "headers": [
@@ -274,7 +283,8 @@ export const sqlTopics: SqlTopic[] = [
     "related": [
       "where",
       "order-by",
-      "inner-join"
+      "inner-join",
+      "distinct"
     ],
     "practiceCategory": "select"
   },

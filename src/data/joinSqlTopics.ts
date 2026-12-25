@@ -123,6 +123,7 @@ export const joinTopics: SqlTopic[] = [
       {
         "heading": "同じ顧客名が2行出るのはなぜ？",
         "body": "青木商店には注文が2件あるので、結果にも青木商店が2行出ます。それぞれ注文101と注文102を表しており、同じ注文が二重に表示されたわけではありません。INNER JOINは条件に合う組み合わせをすべて返します。顧客1件につき結果も1行になるとは限りません。",
+        "links": [{ "label": "増えた行をDISTINCTでまとめる方法と、増やさずに書く方法", "href": "/sql/distinct/#join" }],
         "code": "SELECT customers.name, orders.id, orders.amount\nFROM customers\nINNER JOIN orders\n  ON customers.id = orders.customer_id\nWHERE customers.id = 1\nORDER BY orders.id;",
         "resultTable": {
           "headers": [
@@ -272,6 +273,7 @@ export const joinTopics: SqlTopic[] = [
         "heading": "3つ以上の表をINNER JOINでつなぐ（複数テーブルの結合）",
         "body": "3つ目の表は、INNER JOIN … ON … をもう1組続けて書くとつなげます。ここでは顧客の届け先を持つaddresses（下の表）を足します。届け先があるのは顧客1の青木商店と顧客3の中央商事だけです。customersとordersをつないだ結果は3行でしたが、addressesもつなぐと2行に減ります。北野物産は注文があっても届け先が無く、中央商事は届け先があっても注文が無いためです。INNER JOINを重ねると、すべての表に相手がある行だけが残ります。4つ目以降も同じ形で足せます。",
         "table": {
+          "caption": "addresses：顧客の届け先",
           "headers": [
             "customer_id（顧客ID）",
             "city（届け先の市）"

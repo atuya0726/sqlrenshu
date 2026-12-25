@@ -93,6 +93,7 @@ export const unionTopic: SqlTopic = {
     {
       "heading": "UNIONは行全体が同じ重複を除く",
       "body": "UNIONにすると、青木さん10点の3行が1行にまとまり、結果は4行になります。同じ表の中の重複も、表をまたいだ重複も除きます。北野さん20点と25点は名前が同じでも点数が違うので両方残ります。重複かどうかは、SELECTで返す全列の組み合わせで判定します。測定6回の件数を保ちたい場合はUNION ALLを使います。",
+      "links": [{ "label": "1つの表の中の重複を除く、DISTINCTの使い方", "href": "/sql/distinct/" }],
       "code": "SELECT *\nFROM morning_results\nUNION\nSELECT *\nFROM evening_results;",
       "resultTable": {
         "headers": [
@@ -368,7 +369,8 @@ export const unionTopic: SqlTopic = {
     "group-by",
     "having",
     "subquery",
-    "explain"
+    "explain",
+    "distinct"
   ],
   "practiceCategory": "union"
 };

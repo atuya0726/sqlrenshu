@@ -106,6 +106,8 @@ const rules: [pattern: RegExp, explain: (match: RegExpMatchArray, sql: string) =
   [/^for SELECT DISTINCT, ORDER BY expressions must appear in select list/, () => 'DISTINCT と一緒に使う ORDER BY の列は、SELECT にも書く必要があります。'],
   [/^SELECT DISTINCT ON expressions must match initial ORDER BY expressions/, () => 'ORDER BY の先頭には、DISTINCT ON のカッコの中と同じ列を書きます。どの1行を残すかを決める列は、その後ろに足します。'],
 
+  [/^DISTINCT is not implemented for window functions/, () => 'OVER を付けた集約関数の中には、DISTINCT を書けません。先に GROUP BY で種類の数を求め、その結果を JOIN します。'],
+  [/^function count\(.+, .+\) does not exist/, () => 'COUNT に渡せる値は1つです。複数の列の組み合わせを数えるときは、COUNT(DISTINCT (列1, 列2)) のように列をカッコで囲みます。'],
   [/^function (\w+)\((.*)\) does not exist/, ([, name, types]) => {
     const other = otherFunctions[name];
     if (other) return `${name.toUpperCase()} はほかのデータベースの関数です。PostgreSQLでは ${other} を使います。`;

@@ -399,6 +399,7 @@ export const topic: SqlTopic = {
     {
       "heading": "ADD CONSTRAINTでUNIQUEやCHECKの制約をあとから追加する",
       "body": "表を作ったあとで制約を足すときは、ADD CONSTRAINT 制約名 制約の内容と書きます。下の例は、emailにUNIQUEを付け、pg_constraintで表に付いている制約を一覧にしています。最初からある主キーのmembers_pkeyに、members_email_keyが加わりました。制約を足すとき、PostgreSQLはすでにある行をすべて調べ、違反する行が1つでもあれば制約を付けません。続けて「planはfreeかproだけ」というCHECKを足そうとすると、中央のplanがtrialなのでエラーになります。先に違反している行を直してから、もう一度実行します。",
+      "links": [{ "label": "UNIQUEを付ける前に、重複している行を調べる", "href": "/sql/distinct/#find-duplicates" }],
       "code": "ALTER TABLE members\n  ADD CONSTRAINT members_email_key UNIQUE (email);\n\nSELECT conname, pg_get_constraintdef(oid) AS definition\nFROM pg_constraint\nWHERE conrelid = 'members'::regclass\nORDER BY conname;",
       "failing": {
         "code": "ALTER TABLE members\n  ADD CONSTRAINT members_plan_check\n  CHECK (plan IN ('free', 'pro'));",

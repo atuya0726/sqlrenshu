@@ -74,12 +74,15 @@ type SqlTopic = {
   sampleIntro?: string;      // 元の表、列の意味、行順などの前提
   sampleTables?: (GuideTable & { caption: string })[]; // 基本構文より前に表示
   syntax: string;            // サンプルの表で実行できる最小の基本構文
+  syntaxGuide?: { heading: string; form: string; body: string }; // 基本構文の節に足す、見出し・一般形（「列1, 列2, ...」の見本）・書き方の説明
   sections: {
     heading: string;         // 用途や違いが分かる見出し
     body: string;            // 公式仕様を簡略化した説明
     code: string;            // bodyと一対一になるコード例
-    table?: GuideTable;      // 演算子一覧など、SQLより前に置く説明用の表
+    table?: GuideTable & { caption?: string }; // SQLより前に置く表。演算子一覧など。その節だけで使うデータの表には、captionで表の名前を付ける
     resultTable?: GuideTable; // SQLの直後に表示する実行結果
+    id?: string;             // ほかのページからこの節へリンクするときの名前（/sql/distinct/#join の join）。公開後は変えない
+    links?: { label: string; href: string }[]; // 節の最後に置く、続きを読むためのリンク。labelには行き先で何が分かるかを書く
   }[];
   mistakes: { title: string; body: string; code?: string; error?: string }[]; // 実害のある間違いだけ。codeがエラーになる例はerrorにエラー文を書く（テストで照合）
   notes: {
@@ -146,6 +149,8 @@ SELECTを参考にした最小形は次のとおり。
 ```
 
 2026-11-13以降に追加する構文は、1構文1ファイルで置く。`src/data/topics/{slug}.ts`が`topic`（SqlTopic）と`fixture`（元の表を作るSQLと表示確認用のSELECT）を、`src/questions/topics/{slug}.ts`が`entries`（`buildExerciseEntries`の結果）をexportすれば、ガイド・演習・テストへ自動で登録される。掲載順とカテゴリ名は`src/lib/categories.ts`の`categoryLabels`・`practiceOrder`・`extraTopicSlugs`に追加し、`src/lib/types.ts`の`QuestionCategory`にもslugを足す。更新系の構文は`extraDmlSlugs`にも加える。一覧ページの見出しは`practiceGroups`で決まるので、新しいslugはどれかの見出しの`slugs`にも加える（`practiceOrder`と同じ順。`src/lib/categories.test.ts`が漏れを検出する）。
+
+新しいガイドには、関係の深いガイド3本以上の節からも`links`でリンクする。一覧ページからしかリンクの無いガイドは、読む人にも検索エンジンにも見つけてもらいにくい。行き先のページと節があるかは`src/data/guideLinks.test.ts`が検査する。
 
 `sqlTopics`へ追加すると、詳細ページ、SQLガイド一覧、トップページ、サイトマップ、パンくず、TechArticle・FAQ構造化データへ自動的に反映される。
 

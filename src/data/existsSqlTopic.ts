@@ -126,6 +126,7 @@ export const existsTopic: SqlTopic = {
     {
       "heading": "条件付きEXISTSで支払済みの注文がある顧客を選ぶ",
       "body": "相関条件にorders.status = 'paid'をANDで加えると、その顧客の支払済み注文だけを存在確認できます。青木商店と大和食品が残ります。北野物産には取消注文しかないので対象外です。大和食品には取消注文もありますが、支払済みが1件あるのでこの条件を満たします。EXISTSはすべての注文が支払済みかを調べる条件ではありません。顧客IDがNULLの支払済み注文は、どの顧客にも対応しません。",
+      "links": [{ "label": "JOINとDISTINCTで書いた場合との比較", "href": "/sql/distinct/#join" }],
       "code": "SELECT *\nFROM customers\nWHERE EXISTS (\n  SELECT 1\n  FROM orders\n  WHERE orders.customer_id = customers.id\n    AND orders.status = 'paid'\n);",
       "resultTable": {
         "headers": [

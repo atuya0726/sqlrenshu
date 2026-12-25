@@ -138,6 +138,7 @@ WHERE ordered_on = DATE '2025-02-12';`,
     {
       heading: 'UNIQUEインデックスで組み合わせの重複を防ぐ',
       body: 'この例では顧客ごとに同じ日付の注文を1行だけ許す想定です。customer_idとordered_onの組にUNIQUEインデックスを作ると、顧客101の1月2日を再登録しようとしたときにエラーになります。',
+      links: [{ label: '作る前に、重複している行を調べる', href: '/sql/distinct/#find-duplicates' }],
       code: `CREATE UNIQUE INDEX order_records_customer_day_uidx
 ON order_records (customer_id, ordered_on);
 

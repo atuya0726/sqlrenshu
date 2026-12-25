@@ -54,6 +54,7 @@ export const topic: SqlTopic = {
     {
       heading: 'DISTINCTで重複した値を1つにする',
       body: "string_agg(DISTINCT ...)は、同じ値を1回だけ連結します。りんごの「果物」は2件ありますが、結果には1回だけ現れます。DISTINCTと集約内のORDER BYを併用する場合、ORDER BYにはDISTINCTで指定した式と同じものしか書けません。",
+      links: [{ label: 'DISTINCTの使い方', href: '/sql/distinct/' }],
       code: "SELECT string_agg(DISTINCT tag, ', ' ORDER BY tag)\nFROM product_tags\nWHERE product = 'りんご';",
       resultTable: { headers: ['string_agg'], rows: [['国産, 果物']] },
     },
@@ -121,6 +122,6 @@ export const topic: SqlTopic = {
       description: '集約内のORDER BYとDISTINCTの書き方',
     },
   ],
-  related: ['group-by', 'coalesce', 'string-functions', 'array', 'select'],
+  related: ['group-by', 'coalesce', 'string-functions', 'array', 'select', 'distinct'],
   practiceCategory: 'string-agg',
 };

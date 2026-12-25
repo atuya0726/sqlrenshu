@@ -75,6 +75,8 @@ const cases: [sql: string, expected: string][] = [
   ['SELECT row_number() FROM items;', 'OVER (...)'],
   ['SELECT DISTINCT name FROM items ORDER BY id;', 'SELECT にも書く'],
   ['SELECT DISTINCT ON (name) name, id FROM items ORDER BY id;', 'カッコの中と同じ列'],
+  ['SELECT COUNT(DISTINCT id, name) FROM items;', 'COUNT(DISTINCT (列1, 列2))'],
+  ['SELECT COUNT(DISTINCT name) OVER () FROM items;', '先に GROUP BY'],
   ['INSERT INTO items (id) VALUES (1) ON CONFLICT (name) DO NOTHING;', '主キーか UNIQUE の付いた列'],
   ["INSERT INTO items (id, name) VALUES (90, 'a'), (90, 'b') ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name;", '同じ行を2回更新できない'],
   ["INSERT INTO items VALUES (1, 'x', 1);", 'すでにある値'],
