@@ -1,0 +1,503 @@
+---
+import { sampleDatabases } from '@/data/sampleDatabases';
+
+// 設問のない実行環境。表は「表を最初に戻す」を押すまで残り、SQLは何文でもまとめて実行できる。
+const quietButton = 'focus-ring rounded-md border border-line bg-white px-3 py-1.5 text-sm hover:border-brand hover:text-brand';
+---
+<sql-sandbox class="block scroll-mt-4">
+  {/* 「#data=shop」のように、データを選んで開くリンクの行き先。 */}
+  {sampleDatabases.map((sample) => <span id={`data=${sample.slug}`} class="block scroll-mt-4"></span>)}
+
+  <div data-notice hidden class="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-line bg-[#fafaf9] px-4 py-3 text-sm">
+    <p data-notice-text role="status"></p>
+    <button type="button" data-restore class="link focus-ring">前に書いていたSQLに戻す</button>
+    <button type="button" data-dismiss class="focus-ring ml-auto text-muted hover:text-ink">閉じる</button>
+  </div>
+
+  <div class="overflow-hidden rounded-xl border border-line shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_28px_rgba(0,0,0,0.07)]">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line bg-[#fafaf9] px-4 py-2.5">
+      <label class="flex min-w-0 items-center gap-2 text-sm">
+        <span class="shrink-0 text-muted">データ</span>
+        <select data-sample class="focus-ring min-w-0 max-w-full rounded-md border border-line bg-white px-2 py-1.5">
+          {sampleDatabases.map((sample) => <option value={sample.slug}>{sample.label}</option>)}
+        </select>
+      </label>
+      <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
+        <span class="mr-1 hidden text-xs text-muted lg:inline">⌘ / Ctrl + Enter</span>
+        <button type="button" data-reset class={quietButton}>表を最初に戻す</button>
+        <button type="button" data-share class={quietButton}>共有</button>
+        <button type="button" data-run disabled class="btn btn-sm focus-ring disabled:cursor-wait disabled:opacity-50"><span data-run-label>準備中…</span></button>
+      </div>
+    </div>
+
+    <div data-share-panel hidden class="border-b border-line px-4 py-3 text-sm">
+      <div class="flex items-center gap-2">
+        <input data-share-url readonly aria-label="共有リンク" class="focus-ring min-w-0 flex-1 rounded-md border border-line px-2 py-1.5 font-mono text-xs" />
+        <button type="button" data-share-copy class:list={[quietButton, 'shrink-0']}>コピー</button>
+      </div>
+      <p data-share-message class="mt-2 leading-6 text-muted" role="status"></p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_13rem] sm:grid-rows-[auto_1fr]">
+      <div data-editor class="min-h-72 min-w-0 cursor-text"></div>
+
+      <section class="min-w-0 border-t border-line bg-[#fafaf9] sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:border-t-0 sm:border-l" aria-labelledby="sandbox-tables">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line px-3 py-2">
+          <h2 id="sandbox-tables" class="text-xs text-muted">テーブル</h2>
+          <p class="text-[0.6875rem] text-muted">名前を押すと中身を表示</p>
+        </div>
+        <div data-tables class="flex min-h-36 gap-6 overflow-x-auto p-3 sm:block sm:space-y-4">
+          <p class="flex items-center gap-2 self-start text-xs leading-5 text-muted">
+            <span class="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-line border-t-brand" aria-hidden="true"></span>
+            PostgreSQLを読み込み中…
+          </p>
+        </div>
+      </section>
+
+      <div class="min-w-0 border-t border-line sm:col-start-1">
+        <div class="border-b border-line px-4 py-3">
+          <p class="text-xs text-muted">例文（押すと入力して実行します）</p>
+          <div data-examples class="mt-2 flex flex-wrap gap-2">
+            {sampleDatabases[0].examples.map((example, index) => <button type="button" data-example={index} class="chip focus-ring bg-white">{example.title}</button>)}
+          </div>
+        </div>
+
+        <section class="min-h-32 p-4" aria-labelledby="sandbox-results">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 id="sandbox-results" class="text-sm text-muted">実行結果</h2>
+            <p data-time class="text-xs text-muted"></p>
+          </div>
+          <p data-status class="mt-3 text-sm leading-6 text-muted" role="status" aria-live="polite">「実行」を押すと、ここに結果が出ます。</p>
+          <div data-results class="mt-3 space-y-6"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <noscript><p class="mt-3 text-sm text-bad">この実行環境を使うには、JavaScriptを有効にしてください。</p></noscript>
+</sql-sandbox>
+
+<script>
+  import type { EditorView } from '@codemirror/view';
+  import { sampleDatabases, type SampleDatabase } from '@/data/sampleDatabases';
+  import { SandboxDatabase, SandboxStopped } from '@/lib/sandboxDatabase';
+  import { TIME_LIMIT_SECONDS } from '@/lib/sandboxLimits';
+  import type { SandboxRun, SandboxStatement, SandboxTable } from '@/lib/sandboxRunner';
+  import { buildShareHash, readShareHash } from '@/lib/sandboxShare';
+  import { createSqlEditor, setSqlTables } from '@/lib/sqlEditor';
+  import { explainSqlError } from '@/lib/sqlErrorHelp';
+
+  type Draft = { sample: string; sql: string };
+  /** 実行するSQLと、成功したときに出す文。skippedLines は、選択した部分だけを実行するときの、選択より前の行数。 */
+  type Execution = { sql: string; done: string; skippedLines?: number };
+
+  const STORAGE_KEY = 'sqlrenshu:playground:v1';
+  /** この時間を超えた処理だけ「停止」を出す。すぐ終わる実行の途中で、2度押しが停止にならないようにする。 */
+  const SHOW_STOP_AFTER_MS = 500;
+  const LONG_LINK = 4000;
+  /** これより長い値だけを折り返す。短い値まで折り返すと、幅の狭い画面で1文字ずつの縦長になる。 */
+  const LONG_VALUE = 40;
+
+  // 表を返さない SELECT は、CREATE TABLE AS で行を作ったとき。
+  const changedRows: Record<string, string> = { INSERT: '追加', UPDATE: '更新', DELETE: '削除', MERGE: '処理', COPY: 'コピー', SELECT: '作成' };
+
+  const findSample = (slug: string | null | undefined) => sampleDatabases.find((sample) => sample.slug === slug) ?? sampleDatabases[0];
+  const isExample = (sql: string) => sampleDatabases.some(({ examples }) => examples.some((example) => example.sql === sql));
+
+  function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  class SqlSandboxElement extends HTMLElement {
+    private sample!: SampleDatabase;
+    private editor!: EditorView;
+    private readonly database = new SandboxDatabase();
+    private phase: 'loading' | 'ready' | 'running' | 'failed' = 'loading';
+    /** 時間のかかっている処理を、利用者が止められる状態か。 */
+    private canStop = false;
+    /** 準備中に頼まれた実行。準備ができたら動かす。 */
+    private waiting: Execution | null = null;
+    /** 例文や共有リンクに置き換える前に、利用者が書いていたもの。 */
+    private previous: Draft | null = null;
+    /** 共有リンクから入れたままの、まだ編集していないSQL。 */
+    private sharedSql: string | null = null;
+    private saveTimer?: number;
+
+    private find<T extends HTMLElement>(name: string): T { return this.querySelector<T>(`[data-${name}]`)!; }
+
+    connectedCallback() {
+      const draft = this.load();
+      this.sample = findSample(draft.sample);
+      this.previous = draft.previous ?? null;
+      this.editor = createSqlEditor({
+        parent: this.find('editor'),
+        doc: draft.sql ?? this.sample.examples[0].sql,
+        onRun: () => this.runEditor(),
+        onChange: (sql) => {
+          this.find('share-panel').hidden = true;
+          if (sql === this.sharedSql) return;
+          this.forgetShared();
+          window.clearTimeout(this.saveTimer);
+          this.saveTimer = window.setTimeout(() => this.save(), 300);
+        },
+        onSelect: () => this.renderButtons(),
+      });
+      this.renderSample();
+      this.showNotice(this.previous ? '前に書いていたSQLが残っています。' : null);
+
+      this.find('run').addEventListener('click', () => {
+        if (this.phase === 'running') void this.halt('実行を止めました。');
+        else if (this.phase === 'failed') void this.restart();
+        else this.runEditor();
+      });
+      this.find('reset').addEventListener('click', () => {
+        this.clearResults();
+        void this.restart('表を最初の状態に戻しました。');
+      });
+      this.find('sample').addEventListener('change', (event) => this.switchSample(findSample((event.target as HTMLSelectElement).value)));
+      this.find('examples').addEventListener('click', (event) => {
+        const index = (event.target as HTMLElement).closest<HTMLElement>('[data-example]')?.dataset.example;
+        if (index !== undefined) this.useExample(this.sample.examples[Number(index)].sql);
+      });
+      this.find('tables').addEventListener('click', (event) => {
+        const reference = (event.target as HTMLElement).closest<HTMLElement>('[data-reference]')?.dataset.reference;
+        if (reference) void this.execute({ sql: `SELECT * FROM ${reference};`, done: `${reference} の中身です。` });
+      });
+      this.find('restore').addEventListener('click', () => this.restore());
+      this.find('dismiss').addEventListener('click', () => {
+        this.previous = null;
+        this.showNotice(null);
+        if (this.sharedSql === null) this.save();
+      });
+      this.find('share').addEventListener('click', () => void this.share());
+      this.find('share-copy').addEventListener('click', () => void this.copyShareUrl());
+      window.addEventListener('hashchange', () => void this.openShared(true));
+      void this.openShared(false);
+    }
+
+    // ---- 書きかけのSQLの保存（このブラウザの中だけ） ----
+
+    private load(): Partial<Draft> & { previous?: Draft } {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') ?? {};
+      } catch {
+        return {};
+      }
+    }
+
+    private save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ sample: this.sample.slug, sql: this.sql, previous: this.previous ?? undefined }));
+      } catch {
+        // 保存できない環境でも、実行はできるようにする。
+      }
+    }
+
+    // ---- エディタの中身とデータの組 ----
+
+    private get sql() { return this.editor.state.doc.toString(); }
+
+    /** データの組とSQLを入れ替える。利用者が自分で書いたSQLは、後で戻せるように残す。 */
+    private open(sample: SampleDatabase, sql: string) {
+      const current = this.sql;
+      this.waiting = null;
+      if (current !== sql) {
+        if (current.trim() && !isExample(current)) this.previous = { sample: this.sample.slug, sql: current };
+        this.editor.dispatch({ changes: { from: 0, to: this.editor.state.doc.length, insert: sql }, selection: { anchor: 0 } });
+        this.editor.scrollDOM.scrollTop = 0;
+      }
+      if (sample !== this.sample) {
+        this.sample = sample;
+        this.renderSample();
+      }
+    }
+
+    private switchSample(sample: SampleDatabase) {
+      const untouched = !this.sql.trim() || isExample(this.sql);
+      this.forgetShared();
+      this.open(sample, untouched ? sample.examples[0].sql : this.sql);
+      this.save();
+      this.clearResults();
+      void this.restart('データを切り替えました。');
+    }
+
+    private useExample(sql: string) {
+      this.open(this.sample, sql);
+      this.showNotice(this.previous ? '例文に置き換えました。' : null);
+      void this.execute({ sql, done: '例文を実行しました。' });
+    }
+
+    private restore() {
+      const { previous } = this;
+      if (!previous) return;
+      const sample = findSample(previous.sample);
+      const switched = sample !== this.sample;
+      this.open(sample, previous.sql);
+      this.previous = null;
+      this.showNotice(null);
+      this.save();
+      this.clearResults();
+      if (switched) void this.restart('前のSQLとデータに戻しました。');
+      else this.showStatus('前のSQLに戻しました。');
+    }
+
+    private renderSample() {
+      this.find<HTMLSelectElement>('sample').value = this.sample.slug;
+      this.find('examples').replaceChildren(...this.sample.examples.map((example, index) => {
+        const button = element('button', 'chip focus-ring bg-white', example.title);
+        button.type = 'button';
+        button.dataset.example = String(index);
+        return button;
+      }));
+    }
+
+    private showNotice(text: string | null) {
+      this.find('notice').hidden = text === null;
+      this.find('notice-text').textContent = text ?? '';
+      this.find('restore').hidden = this.previous === null;
+    }
+
+    // ---- 共有リンク ----
+
+    /** アドレスの # より後ろを読み、データベースを用意する。jump は、ページを開いた後にリンクが変わったとき。 */
+    private async openShared(jump: boolean) {
+      let shared: Awaited<ReturnType<typeof readShareHash>> = null;
+      try {
+        shared = await readShareHash(window.location.hash);
+      } catch {
+        this.showNotice('共有リンクを読み取れませんでした。リンクが途中で切れていないか確かめてください。');
+      }
+      if (shared) {
+        const sample = findSample(shared.sample);
+        const sql = (shared.sql ?? sample.examples[0].sql).replace(/\r\n?/g, '\n');
+        this.sharedSql = sql;
+        this.open(sample, sql);
+        this.clearResults();
+        // 他人が書いたSQLなので、自動では実行しない。
+        if (shared.sql !== null) this.showNotice('リンクのSQLを読み込みました。内容を確かめてから「実行」を押してください。');
+        else this.showNotice(this.previous ? '例文に置き換えました。' : null);
+      } else if (jump) {
+        return;
+      }
+      if (jump) this.scrollIntoView();
+      await this.restart(jump ? 'データを用意しました。' : undefined);
+    }
+
+    /** 編集した後は、アドレスの # が今の内容と合わない。残すと、開き直したときに編集前へ戻ってしまう。 */
+    private forgetShared() {
+      if (this.sharedSql === null) return;
+      this.sharedSql = null;
+      history.replaceState(history.state, '', window.location.pathname + window.location.search);
+    }
+
+    private async share() {
+      const input = this.find<HTMLInputElement>('share-url');
+      this.find('share-panel').hidden = false;
+      try {
+        input.value = `${window.location.origin}${window.location.pathname}${await buildShareHash(this.sample.slug, this.sql)}`;
+      } catch (error) {
+        input.value = '';
+        this.find('share-message').textContent = error instanceof Error ? error.message : String(error);
+        return;
+      }
+      await this.copyShareUrl();
+    }
+
+    private async copyShareUrl() {
+      const input = this.find<HTMLInputElement>('share-url');
+      if (!input.value) return;
+      let result = 'リンクをコピーしました。';
+      try {
+        await navigator.clipboard.writeText(input.value);
+      } catch {
+        input.select();
+        result = 'リンクを選択しました。コピーして使ってください。';
+      }
+      const long = input.value.length > LONG_LINK ? 'リンクが長いため、送る先によっては途中で切れることがあります。' : '';
+      this.find('share-message').textContent = `${result}開くと、選んだデータとこのSQLが入ります。開いただけでは実行されません。${long}`;
+    }
+
+    // ---- 実行 ----
+
+    private setPhase(phase: typeof this.phase) {
+      this.phase = phase;
+      this.canStop = false;
+      this.renderButtons();
+    }
+
+    private renderButtons() {
+      const selected = !this.editor.state.selection.main.empty;
+      this.find<HTMLButtonElement>('run').disabled = this.phase === 'loading' || (this.phase === 'running' && !this.canStop);
+      this.find('run-label').textContent = {
+        loading: '準備中…', failed: '再試行', running: this.canStop ? '停止' : '実行中…', ready: selected ? '選択部分を実行' : '実行',
+      }[this.phase];
+    }
+
+    /** データベースを作り直し、表をサンプルの最初の状態にする。前のデータベースは捨てる。 */
+    private async restart(message?: string) {
+      this.setPhase('loading');
+      if (message) this.showStatus('データベースを用意しています…');
+      try {
+        this.showTables(await this.database.start(this.sample.setupSql));
+      } catch (error) {
+        if (error instanceof SandboxStopped) return; // 後から始まった作り直しに任せる
+        this.setPhase('failed');
+        this.showStatus('PostgreSQLを読み込めませんでした。通信の状態を確かめて、「再試行」を押してください。', 'bad');
+        return;
+      }
+      this.setPhase('ready');
+      if (message) this.showStatus(message);
+      const { waiting } = this;
+      this.waiting = null;
+      if (waiting) void this.execute(waiting);
+    }
+
+    private halt(message: string) {
+      this.clearResults();
+      return this.restart(`${message}表は最初の状態に戻っています。`);
+    }
+
+    private runEditor() {
+      const { state } = this.editor;
+      const { from, to, empty } = state.selection.main;
+      void this.execute(empty
+        ? { sql: this.sql, done: '実行しました。' }
+        : { sql: state.sliceDoc(from, to), done: '選択した部分だけを実行しました。', skippedLines: state.doc.lineAt(from).number - 1 });
+    }
+
+    private async execute(execution: Execution) {
+      if (!execution.sql.trim()) return this.showStatus('SQLを入力してください。', 'bad');
+      if (this.phase === 'failed') void this.restart();
+      if (this.phase === 'loading') {
+        this.waiting = execution;
+        return this.showStatus('PostgreSQLの準備ができたら実行します。');
+      }
+      if (this.phase === 'running') return;
+      this.setPhase('running');
+      const stopTimer = window.setTimeout(() => { this.canStop = true; this.renderButtons(); }, SHOW_STOP_AFTER_MS);
+      const limitTimer = window.setTimeout(() => void this.halt(`${TIME_LIMIT_SECONDS}秒たっても終わらないため、止めました。`), TIME_LIMIT_SECONDS * 1000);
+      try {
+        const run = await this.database.run(execution.sql);
+        this.setPhase('ready');
+        this.showRun(run, execution);
+      } catch (error) {
+        if (!(error instanceof SandboxStopped)) void this.halt('このSQLで、ブラウザの中のデータベースが止まりました。');
+      } finally {
+        window.clearTimeout(stopTimer);
+        window.clearTimeout(limitTimer);
+      }
+    }
+
+    // ---- 表示（利用者のデータや共有されたSQLを出すため、HTMLとしては扱わない） ----
+
+    private showStatus(text: string, tone: 'normal' | 'good' | 'bad' = 'normal') {
+      const target = this.find('status');
+      target.classList.remove('text-muted', 'text-brand', 'text-bad');
+      target.classList.add({ normal: 'text-muted', good: 'text-brand', bad: 'text-bad' }[tone]);
+      target.textContent = text;
+    }
+
+    private clearResults() {
+      this.find('results').replaceChildren();
+      this.find('time').textContent = '';
+    }
+
+    private showRun(run: SandboxRun, { sql, done, skippedLines = 0 }: Execution) {
+      const { statements, notices, error } = run;
+      const parts: Node[] = [];
+      if (notices.length) parts.push(element('p', 'whitespace-pre-wrap font-mono text-xs leading-5 text-muted', notices.join('\n')));
+      statements.forEach((statement, index) => parts.push(this.createStatement(statement, statements.length > 1 || error ? index + 1 : null)));
+      if (error) {
+        const box = element('div', 'rounded-lg border border-line p-4');
+        box.dataset.error = '';
+        box.append(element('p', 'whitespace-pre-wrap font-mono text-sm text-bad', `${error.line ? `${error.line + skippedLines}行目: ` : ''}${error.message}`));
+        const help = explainSqlError(error.message, sql);
+        if (help) box.append(element('p', 'mt-2 text-sm leading-6', help));
+        const more = [error.detail, error.hint].filter(Boolean).join('\n');
+        if (more) box.append(element('p', 'mt-2 whitespace-pre-wrap font-mono text-xs leading-5 text-muted', more));
+        parts.push(box);
+      }
+      this.find('results').replaceChildren(...parts);
+      this.find('time').textContent = `${Math.max(1, Math.round(run.milliseconds)).toLocaleString()}ミリ秒`;
+      if (run.tables) this.showTables(run.tables);
+
+      const messages: string[] = [];
+      if (!error) messages.push(statements.length ? done : '実行する文がありません。コメントだけになっていないか確かめてください。');
+      else messages.push(statements.length ? `${statements.length + 1}つ目の文でエラーになりました。` : 'SQLを実行できませんでした。');
+      if (run.rolledBack) messages.push('先に終わった文の変更も、まとめて取り消されています。');
+      if (run.transaction === 'open') messages.push('トランザクションの途中です。COMMIT; で確定、ROLLBACK; で取り消しになります。');
+      if (run.transaction === 'failed') messages.push('トランザクションの途中なので、ROLLBACK; を実行するまで次のSQLは動きません。');
+      this.showStatus(messages.join(''), error ? 'bad' : 'good');
+
+      // 結果が画面の下に隠れているときだけ、見える位置まで動かす。
+      const { top } = this.find('status').getBoundingClientRect();
+      if (top < 0 || top > window.innerHeight * 0.7) this.find('status').scrollIntoView({ block: 'center' });
+    }
+
+    private createStatement({ command, columns, rows, rowCount }: SandboxStatement, number: number | null): HTMLElement {
+      const count = (rowCount ?? 0).toLocaleString();
+      const summary = columns ? `${count}行` : command in changedRows ? `${count}行を${changedRows[command]}` : '完了';
+      const box = element('section', 'min-w-0');
+      box.append(element('h3', 'font-mono text-xs text-muted', `${number === null ? '' : `${number}. `}${command}：${summary}`));
+      if (!columns) return box;
+
+      // 列が少ない結果を、広い画面いっぱいに引き伸ばさない。
+      const table = element('table', 'w-full border-collapse text-left text-sm sm:w-auto sm:min-w-80');
+      const headRow = table.createTHead().insertRow();
+      columns.forEach((column) => {
+        const cell = element('th', `sticky top-0 whitespace-nowrap border-b border-line bg-white px-3 py-2 font-medium text-muted ${column.numeric ? 'text-right' : ''}`, column.name);
+        cell.scope = 'col';
+        headRow.append(cell);
+      });
+      const body = table.createTBody();
+      rows.forEach((row) => {
+        const line = body.insertRow();
+        row.forEach((value, index) => {
+          const wrap = value !== null && value.length > LONG_VALUE ? 'min-w-72 whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre';
+          const cell = element('td', `border-b border-line px-3 py-2 font-mono text-xs ${wrap} ${columns[index].numeric ? 'text-right' : ''}`, value ?? 'NULL');
+          if (value === null) cell.classList.add('italic', 'text-muted');
+          if (value === '') cell.append(element('span', 'text-muted', "''（空文字）"));
+          line.append(cell);
+        });
+      });
+      const scroller = element('div', 'mt-2 max-h-[32rem] overflow-auto');
+      scroller.append(table);
+      box.append(scroller);
+      if (rowCount !== null && rowCount > rows.length) box.append(element('p', 'mt-2 text-xs text-muted', `全${count}行のうち、先頭の${rows.length.toLocaleString()}行を表示しています。`));
+      return box;
+    }
+
+    private showTables(tables: SandboxTable[]) {
+      setSqlTables(this.editor, tables);
+      this.find('tables').replaceChildren(...tables.map((table) => {
+        const panel = element('article', 'shrink-0');
+        const name = element('h3', 'break-words font-mono text-sm font-semibold');
+        const button = element('button', 'focus-ring text-left hover:text-brand hover:underline', table.name);
+        button.type = 'button';
+        button.dataset.reference = table.reference;
+        name.append(button);
+        if (table.kind === 'view') name.append(element('span', 'ml-2 text-xs font-normal text-muted', 'ビュー'));
+        const list = element('ul', 'mt-1.5 space-y-1 border-l border-line pl-3');
+        table.columns.forEach((column) => {
+          const item = element('li', 'break-words font-mono text-xs', column.name);
+          item.append(element('span', 'ml-2 text-muted', column.type));
+          list.append(item);
+        });
+        panel.append(name, list);
+        return panel;
+      }));
+      if (!tables.length) this.find('tables').append(element('p', 'text-xs leading-5 text-muted', '表はまだありません。CREATE TABLE で作ると、ここに出ます。'));
+    }
+  }
+  if (!customElements.get('sql-sandbox')) customElements.define('sql-sandbox', SqlSandboxElement);
+</script>
+
+<style is:global>
+  /* 長いSQLを貼り付けても、結果が画面のはるか下に押し出されないようにする。 */
+  sql-sandbox .cm-editor { max-height: 60vh; }
+  sql-sandbox .cm-scroller { overflow: auto; }
+  /* iOSは16px未満の入力欄に触れると画面を拡大する。 */
+  @media (pointer: coarse) { sql-sandbox :is(select, input) { font-size: 1rem; } }
+</style>

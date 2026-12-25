@@ -15,7 +15,8 @@ const ul = 'mt-4 list-disc space-y-2 pl-6 leading-8';
     <p class={p}>お問い合わせのメールをいただいた場合、メールアドレスと本文は返信のためだけに使います。</p>
 
     <h2 class={h2}>入力したSQLと学習の進み具合</h2>
-    <p class={p}>練習問題で入力したSQLと、解いた問題の記録は、お使いのブラウザの保存領域（localStorage）にだけ保存します。SQLはブラウザの中で実行され、入力内容がサーバーへ送られることはありません。</p>
+    <p class={p}>練習問題と<a class="link" href="/playground/">SQL実行環境</a>で入力したSQLと、解いた問題の記録は、お使いのブラウザの保存領域（localStorage）にだけ保存します。SQLはブラウザの中で実行され、入力内容がサーバーへ送られることはありません。</p>
+    <p class={p}>SQL実行環境の「共有」で作るリンクには、入力したSQLが含まれます。SQLはURLの「#」より後ろに入れているため、リンクを開いたときも当サイトのサーバーやアクセス解析には送られません。リンクを受け取った人は、SQLの内容を読めます。</p>
     <p class={p}>記録を消したいときは、ブラウザの設定から当サイトのサイトデータを削除してください。</p>
 
     <h2 class={h2}>アクセス解析</h2>
@@ -50,6 +51,6 @@ const ul = 'mt-4 list-disc space-y-2 pl-6 leading-8';
 
     <h2 class={h2}>改定</h2>
     <p class={p}>内容は予告なく改定することがあります。改定後のポリシーは、このページに掲載した時点から適用します。</p>
-    <p class="mt-10 text-sm text-muted">制定日: 2026年11月13日</p>
+    <p class="mt-10 text-sm text-muted">制定日: 2026年11月13日<br />改定日: 2026年12月25日（SQL実行環境の追加）</p>
   </section>
 </BaseLayout>

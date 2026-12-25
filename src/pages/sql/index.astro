@@ -11,7 +11,7 @@ const jsonLd = {
 <BaseLayout title="SQL入門ガイド｜基本構文をPostgreSQLで実行しながら学ぶ" description="SQLの基本構文をPostgreSQL公式ドキュメントに沿って解説。SELECT、ORDER BY、WHERE、GROUP BY、HAVING、JOIN、サブクエリ、ウィンドウ関数をコード例で学べます。" jsonLd={jsonLd}>
   <header class="workspace-shell py-14">
     <h1 class="text-2xl">SQL入門ガイド</h1>
-    <p class="mt-3 max-w-2xl leading-7 text-muted">SQLの基本構文を、PostgreSQL公式ドキュメントに沿った解説とコード例で学べます。SELECTによるデータ取得から、ORDER BY、WHERE、集計、テーブル結合、ウィンドウ関数まで順番に理解しましょう。</p>
+    <p class="mt-3 max-w-2xl leading-7 text-muted">SQLの基本構文を、PostgreSQL公式ドキュメントに沿った解説とコード例で学べます。SELECTによるデータ取得から、ORDER BY、WHERE、集計、テーブル結合、ウィンドウ関数まで順番に理解しましょう。自分で書いて試したいときは、ブラウザで動く<a class="link focus-ring" href="/playground/">SQL実行環境</a>を使ってください。</p>
   </header>
   <nav aria-label="構文のグループ" class="workspace-shell border-t border-line py-6">
     <ul class="flex flex-wrap gap-2 text-sm">{groups.map(({ group }) => <li><a class="focus-ring inline-block rounded-full border border-line px-3 py-1.5 text-muted hover:border-brand hover:text-brand" href={`#${group.id}`}>{group.title}</a></li>)}</ul>

@@ -20,7 +20,7 @@
 | `src/data/` | ガイド。窓口は `sqlTopics.ts` |
 | `src/lib/categories.ts` | カテゴリと一覧ページの見出し |
 | `src/lib/difficulty.ts` | 初級・中級・上級の分け方。ページの文章は `src/data/difficultyPages.ts` |
-| `src/pages/` | ページ。`/sql/{slug}/`、`/practice/{category}/{id}/`、`/postgresql/{slug}/` |
+| `src/pages/` | ページ。`/sql/{slug}/`、`/practice/{category}/{id}/`、`/postgresql/{slug}/`、`/playground/`（SQL実行環境） |
 | `src/layouts/BaseLayout.astro` | head、フッター、解析タグ |
 | `public/` | `robots.txt`、`ads.txt`、`_headers`、`_redirects` |
 | `docs/operations.md` | 運用の状態、数字、施策の検証、バックログ、ログ |

@@ -58,8 +58,7 @@ const updatedPaths: Record<string, string> = {
   ].map((path) => [path, '2026-12-10'])),
   '/sql/inner-join/': '2026-12-17',
   '/sql/update/': '2026-12-24',
-  '/': '2026-12-25',
-  '/practice/': '2026-12-25',
+  ...Object.fromEntries(['/', '/practice/', '/playground/', '/sql/', '/about/', '/privacy/'].map((path) => [path, '2026-12-25'])),
   ...Object.fromEntries(difficulties.map(({ slug }) => [difficultyHref(slug), '2026-12-25'])),
 };
 
@@ -70,7 +69,7 @@ export function lastModified(path: string) {
 export function GET({ site }: { site?: URL }) {
   const origin = site ?? new URL('https://sqlrenshu.com');
   const paths = [
-    '/', '/practice/', '/postgresql/', '/sql/', '/about/', '/privacy/', '/contact/',
+    '/', '/practice/', '/playground/', '/postgresql/', '/sql/', '/about/', '/privacy/', '/contact/',
     ...sqlTopics.map((topic) => `/sql/${topic.slug}/`),
     ...difficulties.map(({ slug }) => difficultyHref(slug)),
     ...new Set(questions.map((question) => `/practice/${question.category}/`)),

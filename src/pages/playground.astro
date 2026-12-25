@@ -1,0 +1,109 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import CodeBlock from '@/components/CodeBlock.astro';
+import FaqList from '@/components/FaqList.astro';
+import SqlSandbox from '@/components/SqlSandbox.astro';
+import { faqs, postgresVersion, rewriteReferences, rewrites, steps, supported, unsupported } from '@/data/playgroundPage';
+import { sampleDatabases } from '@/data/sampleDatabases';
+import { sqlTopics } from '@/data/sqlTopics';
+import { breadcrumbJsonLd, faqJsonLd } from '@/lib/jsonLd';
+import { questions } from '@/questions/catalog';
+
+const samples = sampleDatabases.filter((sample) => sample.tables.length > 0);
+const description = 'ブラウザで使える、無料・登録不要のSQL実行環境です。SQLを書くと、ブラウザ内のPostgreSQLがその場で実行します。ネットショップ、社員、成績のサンプルデータつき。自分の表の作成、複数の文の実行、エラーの日本語解説、リンクでの共有もできます。';
+const jsonLd = [
+  {
+    '@context': 'https://schema.org', '@type': 'WebApplication', name: 'SQL実行環境', url: new URL('/playground/', Astro.site), description, inLanguage: 'ja',
+    applicationCategory: 'EducationalApplication', operatingSystem: 'Web', browserRequirements: 'JavaScript、WebAssembly',
+    offers: { '@type': 'Offer', price: 0, priceCurrency: 'JPY' },
+  },
+  faqJsonLd(faqs),
+  breadcrumbJsonLd(Astro.site, [['SQL実行環境', '/playground/']]),
+];
+---
+<BaseLayout title="SQLオンライン実行環境｜ブラウザですぐ実行・登録不要（PostgreSQL）" description={description} jsonLd={jsonLd}>
+  <header class="workspace-shell pt-10 pb-6">
+    <h1 class="text-2xl">SQL実行環境<span class="inline-block">（オンライン・登録不要）</span></h1>
+    <p class="mt-3 max-w-3xl leading-7 text-muted">SQLを書いて「実行」を押すと、ブラウザの中でPostgreSQLが動き、その場で結果が出ます。登録もインストールも不要です。サンプルデータでも、自分で作った表でも試せます。</p>
+  </header>
+  <section class="workspace-shell pb-12" aria-label="SQLを書いて実行する"><SqlSandbox /></section>
+
+  <section class="workspace-shell border-t border-line py-10">
+    <h2 class="text-lg">SQL実行環境の使い方</h2>
+    <ol class="mt-5 grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+      {steps.map(({ title, body }, index) => <li class="flex gap-4"><span class="font-mono text-sm leading-7 text-muted">{index + 1}</span><div><h3 class="font-medium">{title}</h3><p class="mt-1 text-sm leading-7 text-muted">{body}</p></div></li>)}
+    </ol>
+  </section>
+
+  <section id="sample-data" class="workspace-shell scroll-mt-4 border-t border-line py-10">
+    <h2 class="text-lg">SQL練習用のサンプルデータ</h2>
+    <p class="mt-2 max-w-3xl text-sm leading-7 text-muted">実行環境に入っている3組のデータです。名前や数字は、すべて練習のために作った架空のものです。CREATE TABLE と INSERT の文をそのまま載せているので、手元のデータベースに写して使えます。PostgreSQLとSQLiteで動くことを確かめています。</p>
+    <div class="mt-8 space-y-12">
+      {samples.map((sample) => (
+        <div>
+          <h3 class="font-medium">{sample.label}</h3>
+          <p class="mt-1 max-w-3xl text-sm leading-7 text-muted">{sample.lead}</p>
+          <div class="mt-4 max-w-3xl overflow-x-auto rounded-xl border border-line">
+            <table class="w-full border-collapse text-left text-sm">
+              <thead class="bg-[#fafaf9] text-muted"><tr><th scope="col" class="px-4 py-2.5 font-medium">表</th><th scope="col" class="px-4 py-2.5 font-medium">1行が表すもの</th><th scope="col" class="px-4 py-2.5 text-right font-medium whitespace-nowrap">行数</th></tr></thead>
+              <tbody>{sample.tables.map((table) => <tr class="border-t border-line"><th scope="row" class="px-4 py-2.5 font-mono text-xs font-normal">{table.name}</th><td class="px-4 py-2.5 leading-6">{table.row}</td><td class="px-4 py-2.5 text-right font-mono text-xs">{table.count}</td></tr>)}</tbody>
+            </table>
+          </div>
+          <p class="mt-4 text-sm"><a class="link focus-ring" href={`#data=${sample.slug}`}>このデータで試す ↑</a></p>
+          <details class="mt-3 max-w-3xl">
+            <summary class="focus-ring cursor-pointer text-sm text-brand">「{sample.label}」の CREATE TABLE 文と INSERT 文</summary>
+            <div class="mt-3"><CodeBlock code={sample.setupSql} /></div>
+          </details>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="workspace-shell border-t border-line py-10">
+    <h2 class="text-lg">できることとできないこと</h2>
+    <p class="mt-2 max-w-3xl text-sm leading-7 text-muted">動いているのは PostgreSQL {postgresVersion} です。PostgreSQLをブラウザで動かすための <a class="link focus-ring" href="https://pglite.dev/" rel="noopener">PGlite</a> を使っています。</p>
+    <div class="mt-6 grid gap-x-10 gap-y-8 sm:grid-cols-2">
+      <div>
+        <h3 class="font-medium">できること</h3>
+        <ul class="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-7 marker:text-brand">{supported.map(({ text }) => <li>{text}</li>)}</ul>
+      </div>
+      <div>
+        <h3 class="font-medium">できないこと</h3>
+        <ul class="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-7 marker:text-muted">{unsupported.map(({ text }) => <li>{text}</li>)}</ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="workspace-shell border-t border-line py-10">
+    <h2 class="text-lg">MySQL・SQL Server・Oracleからの書き換え</h2>
+    <p class="mt-2 max-w-3xl text-sm leading-7 text-muted">ほかのデータベース用のSQLを貼り付けてエラーになったときは、次のように書き換えます。どの行も、左の書き方がエラーになり、右の書き方で動くことを、この実行環境で確かめています。</p>
+    <div class="mt-5 max-w-4xl overflow-x-auto rounded-xl border border-line">
+      <table class="w-full min-w-[40rem] border-collapse text-left text-sm">
+        <thead class="bg-[#fafaf9] text-muted"><tr><th scope="col" class="px-4 py-2.5 font-medium">やりたいこと</th><th scope="col" class="px-4 py-2.5 font-medium">ほかのデータベースの書き方</th><th scope="col" class="px-4 py-2.5 font-medium">PostgreSQLの書き方</th></tr></thead>
+        <tbody>
+          {rewrites.map(({ purpose, guide, others, here }) => (
+            <tr class="border-t border-line align-top">
+              <th scope="row" class="px-4 py-3 leading-6 font-normal">{guide ? <a class="link focus-ring" href={`/sql/${guide}/`}>{purpose}</a> : purpose}</th>
+              <td class="px-4 py-3 leading-6">{others.map(({ code, database }) => <span class="block"><code class="text-xs">{code}</code> <span class="text-xs whitespace-nowrap text-muted">（{database}）</span></span>)}</td>
+              <td class="px-4 py-3 leading-6"><code class="text-xs">{here.code}</code></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-3 max-w-4xl text-xs leading-6 text-muted">参考：{rewriteReferences.map(({ label, url }, index) => <>{index > 0 && '、'}<a class="link focus-ring" href={url} rel="noopener">{label}</a></>)}</p>
+  </section>
+
+  <section class="workspace-shell border-t border-line py-10">
+    <h2 class="text-lg">問題や解説で練習する</h2>
+    <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+      <li><a class="focus-ring group block h-full rounded-xl border border-line p-5 hover:border-brand" href="/practice/"><span class="group-hover:text-brand">SQL練習問題 全{questions.length}問 →</span><span class="mt-2 block text-sm leading-6 text-muted">設問に沿ってSQLを書き、その場で自動採点を受けます。初級から上級まであり、全問にヒントと解答例が付いています。</span></a></li>
+      <li><a class="focus-ring group block h-full rounded-xl border border-line p-5 hover:border-brand" href="/sql/"><span class="group-hover:text-brand">SQLガイド {sqlTopics.length}本 →</span><span class="mt-2 block text-sm leading-6 text-muted">構文ごとに、元の表、SQL、実行結果を並べて説明します。書き方を忘れたときの確認にも使えます。</span></a></li>
+    </ul>
+  </section>
+
+  <section class="workspace-shell border-t border-line py-10">
+    <h2 class="text-lg">SQL実行環境についてよくある質問</h2>
+    <FaqList faqs={faqs} />
+  </section>
+</BaseLayout>

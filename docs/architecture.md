@@ -29,6 +29,7 @@ Browser
 - `/practice/beginner/`、`/practice/intermediate/`、`/practice/advanced/`: 初級・中級・上級の受け皿。向いている人、進め方、埋め込みの1問、その級の問題一覧、FAQ。
 - `/practice/{category}/`: 問題選択。長文SEO解説を置かない。
 - `/practice/{category}/{id}/`: SQLを書くプロダクト本体。
+- `/playground/`: 設問のない実行環境。サンプルデータ、使い方、できること・できないこと、ほかのデータベースからの書き換え、FAQもここに置く。
 - `/postgresql/{feature}/`: PostgreSQL固有構文。一般SQLと分類を混ぜない。
 
 ## 2. ディレクトリ構成
@@ -67,6 +68,8 @@ src/
     intersectExceptSqlTopic.ts # INTERSECT・EXCEPTの元の表・SQL・結果表
     likeSqlTopic.ts           # LIKEの元の表・SQL・結果表
     difficultyPages.ts        # 難易度別ページの文章と、載せる問題
+    sampleDatabases.ts        # SQL実行環境のサンプルデータと例文
+    playgroundPage.ts         # SQL実行環境のページの文章。できること・書き換え例はテストで実行する
     insertSqlTopic.ts         # INSERTの元の表・SQL・結果表
     updateSqlTopic.ts         # UPDATEの元の表・SQL・結果表
     deleteSqlTopic.ts         # DELETEの元の表・SQL・結果表
@@ -75,6 +78,12 @@ src/
   lib/
     types.ts                  # 言語共通coreと翻訳可能copy
     pglite.ts                 # 問題DB lifecycle
+    queryResult.ts            # 問題の実行結果の形（同じ名前の列も分けて持つ）
+    sandboxRunner.ts          # SQL実行環境の実行と表の一覧。Workerとテストで共用
+    sandboxDatabase.ts        # SQL実行環境のWorkerの開始・実行・停止
+    sandboxShare.ts           # SQL実行環境の共有リンク（URLの # より後ろ）
+    sqlEditor.ts              # 問題と実行環境で共通のCodeMirror
+    sqlErrorHelp.ts           # PostgreSQLのエラー文に添える日本語の説明
     grader.ts                 # 結果・将来の状態採点
     progress.ts               # localStorage唯一の窓口
     progressView.ts           # 一覧ページの進捗表示（正解数、正解済みの印）
@@ -87,7 +96,10 @@ src/
     practice/[category].astro
     practice/[category]/[id].astro
     postgresql/[slug].astro
-  workers/pglite.worker.ts
+    playground.astro          # SQL実行環境。中身は components/SqlSandbox.astro
+  workers/
+    pglite.worker.ts          # 練習問題のDB
+    sandbox.worker.ts         # SQL実行環境のDB
 docs/
   architecture.md
 ```
@@ -136,6 +148,14 @@ type QuestionTranslation = {
 
 MVPでは1問題画面に1エディタ・1 Worker。複数ミニ問題の同時表示でWASMインスタンスを増やさない。
 
+### SQL実行環境（`/playground/`）のDB
+
+- 練習問題と違い、表と変更は「表を最初に戻す」を押すまで残す。
+- `execProtocol`で応答を1件ずつ受け取り、文ごとの結果、通知、エラーの位置、トランザクションの状態を画面に渡す。1つの結果で画面に出すのは1,000行まで。
+- 止める手段は、Workerごと終わらせて作り直すこと。「停止」「表を最初に戻す」「データの切り替え」と、60秒の時間切れ、`COPY ... FROM STDIN`などでPGliteが落ちたときは、すべてこの作り直しで復帰する。
+- 共有リンクのSQLは自動では実行しない。結果、表名、エラーは`textContent`で出し、HTMLとして解釈させない。
+- 時刻の表示は日本時間（`SET TIME ZONE 'Asia/Tokyo'`）。
+
 ## 5. SQL採点ロジック
 
 1. 初期DBへ戻す。
@@ -165,7 +185,7 @@ URLクエリで問題を切り替えず、`/{id}/`をSSGする。これにより
 
 ## 8. localStorage
 
-キーは`sqlrenshu:progress:v1`の1個に限定する。
+練習問題の記録は`sqlrenshu:progress:v1`、SQL実行環境の書きかけのSQLは`sqlrenshu:playground:v1`に保存する。キーはこの2個に限る。
 
 ```ts
 type ProgressState = {
