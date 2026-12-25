@@ -1,6 +1,11 @@
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
+# PostgreSQLの初期データ（PGliteの .data）。拡張子から種類が決まらず、4.9MBのまま送られていた。
+# Cloudflareが圧縮する種類を付けて、初回の読み込みを軽くする。中身は読み込み側がバイト列として扱う。
+/_astro/*.data
+  Content-Type: application/wasm
+
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
