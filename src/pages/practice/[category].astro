@@ -34,37 +34,13 @@ const jsonLd = [
 </BaseLayout>
 
 <script>
-  import { loadProgress } from '@/lib/progress';
+  import { mountProgressView } from '@/lib/progressView';
 
-  const renderSolvedQuestions = () => {
-    const solvedIds = new Set(loadProgress().solvedIds);
-    document.querySelectorAll<HTMLElement>('[data-question-row]').forEach((row) => {
-      const solved = solvedIds.has(row.dataset.questionId ?? '');
-      row.dataset.solved = String(solved);
-      const status = row.querySelector<HTMLElement>('[data-question-status]');
-      if (status) status.textContent = solved ? '✓ 正解済み' : '解く →';
-    });
+  mountProgressView(() => {
     const summary = document.querySelector<HTMLElement>('[data-category-progress]');
-    if (summary) {
-      const solvedCount = document.querySelectorAll('[data-question-row][data-solved="true"]').length;
-      summary.hidden = solvedCount === 0;
-      summary.textContent = `${solvedCount} / ${summary.dataset.total}問 正解済み`;
-    }
-  };
-
-  renderSolvedQuestions();
-  window.addEventListener('pageshow', renderSolvedQuestions);
-  window.addEventListener('storage', renderSolvedQuestions);
+    if (!summary) return;
+    const solvedCount = document.querySelectorAll('[data-question-row][data-solved="true"]').length;
+    summary.hidden = solvedCount === 0;
+    summary.textContent = `${solvedCount} / ${summary.dataset.total}問 正解済み`;
+  });
 </script>
-
-<style>
-  [data-question-row][data-solved='true'] [data-question-link] {
-    background: #f5f5f4;
-    color: var(--color-muted);
-  }
-
-  [data-question-row][data-solved='true'] [data-question-title],
-  [data-question-row][data-solved='true'] [data-question-status] {
-    color: var(--color-muted);
-  }
-</style>

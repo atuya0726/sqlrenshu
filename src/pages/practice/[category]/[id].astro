@@ -7,6 +7,7 @@ import AdSlot from '@/components/AdSlot.astro';
 import { questions } from '@/questions/catalog';
 import { categoryLabels, guideHrefForCategory } from '@/lib/categories';
 import { nextStep, previousInCategory } from '@/lib/learningPath';
+import { difficultyHref, difficultyLabels, difficultyOf } from '@/lib/difficulty';
 
 export function getStaticPaths() {
   return practicePaths(questions);
@@ -19,12 +20,13 @@ const { href: nextHref, label: nextLabel } = nextStep(question);
 const previous = previousInCategory(question);
 const guideHref = guideHrefForCategory(question.category);
 const label = categoryLabels[question.category] ?? question.category;
+const difficulty = difficultyOf(question);
 const pageUrl = new URL(Astro.url.pathname, Astro.site);
 // 同名の問題が別カテゴリにもあるため、titleにはカテゴリ名と問題番号を含めて一意にする。
 const title = `${question.title}｜${label}のSQL練習問題${index + 1}`;
 const description = `${question.description} ブラウザ内のPostgreSQLで実行・自動採点できる${label}の練習問題です。登録不要、ヒントと解答例つき。`;
 const jsonLd = [
-  { '@context':'https://schema.org','@type':'LearningResource',name:title,description:question.description,inLanguage:'ja',url:pageUrl,learningResourceType:'練習問題',teaches:`SQL ${label}`,isAccessibleForFree:true,educationalLevel:`レベル${question.level}` },
+  { '@context':'https://schema.org','@type':'LearningResource',name:title,description:question.description,inLanguage:'ja',url:pageUrl,learningResourceType:'練習問題',teaches:`SQL ${label}`,isAccessibleForFree:true,educationalLevel:difficulty },
   { '@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[
     {'@type':'ListItem',position:1,name:'ホーム',item:new URL('/', Astro.site)},
     {'@type':'ListItem',position:2,name:'SQL演習',item:new URL('/practice/', Astro.site)},
@@ -38,12 +40,12 @@ const jsonLd = [
     <a class="link focus-ring text-sm" href={`/practice/${question.category}/`}>← {label}の練習問題一覧</a>
     <p class="flex items-baseline gap-4 font-mono text-xs text-muted">
       <span>{index + 1} / {categoryQuestions.length}</span>
-      <span title="難易度（1〜5）">Lv.{question.level}</span>
+      <span><a class="link focus-ring font-sans" href={difficultyHref(difficulty)} title={`${difficultyLabels[difficulty]}の問題一覧`}>{difficultyLabels[difficulty]}</a> <span title="同じ構文の中での難しさ（1〜5）">Lv.{question.level}</span></span>
       {previous && <a class="link focus-ring font-sans" href={previous.href} title={previous.label}>← 前の問題</a>}
     </p>
   </header>
   <section class="workspace-shell py-8">
-    <SqlPlayground question={question} nextHref={nextHref} nextLabel={nextLabel} guideHref={guideHref}>
+    <SqlPlayground question={question} nextHref={nextHref} nextLabel={nextLabel} guideHref={guideHref} headingLevel={1} heading={`${label}のSQL練習問題${index + 1}：${question.title}`}>
       <div slot="practice-data" class="mt-5 space-y-3">
         <details>
           <summary class="focus-ring cursor-pointer text-sm text-brand">使用するテーブルとサンプルデータ</summary>

@@ -1,51 +1,119 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import FaqList from '@/components/FaqList.astro';
+import LevelCards from '@/components/LevelCards.astro';
 import ProgressSummary from '@/components/ProgressSummary.astro';
 import { questions, getQuestionsByCategory } from '@/questions/catalog';
-import { activePracticeCategories } from '@/lib/learningPath';
+import { activePracticeCategories, questionHref } from '@/lib/learningPath';
 import { groupByPractice } from '@/lib/categories';
+import { difficulties, difficultyOf } from '@/lib/difficulty';
+import { difficultyPages } from '@/data/difficultyPages';
+import { faqJsonLd } from '@/lib/jsonLd';
 
 const categories = activePracticeCategories.map((category, index) => ({ ...category, number: index + 1, questions: getQuestionsByCategory(category.slug) }));
 const groups = groupByPractice(categories, (category) => category.slug);
-const jsonLd = {
-  '@context':'https://schema.org','@type':'ItemList',name:'SQL練習問題',numberOfItems:categories.length,
-  itemListElement:categories.map((category, index) => ({'@type':'ListItem',position:index+1,name:`${category.label}のSQL練習問題`,url:new URL(`/practice/${category.slug}/`, Astro.site)})),
-};
+const byId = new Map(questions.map((question) => [question.id, question]));
+const levelCounts = difficulties.map(({ slug, label }) => `${label}${questions.filter((question) => difficultyOf(question) === slug).length}問`).join('、');
+// 総合問題の入口。上級ページの「実務に近い問題」と同じものを、やることの説明つきで並べる。
+const combined = difficultyPages.advanced.tracks;
+const facts = [
+  ['問題数', `${questions.length}問（${levelCounts}）`],
+  ['料金と登録', 'すべて無料。登録もログインも不要'],
+  ['データベース', 'PostgreSQL（ブラウザの中で動くので、インストールは不要）'],
+  ['採点', '実行結果を正解と比べて、その場で自動採点'],
+  ['ヒントと解答例', '全問にあり'],
+  ['解いた記録', '使っているブラウザに保存（サーバーには送らない）'],
+];
+const steps = [
+  ['問題を選ぶ', '難易度か構文から選びます。「続きから」のボタンは、まだ正解していない最初の問題を開きます。'],
+  ['SQLを書いて実行する', '「実行」ボタンか、Ctrl（Macは⌘）+ Enter で動きます。表は実行のたびに元の状態へ戻るので、UPDATEやDELETEも何度でも試せます。'],
+  ['採点を見る', '違っているときは、列、行数、値のどこが合わないかを表示します。書き方が解答例と違っても、結果が合っていれば正解です。'],
+  ['ヒントと解説で確かめる', '分からないときはヒントを開き、解き終えたら解説と解答例を自分のSQLと見比べます。'],
+];
+const faqs = [
+  { question: '無料で使えますか？ 会員登録は必要ですか？', answer: `${questions.length}問すべてを無料で、登録せずに解けます。解ける問題数や回数の制限もありません。` },
+  { question: 'PostgreSQLをインストールする必要はありますか？', answer: 'ありません。ページを開くと、ブラウザの中でPostgreSQLが動きます。最初に開いたときだけ、準備に少し時間がかかります。' },
+  { question: '解答例と違う書き方でも正解になりますか？', answer: 'なります。採点では、SQLの文字ではなく実行結果を比べます。比べるのは列の名前と並び、行数、値です。行の順番は、設問で指定がある問題だけ確かめます。' },
+  { question: '解いた記録はどこに保存されますか？', answer: '書いたSQLと正解した問題は、使っているブラウザの中に保存します。サーバーには送りません。そのため、別の端末やブラウザには引き継がれず、ブラウザの閲覧データを消すと記録も消えます。' },
+  { question: 'MySQLやSQL Serverを使う人の練習にもなりますか？', answer: 'SELECT、WHERE、GROUP BY、JOIN、サブクエリなどの基本は標準SQLにある構文で、考え方は共通です。日付や文字列の関数、JSON、MERGEなどはデータベースによって書き方が違います。このサイトの問題はPostgreSQLで動くSQLを正解にしています。' },
+];
+const jsonLd = [
+  {
+    '@context':'https://schema.org','@type':'ItemList',name:'SQL練習問題',numberOfItems:categories.length,
+    itemListElement:categories.map((category, index) => ({'@type':'ListItem',position:index+1,name:`${category.label}のSQL練習問題`,url:new URL(`/practice/${category.slug}/`, Astro.site)})),
+  },
+  faqJsonLd(faqs),
+];
 ---
-<BaseLayout title={`SQL練習問題${questions.length}問｜登録不要・ブラウザで実行して自動採点`} description={`登録不要でPostgreSQLを実行できるSQL演習。SELECT、ORDER BY、WHERE、GROUP BY、HAVING、CASE、NULL・COALESCE、JOIN、サブクエリ、ウィンドウ関数など全${questions.length}問。`} jsonLd={jsonLd}>
+<BaseLayout title={`SQL練習問題${questions.length}問【初級〜上級】｜登録不要・ブラウザで実行して自動採点`} description={`無料・登録不要のSQL練習問題が全${questions.length}問。初級・中級・上級の難易度と、SELECT、GROUP BY、JOIN、サブクエリ、ウィンドウ関数など${categories.length}の構文から選べます。ブラウザ内のPostgreSQLで実行してその場で自動採点。全問にヒントと解答例つき。`} jsonLd={jsonLd}>
   <header class="workspace-shell py-14">
-    <h1 class="text-2xl">SQL練習問題</h1>
-    <p class="mt-3 max-w-xl leading-7 text-muted">解説を読むより、まず実行。全{questions.length}問を{categories.length}の構文に分け、やさしい順に並べています。上から進めても、苦手な構文だけ選んでも構いません。</p>
+    <h1 class="text-2xl">SQL練習問題（初級〜上級・全{questions.length}問）</h1>
+    <p class="mt-3 max-w-xl leading-7 text-muted">解説を読むより、まず実行。全{questions.length}問を{categories.length}の構文に分け、やさしい順に並べています。上から進めても、苦手な構文だけ選んでも構いません。登録もインストールも不要です。</p>
     <div class="mt-8 max-w-xl"><ProgressSummary /></div>
   </header>
-  <nav aria-label="構文のグループ" class="workspace-shell border-t border-line py-6">
-    <ul class="flex flex-wrap gap-2 text-sm">{groups.map(({ group }) => <li><a class="focus-ring inline-block rounded-full border border-line px-3 py-1.5 text-muted hover:border-brand hover:text-brand" href={`#${group.id}`}>{group.title}</a></li>)}</ul>
-  </nav>
+
+  <section class="workspace-shell border-t border-line py-10">
+    <h2 class="text-lg">難易度から選ぶ</h2>
+    <div class="mt-4"><LevelCards /></div>
+  </section>
+
+  <section class="workspace-shell border-t border-line pt-10 pb-6">
+    <h2 class="text-lg">構文から選ぶ</h2>
+    <nav aria-label="構文のグループ" class="mt-4">
+      <ul class="flex flex-wrap gap-2 text-sm">{groups.map(({ group }) => <li><a class="focus-ring inline-block rounded-full border border-line px-3 py-1.5 text-muted hover:border-brand hover:text-brand" href={`#${group.id}`}>{group.title}</a></li>)}<li><a class="focus-ring inline-block rounded-full border border-line px-3 py-1.5 text-muted hover:border-brand hover:text-brand" href="#combined">総合問題</a></li></ul>
+    </nav>
+  </section>
   {groups.map(({ group, items }) => (
     <section id={group.id} class="workspace-shell scroll-mt-16 border-t border-line py-10">
-      <h2 class="flex items-baseline gap-3 text-lg"><span class="font-mono text-xs text-muted">{group.stage}</span>{group.title}</h2>
-      <ol class="mt-3 divide-y divide-line">{items.map((category) => <li data-category-row data-question-ids={category.questions.map((question) => question.id).join(',')}><a class="row-link focus-ring group items-center gap-5 py-4" href={`/practice/${category.slug}/`}><span class="w-5 shrink-0 font-mono text-sm text-muted">{category.number}</span><span class="w-40 shrink-0 group-hover:text-brand sm:w-56">{category.label}</span><span class="hidden flex-1 text-sm text-muted sm:inline">{category.description}</span><span data-category-count class="ml-auto shrink-0 font-mono text-sm text-muted sm:ml-0">{category.questions.length}問</span><span class="shrink-0 text-brand">→</span></a></li>)}</ol>
+      <h3 class="flex items-baseline gap-3 text-lg"><span class="font-mono text-xs text-muted">{group.stage}</span>{group.title}</h3>
+      <ol class="mt-3 divide-y divide-line">{items.map((category) => <li data-question-ids={category.questions.map((question) => question.id).join(',')}><a class="row-link focus-ring group items-center gap-5 py-4" href={`/practice/${category.slug}/`}><span class="w-5 shrink-0 font-mono text-sm text-muted">{category.number}</span><span class="w-40 shrink-0 group-hover:text-brand sm:w-56">{category.label}</span><span class="hidden flex-1 text-sm text-muted sm:inline">{category.description}</span><span data-progress-count class="ml-auto shrink-0 font-mono text-sm text-muted sm:ml-0">{category.questions.length}問</span><span class="shrink-0 text-brand">→</span></a></li>)}</ol>
+      <details class="mt-4">
+        <summary class="focus-ring cursor-pointer text-sm text-brand">「{group.title}」の問題名を見る（{items.reduce((total, category) => total + category.questions.length, 0)}問）</summary>
+        <div class="mt-5 grid gap-x-10 gap-y-7 sm:grid-cols-2">
+          {items.map((category) => (
+            <div>
+              <h4 class="text-sm font-medium">{category.label}</h4>
+              <ol class="mt-2 list-decimal space-y-1.5 pl-6 text-sm leading-6 marker:text-muted">{category.questions.map((question) => <li data-question-row data-question-id={question.id}><a class="link focus-ring" href={questionHref(question)}>{question.title}</a></li>)}</ol>
+            </div>
+          ))}
+        </div>
+      </details>
     </section>
   ))}
+
+  <section id="combined" class="workspace-shell scroll-mt-16 border-t border-line py-10">
+    <h2 class="text-lg">総合問題に挑戦する</h2>
+    <p class="mt-2 max-w-2xl text-sm leading-7 text-muted">集計、結合、日付の計算などを1つのSQLに組み立てる、仕事のデータに近い問題です。SELECT以外の構文には、どれも最後に、それまでの構文を組み合わせる「まとめ問題」があります。</p>
+    <div class="mt-6 grid gap-x-10 gap-y-7 sm:grid-cols-3">
+      {combined.map((track) => (
+        <div>
+          <h3 class="text-sm font-medium">{track.title}</h3>
+          <ul class="mt-2 space-y-2 text-sm leading-6">{track.questions?.map(({ id, label }) => <li data-question-row data-question-id={id}><a class="link focus-ring" href={questionHref(byId.get(id)!)}>{label}</a></li>)}</ul>
+        </div>
+      ))}
+    </div>
+    <p class="mt-7 text-sm"><a class="link focus-ring" href="/practice/advanced/">上級の問題をすべて見る →</a></p>
+  </section>
+
+  <section class="workspace-shell border-t border-line py-10">
+    <h2 class="text-lg">練習問題の使い方</h2>
+    <ol class="mt-5 grid gap-6 sm:grid-cols-2">{steps.map(([title, body], index) => <li class="flex gap-4"><span class="font-mono text-sm leading-7 text-muted">{index + 1}</span><div><h3 class="font-medium">{title}</h3><p class="mt-1 text-sm leading-7 text-muted">{body}</p></div></li>)}</ol>
+    <div class="mt-8 max-w-3xl overflow-x-auto rounded-xl border border-line">
+      <table class="w-full border-collapse text-sm">
+        <caption class="px-4 py-3 text-left font-medium">この練習問題でできること</caption>
+        <tbody>{facts.map(([name, value]) => <tr class="border-t border-line"><th scope="row" class="w-32 px-4 py-2.5 text-left font-medium whitespace-nowrap text-muted">{name}</th><td class="px-4 py-2.5 leading-6">{value}</td></tr>)}</tbody>
+      </table>
+    </div>
+    <p class="mt-6 text-sm leading-7 text-muted">構文の説明から読みたいときは、<a class="link focus-ring" href="/sql/">SQLガイド</a>を使ってください。1構文1ページで、例の結果とよくある間違いまで載せています。</p>
+  </section>
+
+  <section class="workspace-shell border-t border-line py-10">
+    <h2 class="text-lg">SQL練習問題についてよくある質問</h2>
+    <FaqList faqs={faqs} />
+  </section>
 </BaseLayout>
 
 <script>
-  import { loadProgress } from '@/lib/progress';
-
-  const renderCategoryProgress = () => {
-    const solvedIds = new Set(loadProgress().solvedIds);
-    document.querySelectorAll<HTMLElement>('[data-category-row]').forEach((row) => {
-      const ids = (row.dataset.questionIds ?? '').split(',').filter(Boolean);
-      const solved = ids.filter((id) => solvedIds.has(id)).length;
-      const count = row.querySelector<HTMLElement>('[data-category-count]');
-      if (!count) return;
-      count.textContent = solved === 0 ? `${ids.length}問` : solved === ids.length ? `✓ ${ids.length}問` : `${solved} / ${ids.length}問`;
-      count.classList.toggle('text-brand', solved > 0);
-      count.classList.toggle('text-muted', solved === 0);
-    });
-  };
-
-  renderCategoryProgress();
-  window.addEventListener('pageshow', renderCategoryProgress);
-  window.addEventListener('storage', renderCategoryProgress);
+  import { mountProgressView } from '@/lib/progressView';
+  mountProgressView();
 </script>

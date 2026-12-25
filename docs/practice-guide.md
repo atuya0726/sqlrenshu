@@ -21,6 +21,16 @@ SELECT以外の章末問題・まとめ問題では、AS別名を要求しない
 
 同様に、SELECT以外では列を明示的に指定させることも要求しない。列選択の意図的なテストが必要なとき（GROUP BY・HAVINGの集約式、JOINで複数テーブルの列を組み合わせて名前衝突を避けるとき、window関数のOVER式など）を除き、`SELECT *`で全列を取得させる。設問文（`description`）にも取得する列の名前は書かない。`SELECT *`へ変更したら、`expectedResult`の`columns`と各行をテーブル定義順の全列に展開し、手計算した値を信用せず`pnpm vitest run src/questions/catalog.test.ts`（PGlite実行）で必ず検証する。
 
+### 初級・中級・上級の分け方
+
+`level`（Lv.1〜5）は、同じ構文の中での難しさである。難易度別ページ（`/practice/beginner/` など）に使う初級・中級・上級は、構文の難しさと`level`から`src/lib/difficulty.ts`が決める。問題ごとに級を手で書かない。
+
+- 初級：SELECT、ORDER BY、WHERE、LIKEの全問と、GROUP BY、HAVING、CASE、COALESCE、JOIN、INSERT、UPDATE、DELETEのLv.1〜2。
+- 上級：応用カテゴリ（`practiceGroups`のstageが「応用」）のLv.3以上と、残りの入門カテゴリのLv.4以上。今は章末問題とまとめ問題だけが当てはまる。
+- 中級：それ以外。
+
+問題を足したら、`src/lib/difficulty.test.ts`の件数を直す。応用カテゴリの基礎・要素の問題をLv.3にすると上級に入るため、Lv.2までにする。
+
 ## 3. タイトルの付け方
 
 `title`は業務シナリオ（「給与で絞り込む」「担当順の社員一覧」のような物語調）ではなく、機能単位の名前にする。`ASC`、`BETWEEN`、`IN`、`IS NULL`のように、その問題で扱うSQL要素がそのままタイトルになる形を基本とする。

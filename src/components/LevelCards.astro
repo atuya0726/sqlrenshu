@@ -1,0 +1,23 @@
+---
+import { questions } from '@/questions/catalog';
+import { difficulties, difficultyHref, difficultyOf, type DifficultySlug } from '@/lib/difficulty';
+import { difficultyPages } from '@/data/difficultyPages';
+
+/** current を渡すと、その級を「表示中」にする。進捗は progressView.ts が書き換える。 */
+interface Props { current?: DifficultySlug }
+const { current } = Astro.props;
+const levels = difficulties.map((level) => ({ ...level, questions: questions.filter((question) => difficultyOf(question) === level.slug) }));
+---
+<ul class="grid gap-3 sm:grid-cols-3">
+  {levels.map((level) => (
+    <li data-question-ids={level.questions.map((question) => question.id).join(',')}>
+      <a class:list={['focus-ring group block h-full rounded-xl border p-5', level.slug === current ? 'border-brand' : 'border-line hover:border-brand']} href={difficultyHref(level.slug)} aria-current={level.slug === current ? 'page' : undefined}>
+        <span class="flex items-baseline justify-between gap-3">
+          <span class="text-lg group-hover:text-brand">{level.label}</span>
+          <span data-progress-count class="font-mono text-sm text-muted">{level.questions.length}問</span>
+        </span>
+        <span class="mt-2 block text-sm leading-6 text-muted">{difficultyPages[level.slug].summary}</span>
+      </a>
+    </li>
+  ))}
+</ul>

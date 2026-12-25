@@ -19,6 +19,7 @@
 | `src/questions/` | 練習問題。窓口は `catalog.ts` |
 | `src/data/` | ガイド。窓口は `sqlTopics.ts` |
 | `src/lib/categories.ts` | カテゴリと一覧ページの見出し |
+| `src/lib/difficulty.ts` | 初級・中級・上級の分け方。ページの文章は `src/data/difficultyPages.ts` |
 | `src/pages/` | ページ。`/sql/{slug}/`、`/practice/{category}/{id}/`、`/postgresql/{slug}/` |
 | `src/layouts/BaseLayout.astro` | head、フッター、解析タグ |
 | `public/` | `robots.txt`、`ads.txt`、`_headers`、`_redirects` |

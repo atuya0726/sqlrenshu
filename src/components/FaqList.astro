@@ -1,0 +1,9 @@
+---
+import type { Faq } from '@/lib/jsonLd';
+
+interface Props { faqs: Faq[] }
+const { faqs } = Astro.props;
+---
+<dl class="mt-4 max-w-3xl divide-y divide-line border-y border-line">
+  {faqs.map((faq) => <div class="py-5"><dt class="font-medium">{faq.question}</dt><dd class="mt-2 text-sm leading-7 text-muted">{faq.answer}</dd></div>)}
+</dl>

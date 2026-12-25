@@ -37,3 +37,8 @@ code, pre { font-family: var(--font-mono); }
 .prose-sql > p { margin-top: 1rem; line-height: 1.9; color: #3a3a3a; }
 .prose-sql > ul { margin: 1rem 0 0 1.25rem; list-style: disc; line-height: 1.9; }
 .prose-sql > nav ul { margin: .75rem 0 0; list-style: none; line-height: 1.6; }
+/* 正解済みの問題。data-solved は src/lib/progressView.ts が付ける。 */
+[data-question-row][data-solved='true'] [data-question-link] { background: #f5f5f4; color: var(--color-muted); }
+[data-question-row][data-solved='true'] [data-question-title],
+[data-question-row][data-solved='true'] [data-question-status] { color: var(--color-muted); }
+[data-question-row][data-solved='true'] > .link::after { content: ' ✓'; }

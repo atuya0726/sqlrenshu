@@ -1,6 +1,7 @@
 import { questions } from '@/questions/catalog';
 import { sqlTopics } from '@/data/sqlTopics';
 import { postgresqlFeatures } from '@/data/postgresqlFeatures';
+import { difficulties, difficultyHref } from '@/lib/difficulty';
 
 export const prerender = true;
 
@@ -57,6 +58,8 @@ const updatedPaths: Record<string, string> = {
   ].map((path) => [path, '2026-12-10'])),
   '/sql/inner-join/': '2026-12-17',
   '/sql/update/': '2026-12-24',
+  '/practice/': '2026-12-25',
+  ...Object.fromEntries(difficulties.map(({ slug }) => [difficultyHref(slug), '2026-12-25'])),
 };
 
 export function lastModified(path: string) {
@@ -68,6 +71,7 @@ export function GET({ site }: { site?: URL }) {
   const paths = [
     '/', '/practice/', '/postgresql/', '/sql/', '/about/', '/privacy/', '/contact/',
     ...sqlTopics.map((topic) => `/sql/${topic.slug}/`),
+    ...difficulties.map(({ slug }) => difficultyHref(slug)),
     ...new Set(questions.map((question) => `/practice/${question.category}/`)),
     ...questions.map((question) => `/practice/${question.category}/${question.id}/`),
     ...postgresqlFeatures.map((feature) => `/postgresql/${feature.slug}/`),

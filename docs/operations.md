@@ -52,7 +52,7 @@ Claude の共通スキル `search-console` と `cloudflare-web-analytics` で取
 | 1 | EXISTSとINSERTを加筆し、LATERALの演習6問とCREATE INDEXのガイド・演習8問を追加した。 | 公開前後の各28日でガイドの表示・クリック、対象検索語の順位、LATERALとCREATE INDEXの演習ページへの訪問を比較する。公開後のクロール日も記録する。 |
 | 2 | 12/14 に基礎ガイドと同じ抜き取り問題の登録状況を再計測し、11/13 公開分を評価する。UNION・CASE・DISTINCT は12/19の評価日以降に比較する。 | 登録済み件数と旧 noindex の再クロールを確認する。検索用タイトルを変更する場合は、同じページ・検索語・近い順位帯のクリックと CTR を比較する。 |
 
-演習一覧の導線変更は保留。実装待ちの仕様は4件（12/24）。実装の順は DISTINCT の加筆、NULL のまとめ（新規）、FULL OUTER JOIN の加筆、ビュー（新規）。INNER JOIN の加筆は 12/17、UPDATE の加筆は 12/24 に実装した。
+2026-12-25 からは、ユーザーの指示で SEO ループ（`docs/seo-loop.md`）を回している。実装の順と進み具合はそちらを見る。INNER JOIN の加筆は 12/17、UPDATE の加筆は 12/24 に実装した。
 
 ## 施策の検証
 
@@ -77,6 +77,7 @@ Claude の共通スキル `search-console` と `cloudflare-web-analytics` で取
 | 2026-12-10 | `/sql/create-index/`、`/sql/union/`、`/sql/exists/` と実行環境 | PGlite の `enable_seqscan` を既定値（on）に戻し、結果が変わった実行計画3件と説明を直した（複合インデックスの2列目だけの条件は Index Scan → Seq Scan、UNION は Sort と Unique → HashAggregate、NOT EXISTS は Nested Loop Anti Join → Hash Right Anti Join） | 正確さの修正。順位への効果は狙っていない。12/31 の create-index と exists の評価では、この日の変更が混じることに注意する | 2026-12-31 | |
 | 2026-12-17 | `/sql/inner-join/` | 6節を追加（ON の複数条件、ON と WHERE、3つ以上の表、USING、INNER の省略、カンマで並べる古い書き方）。FAQ 2件（内部結合と外部結合の違い、遅いのか）。`related` に full-outer-join、self-join、cross-join、explain。title と description は変更なし | 「inner join」（実施前28日 11/17〜12/14 は表示422、順位4.3、クリック0）。ページ全体は表示544、順位5.2、クリック0。「複数」「on」「where」「using」を含む検索語が出るか、クリックが付くか | 2027-01-14 | |
 | 2026-12-24 | `/sql/update/` | 9節を追加（CASE、ELSE の省略、NULL にする、IS NULL の行、サブクエリの値、IN で行を選ぶ、UPDATE … FROM、事前の SELECT、BEGIN と ROLLBACK）。型違いと NOT NULL 違反のエラー例、FAQ 2件（別々の値で一括更新、LIMIT）。`related` に update-from、subquery、exists。title と description は変更なし | 「sql update文」（実施前28日 11/24〜12/21 は表示20、順位9.6、クリック0）。ページ全体は表示135（`http://` の15を含む）、順位10.1、クリック1。「case」「null」「select」「複数」を含む検索語が出るか | 2027-01-21 | |
+| 2026-12-25 | `/practice/`、`/practice/beginner/`・`/practice/intermediate/`・`/practice/advanced/`（新規）、問題401ページ | 仕様8。難易度別の3ページを新設。一覧に難易度・総合問題の入口、全問題名、使い方、FAQ を追加し、title に「初級〜上級」、description に「無料」を足した。問題ページの題名を h1 にし、難易度別ページへリンク | 「sql 練習問題」「初心者」「中級」「上級」「一覧」「無料」。実施前の `/practice/` は Google が表示56・クリック2・1.8位（11/25〜12/22）、訪問は Bing 240・直接220（11/27〜12/24 UTC）。「練習問題」を含む一般の検索語は表示0、Google で40位以内に出ない。Bing は「SQL 練習問題」で1位（下がっていないかも見る） | 2027-01-22 | |
 
 ## ユーザーに依頼中
 
@@ -151,3 +152,5 @@ Claude の共通スキル `search-console` と `cloudflare-web-analytics` で取
 - 2026-12-24: 実装の回。直近7日（12/17〜12/23 UTC）は PV 4350、訪問476（12/21 の記録は 5410、710）。平日の訪問が先週の112〜121（12/17、18）から 12/21〜23 は57〜84に下がった。年末の休みの影響かは次回以降の数字で見る。流入元は直接187、Bing 183、Google 52、classroom.google.com 40。検索（11/24〜12/21）はクリック132、表示6579、平均順位8.4（12/21 は 122、5874、8.3）。
 - 2026-12-24: 仕様5を実装し、`/sql/update/` に9節、エラー例2件、FAQ 2件を足して本番に出した（仕様の6節のうち、CASE、NULL、サブクエリは1節1論点に合わせて2節ずつに分けた）。元の表に入荷の表 arrivals を足し、price を NULL を許す列にした。公式（current は 19）の UPDATE、条件式、比較、トランザクションを読んで裏取りし、本文の件数とエラー文、FAQ の SQL は PGlite の実行でテストにした。MySQL の公式ページは障害で読めず、MySQL の書き方には触れていない（PostgreSQL で構文エラーになることだけを書いた）。テスト1,234件合格。実ブラウザでの表示は確かめていない。
 - 2026-12-24: 演習は足していない（`update` は途中に足すと URL が変わるため）。次回（12/28 月）は調査の回: 11/26 の施策2件（alter-table、問題ページの静的HTML）の評価、「inner join」の表示の見直し（バックログ6）。次の実装（12/31 木）は仕様7（`/sql/distinct/` に5節）。
+- 2026-12-25: ユーザーの指示（「SEO 的に最強に。ラルフループで自律的に改善」）で SEO ループを始めた。全520ページの点検、Google と Bing の検索結果の確認、練習サイト7つとまとめ記事14本の調査をして、仕様を6件足した。技術面（リンク切れ、canonical、重複、速度）に問題は無く、足りないのは「SQL 練習」系の検索の受け皿と、外部からのリンクだと見ている。
+- 2026-12-25: 仕様8を実装して本番に出した。`/practice/` の作り直しと難易度別の3ページ（初級75、中級251、上級75）。問題ページ401本に h1 が無かったのを直した。画面の確認は、PC とスマートフォンの幅で、問題を解いて採点と進捗の表示が変わるところまで行った（スマートフォンは Chrome の幅の切り替えで、実機ではない）。テスト1,240件合格。

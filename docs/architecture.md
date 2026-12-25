@@ -25,6 +25,8 @@ Browser
 ページの責務は次のように分ける。
 
 - `/sql/{syntax}/`: 検索流入と理解。PostgreSQL公式資料を簡略化した解説、節ごとのコード例、対応カテゴリがある場合はその場で動く1エディタと本格演習リンク。
+- `/practice/`: 難易度、構文、総合問題からの問題選択。全問題名、使い方、FAQもここに置く。
+- `/practice/beginner/`、`/practice/intermediate/`、`/practice/advanced/`: 初級・中級・上級の受け皿。向いている人、進め方、埋め込みの1問、その級の問題一覧、FAQ。
 - `/practice/{category}/`: 問題選択。長文SEO解説を置かない。
 - `/practice/{category}/{id}/`: SQLを書くプロダクト本体。
 - `/postgresql/{feature}/`: PostgreSQL固有構文。一般SQLと分類を混ぜない。
@@ -64,6 +66,7 @@ src/
     existsSqlTopic.ts         # EXISTS・NOT EXISTSの元の表・SQL・結果表
     intersectExceptSqlTopic.ts # INTERSECT・EXCEPTの元の表・SQL・結果表
     likeSqlTopic.ts           # LIKEの元の表・SQL・結果表
+    difficultyPages.ts        # 難易度別ページの文章と、載せる問題
     insertSqlTopic.ts         # INSERTの元の表・SQL・結果表
     updateSqlTopic.ts         # UPDATEの元の表・SQL・結果表
     deleteSqlTopic.ts         # DELETEの元の表・SQL・結果表
@@ -74,9 +77,13 @@ src/
     pglite.ts                 # 問題DB lifecycle
     grader.ts                 # 結果・将来の状態採点
     progress.ts               # localStorage唯一の窓口
+    progressView.ts           # 一覧ページの進捗表示（正解数、正解済みの印）
+    difficulty.ts             # 初級・中級・上級の分け方
+    jsonLd.ts                 # FAQとパンくずの構造化データ
     affiliateOffers.ts        # 商品情報の一元管理
   pages/
     sql/[slug].astro
+    practice/beginner.astro ほか  # 難易度別。中身は components/DifficultyPage.astro
     practice/[category].astro
     practice/[category]/[id].astro
     postgresql/[slug].astro
@@ -150,7 +157,7 @@ SQL文字列解析による構文強制はMVPではしない。同じ結果を�
 
 ## 7. 演習ページ
 
-カテゴリ一覧 → 問題一覧 → 個別問題の3層。個別画面は、PCでは左にコンパクトなCodeMirrorと実行結果、右にテーブルスキーマを並べ、ヒント・解説・次問題をその下へ置く。スマートフォンでは縦に積む。スキーマはPGliteの`information_schema`から取得し、Grid.jsで全テーブル・全列を常時表示するため、問題データと表示内容がずれない。サンプル行は表示せず、SQLを書く領域を主役にする。
+カテゴリ一覧 → 問題一覧 → 個別問題の3層。カテゴリ一覧と個別問題からは、難易度別の3ページへもリンクする。個別問題の見出し（h1）は「WHEREのSQL練習問題1：=で絞り込む」の形で、ガイドなどに埋め込むときは問題名だけのh2にする。個別画面は、PCでは左にコンパクトなCodeMirrorと実行結果、右にテーブルスキーマを並べ、ヒント・解説・次問題をその下へ置く。スマートフォンでは縦に積む。スキーマはPGliteの`information_schema`から取得し、Grid.jsで全テーブル・全列を常時表示するため、問題データと表示内容がずれない。サンプル行は表示せず、SQLを書く領域を主役にする。
 
 URLクエリで問題を切り替えず、`/{id}/`をSSGする。これによりリロード、履歴、静的配信が単純になる。個別問題は当初`noindex,follow`としていたが、検索の入口を増やすため2026-11-13にインデックス対象へ変更し、sitemapにも含めた。同名の問題があるため、titleはカテゴリ名と問題番号を含めて一意にする（表示名は`src/lib/categories.ts`で一元管理）。
 

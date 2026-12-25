@@ -3,8 +3,20 @@ import type { Question } from '@/lib/types';
 import CodeBlock from './CodeBlock.astro';
 import { categoryLabels } from '@/lib/categories';
 
-interface Props { question: Question; compact?: boolean; nextHref?: string; nextLabel?: string; guideHref?: string }
-const { question, compact = false, nextHref, nextLabel = '次の問題へ', guideHref } = Astro.props;
+interface Props {
+  question: Question;
+  compact?: boolean;
+  nextHref?: string;
+  nextLabel?: string;
+  guideHref?: string;
+  /** 問題ページでは題名をページの見出し（h1）にする。ガイドなどに埋め込むときは h2 のまま。 */
+  headingLevel?: 1 | 2;
+  /** 見出しの文字。省略すると問題名。 */
+  heading?: string;
+}
+const { question, compact = false, nextHref, nextLabel = '次の問題へ', guideHref, headingLevel = 2, heading = question.title } = Astro.props;
+const Title = headingLevel === 1 ? 'h1' : 'h2';
+const PanelTitle = headingLevel === 1 ? 'h2' : 'h3';
 
 // 正解時の共有リンク。トップページに埋め込んだ場合も、問題ページのURLを共有する。
 const shareUrl = new URL(`/practice/${question.category}/${question.id}/`, Astro.site ?? 'https://sqlrenshu.com');
@@ -13,11 +25,11 @@ const shareHref = `https://twitter.com/intent/tweet?${new URLSearchParams({ text
 
 const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/g);
 ---
-<sql-playground class="block" data-question-id={question.id}>
+<sql-playground class="block" data-question-id={question.id} data-heading-level={headingLevel}>
   <script is:inline type="application/json" data-question-json set:html={JSON.stringify(question).replace(/</g, '\\u003c')} />
   <section>
     <header>
-      <h2 class="text-sm text-muted">{question.title}</h2>
+      <Title class="text-sm text-muted">{heading}</Title>
       <p class="mt-2 max-w-3xl text-xl font-medium leading-9">{splitIdentifiers(question.description).map((part, i) => i % 2 === 1 ? <code class="font-mono text-brand">{part}</code> : part)}</p>
       {question.requirements && question.requirements.length > 0 && <div class="mt-4 text-sm leading-7 text-muted">
         <p class="font-medium">この問題の要件</p>
@@ -39,7 +51,7 @@ const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/
 
         <section class="min-w-0 border-t border-line bg-[#fafaf9] sm:border-t-0 sm:border-l" aria-labelledby={`tables-title-${question.id}`}>
           <div class="border-b border-line px-3 py-2">
-            <h3 id={`tables-title-${question.id}`} class="truncate text-xs text-muted">テーブル</h3>
+            <PanelTitle id={`tables-title-${question.id}`} class="truncate text-xs text-muted">テーブル</PanelTitle>
           </div>
           <div data-table-explorer class="min-h-72 space-y-4 p-3" aria-live="polite">
             <p class="flex items-center gap-2 text-xs text-muted">
@@ -58,7 +70,7 @@ const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/
         </div>
         <section aria-labelledby={`result-title-${question.id}`}>
           <div class="flex items-center justify-between gap-3">
-            <h3 id={`result-title-${question.id}`} class="text-sm text-muted">実行結果</h3>
+            <PanelTitle id={`result-title-${question.id}`} class="text-sm text-muted">実行結果</PanelTitle>
             <span data-result-count class="text-xs text-muted"></span>
           </div>
           <div data-result class="mt-2 overflow-x-auto"></div>
@@ -455,7 +467,7 @@ const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/
     private createTablePanel(table: TableSnapshot): HTMLElement {
       const panel = document.createElement('article');
 
-      const name = document.createElement('h4');
+      const name = document.createElement(this.dataset.headingLevel === '1' ? 'h3' : 'h4');
       name.className = 'break-words font-mono text-sm font-semibold text-ink';
       name.textContent = table.name;
 

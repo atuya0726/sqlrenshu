@@ -1,0 +1,116 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import FaqList from '@/components/FaqList.astro';
+import LevelCards from '@/components/LevelCards.astro';
+import SqlPlayground from '@/components/SqlPlayground.astro';
+import { questions } from '@/questions/catalog';
+import { categoryLabels, groupByPractice, guideHrefForCategory } from '@/lib/categories';
+import { activePracticeCategories, nextStep, orderedQuestions, questionHref } from '@/lib/learningPath';
+import { difficulties, difficultyHref, difficultyLabels, difficultyOf, type DifficultySlug } from '@/lib/difficulty';
+import { difficultyPages } from '@/data/difficultyPages';
+import { breadcrumbJsonLd, faqJsonLd } from '@/lib/jsonLd';
+
+interface Props { slug: DifficultySlug }
+const { slug } = Astro.props;
+const copy = difficultyPages[slug];
+const label = difficultyLabels[slug];
+const levelQuestions = orderedQuestions.filter((question) => difficultyOf(question) === slug);
+const count = levelQuestions.length;
+const byId = new Map(questions.map((question) => [question.id, question]));
+const categories = activePracticeCategories
+  .map((category) => ({ ...category, questions: levelQuestions.filter((question) => question.category === category.slug) }))
+  .filter((category) => category.questions.length > 0);
+const groups = groupByPractice(categories, (category) => category.slug);
+// 問題数の多い中級は、構文名だけを並べて開閉式にする。
+const collapsed = count > 100;
+const featured = byId.get(copy.featured.id)!;
+const featuredNext = nextStep(featured);
+const nextLevel = difficulties[difficulties.findIndex((item) => item.slug === slug) + 1];
+const jsonLd = [
+  { '@context':'https://schema.org','@type':'LearningResource',name:copy.title(count),description:copy.description(count),inLanguage:'ja',url:new URL(Astro.url.pathname, Astro.site),learningResourceType:'練習問題',teaches:'SQL',isAccessibleForFree:true,educationalLevel:slug },
+  breadcrumbJsonLd(Astro.site, [['SQL演習', '/practice/'], [label, difficultyHref(slug)]]),
+  faqJsonLd(copy.faqs),
+];
+---
+<BaseLayout title={copy.title(count)} description={copy.description(count)} jsonLd={jsonLd}>
+  <header class="workspace-shell py-12">
+    <a class="link focus-ring text-sm" href="/practice/">← 演習一覧</a>
+    <h1 class="mt-4 text-2xl">{copy.heading}</h1>
+    <p class="mt-3 max-w-2xl leading-8 text-muted">{copy.lead(count)}</p>
+    <p class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3"><a class="btn focus-ring" href={questionHref(byId.get(copy.start.id)!)}>{copy.start.label} →</a><a class="link focus-ring text-sm" href="#questions">{label}{count}問の一覧へ ↓</a></p>
+  </header>
+
+  <section class="workspace-shell grid gap-8 border-t border-line py-10 sm:grid-cols-2">
+    <div>
+      <h2 class="text-lg">こんな人に向いています</h2>
+      <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-7 text-muted">{copy.audience.map((item) => <li>{item}</li>)}</ul>
+    </div>
+    <div>
+      <h2 class="text-lg">{label}を終えるとできること</h2>
+      <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-7 text-muted">{copy.goals.map((item) => <li>{item}</li>)}</ul>
+    </div>
+  </section>
+
+  <section class="workspace-shell border-t border-line py-12">
+    <h2 class="text-lg">この場で1問解いてみる</h2>
+    <p class="mt-2 text-sm leading-7 text-muted">{copy.featured.note}</p>
+    <div class="mt-6"><SqlPlayground question={featured} compact headingLevel={2} heading={`${categoryLabels[featured.category]}：${featured.title}`} nextHref={featuredNext.href} nextLabel={featuredNext.label} guideHref={guideHrefForCategory(featured.category)} /></div>
+  </section>
+
+  <section class="workspace-shell border-t border-line py-12">
+    <h2 class="text-lg">{copy.tracksHeading}</h2>
+    <ul class="mt-4 divide-y divide-line">
+      {copy.tracks.map((track) => (
+        <li class="py-5">
+          <h3 class="font-medium">{track.title}</h3>
+          <p class="mt-1 max-w-3xl text-sm leading-7 text-muted">{track.body}</p>
+          {track.categories && <ul class="mt-3 flex flex-wrap gap-2">{track.categories.map((category) => <li><a class="chip focus-ring" href={`/practice/${category}/`}>{categoryLabels[category]}</a></li>)}</ul>}
+          {track.questions && <ul class="mt-2 space-y-1.5 text-sm leading-7">{track.questions.map(({ id, label: text }) => <li data-question-row data-question-id={id}><a class="link focus-ring" href={questionHref(byId.get(id)!)}>{text}</a></li>)}</ul>}
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section id="questions" class="workspace-shell scroll-mt-14 border-t border-line py-12">
+    <h2 class="text-lg">構文別の問題一覧（{label}・全{count}問）</h2>
+    {collapsed && <p class="mt-2 text-sm leading-7 text-muted">構文名を選ぶと、問題の一覧が開きます。</p>}
+    {groups.map(({ group, items }) => (
+      <div class="mt-8">
+        <h3 class="text-sm text-muted">{group.title}</h3>
+        <div class="mt-2 divide-y divide-line border-y border-line">
+          {items.map((category) => (
+            <details open={!collapsed} data-question-ids={category.questions.map((question) => question.id).join(',')}>
+              <summary class="focus-ring cursor-pointer py-3 hover:text-brand"><span class="ml-1">{category.label}</span><span data-progress-count class="ml-3 font-mono text-sm text-muted">{category.questions.length}問</span></summary>
+              <ol class="mb-3 divide-y divide-line pl-5">
+                {category.questions.map((question) => (
+                  <li data-question-row data-question-id={question.id}>
+                    <a data-question-link class="row-link focus-ring group items-center gap-4 py-3" href={questionHref(question)}>
+                      <span class="min-w-0 flex-1"><span data-question-title class="block group-hover:text-brand">{question.title}</span><span class="mt-0.5 line-clamp-2 text-sm leading-6 text-muted">{question.description}</span></span>
+                      <span data-question-status class="shrink-0 text-sm text-brand">解く →</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          ))}
+        </div>
+      </div>
+    ))}
+  </section>
+
+  <section class="workspace-shell border-t border-line py-12">
+    <h2 class="text-lg">SQL練習問題 {label}についてよくある質問</h2>
+    <FaqList faqs={copy.faqs} />
+  </section>
+
+  <section class="workspace-shell border-t border-line py-12">
+    <h2 class="text-lg">ほかの難易度</h2>
+    <div class="mt-4"><LevelCards current={slug} /></div>
+    <p class="mt-6 text-sm">{nextLevel ? <a class="link focus-ring" href={difficultyHref(nextLevel.slug)}>{nextLevel.label}の問題へ進む →</a> : <a class="link focus-ring" href="/practice/">構文から選ぶ →</a>}</p>
+  </section>
+</BaseLayout>
+
+<script>
+  import { mountProgressView } from '@/lib/progressView';
+  mountProgressView();
+</script>
