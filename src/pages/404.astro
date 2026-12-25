@@ -1,4 +1,13 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
-<BaseLayout title="ページが見つかりません｜SQL練習室" description="ページが見つかりません" noindex><section class="container-shell py-24"><h1 class="text-2xl">ページが見つかりません</h1><p class="mt-6"><a href="/" class="btn focus-ring">トップへ戻る →</a></p></section></BaseLayout>
+<BaseLayout title="ページが見つかりません｜SQL練習室" description="ページが見つかりません" noindex><section class="container-shell py-24">
+  <h1 class="text-2xl">ページが見つかりません</h1>
+  <p class="mt-4 leading-7 text-muted">URLが変わったか、ページがなくなった可能性があります。次のページから探せます。</p>
+  <ul class="mt-6 space-y-3 leading-7">
+    <li><a class="link focus-ring" href="/practice/">SQL練習問題の一覧</a></li>
+    <li><a class="link focus-ring" href="/sql/">SQL入門ガイド</a></li>
+    <li><a class="link focus-ring" href="/playground/">SQL実行環境</a></li>
+  </ul>
+  <p class="mt-8"><a href="/" class="btn focus-ring">トップへ戻る →</a></p>
+</section></BaseLayout>

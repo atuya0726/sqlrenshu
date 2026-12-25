@@ -20,7 +20,7 @@ const jsonLd = {
     <section id={group.id} class="workspace-shell scroll-mt-16 border-t border-line py-10">
       <h2 class="flex items-baseline gap-3 text-lg"><span class="font-mono text-xs text-muted">{group.stage}</span>{group.title}</h2>
       <ol class="mt-3 divide-y divide-line">
-        {items.map((topic) => <li><a class="row-link focus-ring group items-center gap-5 py-4" href={`/sql/${topic.slug}/`}><span class="w-5 shrink-0 font-mono text-sm text-muted">{topic.number}</span><span class="shrink-0 group-hover:text-brand sm:w-64">{topic.label}</span><span class="hidden flex-1 text-sm text-muted sm:inline">{topic.lead.slice(0, 60)}…</span><span class="ml-auto shrink-0 text-brand sm:ml-0">→</span></a></li>)}
+        {items.map((topic) => <li><a class="row-link focus-ring group items-center gap-5 py-4" href={`/sql/${topic.slug}/`}><span class="w-5 shrink-0 font-mono text-sm text-muted">{topic.number}</span><span class="min-w-0 group-hover:text-brand sm:w-64 sm:shrink-0">{topic.label}</span><span class="hidden flex-1 text-sm text-muted sm:inline">{topic.lead.slice(0, 60)}…</span><span class="ml-auto shrink-0 text-brand sm:ml-0">→</span></a></li>)}
       </ol>
     </section>
   ))}

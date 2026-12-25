@@ -9,6 +9,7 @@ import { categoryLabels, guideHrefForCategory } from '@/lib/categories';
 import { nextStep, previousInCategory } from '@/lib/learningPath';
 import { difficultyHref, difficultyLabels, difficultyOf } from '@/lib/difficulty';
 import { knockStepOf } from '@/lib/knock';
+import { questionPageDescription } from '@/lib/questionText';
 
 export function getStaticPaths() {
   return practicePaths(questions);
@@ -26,7 +27,7 @@ const knock = knockStepOf(question.id);
 const pageUrl = new URL(Astro.url.pathname, Astro.site);
 // 同名の問題が別カテゴリにもあるため、titleにはカテゴリ名と問題番号を含めて一意にする。
 const title = `${question.title}｜${label}のSQL練習問題${index + 1}`;
-const description = `${question.description} ブラウザ内のPostgreSQLで実行・自動採点できる${label}の練習問題です。登録不要、ヒントと解答例つき。`;
+const description = questionPageDescription(question, label);
 const jsonLd = [
   { '@context':'https://schema.org','@type':'LearningResource',name:title,description:question.description,inLanguage:'ja',url:pageUrl,learningResourceType:'練習問題',teaches:`SQL ${label}`,isAccessibleForFree:true,educationalLevel:difficulty },
   { '@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[

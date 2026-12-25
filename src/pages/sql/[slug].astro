@@ -59,12 +59,7 @@ const jsonLd = [
         <div class="not-prose mt-4"><CodeBlock code={topic.syntax} sandboxHref={sandboxHref(topic.syntax)} /></div>
         {topic.sections.map((section, index) => <><h2 id={guideSectionId(section, index)}>{section.id && <span id={`section-${index + 1}`}></span>}{section.heading}</h2><p><SqlTerms text={section.body} /></p>
           {section.table?.caption && <GuideTable table={section.table} caption={section.table.caption} />}
-          {section.table && !section.table.caption && <div class="not-prose mt-5 overflow-x-auto rounded-xl border border-line">
-            <table class="w-full border-collapse text-sm">
-              <thead><tr class="bg-neutral-50">{section.table.headers.map((header) => <th class="border-b border-line px-4 py-2.5 text-left font-medium text-muted">{header}</th>)}</tr></thead>
-              <tbody>{section.table.rows.map((row) => <tr class="divide-x divide-line">{row.map((cell, cellIndex) => <td class={`border-b border-line px-4 py-2.5 ${cellIndex === row.length - 1 && endsWithCode(section.table!.rows) ? 'font-mono text-xs' : ''}`}>{cell}</td>)}</tr>)}</tbody>
-            </table>
-          </div>}
+          {section.table && !section.table.caption && <GuideTable table={section.table} codeLastColumn={endsWithCode(section.table.rows)} />}
           <div class="not-prose mt-5"><CodeBlock code={section.code} sandboxHref={sandboxHref(section.code)} /></div>
           {section.resultTable && <GuideTable table={section.resultTable} caption="実行結果" />}
           {section.failing && <div class="not-prose mt-6 rounded-xl border border-line p-5">

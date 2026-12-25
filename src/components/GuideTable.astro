@@ -1,13 +1,22 @@
 ---
 import type { GuideTable } from '@/data/sqlTopics';
-interface Props { table: GuideTable; caption: string }
-const { table, caption } = Astro.props;
+import { cellWrapClass } from '@/lib/tableCell';
+interface Props {
+  table: GuideTable;
+  /** 表の題名。違いを比べる表のように、題名が要らないときは省く。 */
+  caption?: string;
+  /** 最後の列を等幅にする。SQL の書き方を並べた列に使う。 */
+  codeLastColumn?: boolean;
+}
+const { table, caption, codeLastColumn = false } = Astro.props;
+const cellClass = (cell: string, index: number, row: string[]) =>
+  `${cellWrapClass(cell)} border-b border-line px-3 py-2.5 sm:px-4 ${codeLastColumn && index === row.length - 1 ? 'font-mono text-xs' : ''}`;
 ---
 <div class="not-prose mt-5 overflow-x-auto rounded-xl border border-line">
   <table class="w-full border-collapse text-sm">
-    <caption class="px-4 py-3 text-left font-medium">{caption}</caption>
-    <thead><tr class="bg-neutral-50">{table.headers.map((header) => <th scope="col" class="border-b border-line px-4 py-2.5 text-left font-medium text-muted">{header}</th>)}</tr></thead>
-    <tbody>{table.rows.map((row) => <tr class="divide-x divide-line">{row.map((cell) => <td class="whitespace-pre-wrap border-b border-line px-4 py-2.5">{cell === '' ? <span class="text-muted">''（空文字）</span> : cell}</td>)}</tr>)}</tbody>
+    {caption && <caption class="px-3 py-3 text-left font-medium sm:px-4">{caption}</caption>}
+    <thead><tr class="bg-neutral-50">{table.headers.map((header) => <th scope="col" class={`${cellWrapClass(header)} border-b border-line px-3 py-2.5 text-left font-medium text-muted sm:px-4`}>{header}</th>)}</tr></thead>
+    <tbody>{table.rows.map((row) => <tr class="divide-x divide-line">{row.map((cell, index) => <td class={cellClass(cell, index, row)}>{cell === '' ? <span class="text-muted">''（空文字）</span> : cell}</td>)}</tr>)}</tbody>
   </table>
-  {table.rows.length === 0 && <p class="px-4 py-3 text-sm text-muted">結果は0行です。</p>}
+  {table.rows.length === 0 && <p class="px-3 py-3 text-sm text-muted sm:px-4">結果は0行です。</p>}
 </div>

@@ -3,6 +3,7 @@ import type { Question } from '@/lib/types';
 import type { KnockStep } from '@/lib/knock';
 import CodeBlock from './CodeBlock.astro';
 import { categoryLabels } from '@/lib/categories';
+import { splitQuestionText } from '@/lib/questionText';
 
 interface Props {
   question: Question;
@@ -25,15 +26,13 @@ const PanelTitle = headingLevel === 1 ? 'h2' : 'h3';
 const shareUrl = new URL(`/practice/${question.category}/${question.id}/`, Astro.site ?? 'https://sqlrenshu.com');
 const shareText = `SQL練習室で「${question.title}」（${categoryLabels[question.category] ?? question.category}）を解きました`;
 const shareHref = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: shareText, url: shareUrl.href, hashtags: 'SQL' })}`;
-
-const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/g);
 ---
 <sql-playground class="block" data-question-id={question.id} data-heading-level={headingLevel}>
   <script is:inline type="application/json" data-question-json set:html={JSON.stringify(question).replace(/</g, '\\u003c')} />
   <section>
     <header>
       <Title class="text-sm text-muted">{heading}</Title>
-      <p class="mt-2 max-w-3xl text-xl font-medium leading-9">{splitIdentifiers(question.description).map((part, i) => i % 2 === 1 ? <code class="font-mono text-brand">{part}</code> : part)}</p>
+      <p class="mt-2 max-w-3xl text-xl font-medium leading-9">{splitQuestionText(question.description).map(({ text, code }) => code ? <code class="font-mono text-brand [overflow-wrap:anywhere]">{text}</code> : text)}</p>
       {question.requirements && question.requirements.length > 0 && <div class="mt-4 text-sm leading-7 text-muted">
         <p class="font-medium">この問題の要件</p>
         <ul class="mt-1 list-disc space-y-1 pl-5">{question.requirements.map((requirement) => <li>{requirement}</li>)}</ul>
@@ -105,6 +104,7 @@ const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/
   import { createSqlEditor, setSqlTables } from '@/lib/sqlEditor';
   import { QuestionDatabase, readablePostgresError } from '@/lib/pglite';
   import { formatSqlValue } from '@/lib/formatSqlValue';
+  import { cellWrapClass } from '@/lib/tableCell';
   import { explainStateError, gradeResult, type GradeResult } from '@/lib/grader';
   import { loadProgress, markSolved, saveDraft } from '@/lib/progress';
   import { explainSqlError } from '@/lib/sqlErrorHelp';
@@ -270,9 +270,9 @@ const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/
       }
       const table = document.createElement('table'); table.className = 'w-full border-collapse text-left text-sm';
       const thead = table.createTHead(); const headRow = thead.insertRow();
-      (result.labels ?? result.columns).forEach((column) => { const th = document.createElement('th'); th.className = 'border-b border-line px-3 py-2 text-muted'; th.textContent = column; headRow.append(th); });
+      (result.labels ?? result.columns).forEach((column) => { const th = document.createElement('th'); th.className = 'whitespace-pre border-b border-line px-3 py-2 text-muted'; th.textContent = column; headRow.append(th); });
       const tbody = table.createTBody();
-      result.rows.forEach((row) => { const tr = tbody.insertRow(); result.columns.forEach((column) => { const td = tr.insertCell(); td.className = 'whitespace-pre-wrap border-b border-line px-3 py-2 font-mono text-xs'; const value = row[column]; td.textContent = formatSqlValue(value); if (value === null) td.classList.add('italic','text-muted'); }); });
+      result.rows.forEach((row) => { const tr = tbody.insertRow(); result.columns.forEach((column) => { const td = tr.insertCell(); const value = row[column]; const text = formatSqlValue(value); td.className = `${cellWrapClass(text)} border-b border-line px-3 py-2 font-mono text-xs`; td.textContent = text; if (value === null) td.classList.add('italic','text-muted'); }); });
       container.append(table);
     }
 
