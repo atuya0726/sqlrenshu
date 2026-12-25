@@ -10,7 +10,7 @@
 
 ## 構成
 
-- Astro 5 の静的サイト。SQL は PGlite（WASM 版 PostgreSQL）をブラウザ内で実行する。サーバー側の API や DB は無い。
+- Astro 7 の静的サイト。SQL は PGlite（WASM 版 PostgreSQL）をブラウザ内で実行する。サーバー側の API や DB は無い。
 - Cloudflare Workers Static Assets で配信する。
 - 設計の詳細は `docs/architecture.md`。
 
