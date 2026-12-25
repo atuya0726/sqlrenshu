@@ -70,6 +70,8 @@ const cases: [sql: string, expected: string][] = [
   ['SELECT * FROM items AS i JOIN (SELECT * FROM parts WHERE item_id = i.id) AS p ON true;', 'LATERAL を付けます'],
   ['SELECT * FROM items, (SELECT * FROM parts WHERE item_id = items.id) AS p;', 'LATERAL を付けます'],
   ['SELECT * FROM items JOIN items ON true;', 'それぞれに別名'],
+  ['SELECT * FROM items FULL JOIN parts ON parts.item_id = items.id OR parts.id = items.n;', '左右の列を = で比べる条件'],
+  ['SELECT * FROM items FULL JOIN parts ON parts.item_id > items.id;', '左右の列を = で比べる条件'],
   ['SELECT id, count(*) FROM items;', '「items.id」は集計していない列'],
   ['SELECT * FROM items WHERE count(*) > 1;', 'HAVING'],
   ['SELECT max(count(*)) FROM items;', '別の集約関数は書けません'],

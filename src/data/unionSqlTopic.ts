@@ -325,7 +325,8 @@ export const unionTopic: SqlTopic = {
   "faqs": [
     {
       "question": "UNIONとJOINはどう違いますか？",
-      "answer": "UNIONは列の構成が対応する結果を縦につないで行を増やします。JOINは条件に合う行同士を対応付け、両方の表の列を組み合わせます。午前と午後の記録を一覧にするならUNION ALL、午前と午後の記録を名前などの条件で対応付けるならJOINです。JOINでは同じ名前の複数行が組み合わさることもあります。"
+      "answer": "UNIONは列の構成が対応する結果を縦につないで行を増やします。JOINは条件に合う行同士を対応付け、両方の表の列を組み合わせます。午前と午後の記録を一覧にするならUNION ALL、午前と午後の記録を名前などの条件で対応付けるならJOINです。JOINでは同じ名前の複数行が組み合わさることもあります。",
+      "links": [{ "label": "同じ2つの表を、UNION ALLとFULL OUTER JOINでつないで比べる", "href": "/sql/full-outer-join/#union" }]
     },
     {
       "question": "UNION ALLなら最初のSELECTの行が先に出ますか？",

@@ -418,7 +418,8 @@ export const joinTopics: SqlTopic[] = [
       },
       {
         "question": "内部結合と外部結合の違いは何ですか？",
-        "answer": "相手が見つからない行を残すかどうかが違います。内部結合（INNER JOIN）は、両方の表に相手がある行だけを返します。外部結合は相手のない行も残し、相手側の列をNULLにします。LEFT JOINは左の表の行をすべて、RIGHT JOINは右の表の行をすべて、FULL OUTER JOINは両方の表の行をすべて残します。このページの顧客と注文では、INNER JOINが3行、LEFT JOINが注文のない中央商事を含む4行です。"
+        "answer": "相手が見つからない行を残すかどうかが違います。内部結合（INNER JOIN）は、両方の表に相手がある行だけを返します。外部結合は相手のない行も残し、相手側の列をNULLにします。LEFT JOINは左の表の行をすべて、RIGHT JOINは右の表の行をすべて、FULL OUTER JOINは両方の表の行をすべて残します。このページの顧客と注文では、INNER JOINが3行、LEFT JOINが注文のない中央商事を含む4行です。",
+        "links": [{ "label": "5種類の結合で、残る行と行数を比べる", "href": "/sql/full-outer-join/#cross-join" }]
       },
       {
         "question": "INNER JOINは遅いのですか？",

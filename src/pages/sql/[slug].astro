@@ -18,6 +18,11 @@ const mainExercise = practiceQuestions.find((question) => question.id === topic.
 const sandboxHref = (sql: string) => guideSandboxHref(`/sql/${topic.slug}/`, sql);
 const updated = lastModified(`/sql/${Astro.params.slug}/`);
 const syntaxHeading = topic.syntaxGuide?.heading ?? `${topic.label}の基本構文`;
+// 表の最後の列が、SQLや値の見本だけのとき。文章や行数の列には、等幅の小さい文字を使わない。
+const endsWithCode = (rows: string[][]) => {
+  const cells = rows.map((row) => row.at(-1)!.replace(/'[^']*'/g, "''"));
+  return cells.every((cell) => /^[\x20-\x7e]*$/.test(cell)) && cells.some((cell) => /['A-Za-z]/.test(cell));
+};
 const jsonLd = [
   { '@context':'https://schema.org','@type':'TechArticle',dateModified:updated,headline:topic.title,description:topic.description,inLanguage:'ja',mainEntityOfPage:new URL(Astro.url.pathname, Astro.site),citation:topic.references.map((reference) => reference.url) },
   { '@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[
@@ -57,7 +62,7 @@ const jsonLd = [
           {section.table && !section.table.caption && <div class="not-prose mt-5 overflow-x-auto rounded-xl border border-line">
             <table class="w-full border-collapse text-sm">
               <thead><tr class="bg-neutral-50">{section.table.headers.map((header) => <th class="border-b border-line px-4 py-2.5 text-left font-medium text-muted">{header}</th>)}</tr></thead>
-              <tbody>{section.table.rows.map((row) => <tr class="divide-x divide-line">{row.map((cell, cellIndex) => <td class={`border-b border-line px-4 py-2.5 ${cellIndex === row.length - 1 ? 'font-mono text-xs' : ''}`}>{cell}</td>)}</tr>)}</tbody>
+              <tbody>{section.table.rows.map((row) => <tr class="divide-x divide-line">{row.map((cell, cellIndex) => <td class={`border-b border-line px-4 py-2.5 ${cellIndex === row.length - 1 && endsWithCode(section.table!.rows) ? 'font-mono text-xs' : ''}`}>{cell}</td>)}</tr>)}</tbody>
             </table>
           </div>}
           <div class="not-prose mt-5"><CodeBlock code={section.code} sandboxHref={sandboxHref(section.code)} /></div>

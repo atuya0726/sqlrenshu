@@ -59,7 +59,7 @@ const updatedPaths: Record<string, string> = {
   ].map((path) => [path, '2026-12-10'])),
   '/sql/inner-join/': '2026-12-17',
   '/sql/update/': '2026-12-24',
-  ...Object.fromEntries(['/', '/practice/', knockHref, '/playground/', '/sql/', '/sql/distinct/', '/sql/jsonb/', '/postgresql/returning/', '/about/', '/privacy/'].map((path) => [path, '2026-12-25'])),
+  ...Object.fromEntries(['/', '/practice/', knockHref, '/playground/', '/sql/', '/sql/distinct/', '/sql/full-outer-join/', '/sql/jsonb/', '/postgresql/returning/', '/about/', '/privacy/'].map((path) => [path, '2026-12-25'])),
   ...Object.fromEntries(difficulties.map(({ slug }) => [difficultyHref(slug), '2026-12-25'])),
   ...Object.fromEntries(['/sql/null/', '/practice/null/', ...Array.from({ length: 8 }, (_, index) => `/practice/null/null-0${index + 1}/`)].map((path) => [path, '2026-12-25'])),
 };
@@ -72,8 +72,8 @@ export function lastModified(path: string) {
 // 本文は変えず、ほかのページへのリンクを足した日。Google の sitemap の説明では、リンクの変更も lastmod に反映する更新に入る。
 // 読む人にとっての更新ではないので、画面の「最終更新日」には使わない。
 const linkedPaths: Record<string, string> = Object.fromEntries([
-  'alter-table', 'any-all', 'array', 'case', 'cast', 'coalesce', 'correlated-subquery', 'create-index', 'create-table', 'date-arithmetic',
-  'date-filter', 'date-trunc', 'delete', 'exists', 'explain', 'generate-series', 'group-by', 'having', 'inner-join', 'insert',
+  'alter-table', 'any-all', 'array', 'case', 'cast', 'coalesce', 'correlated-subquery', 'create-index', 'create-table', 'cross-join',
+  'date-arithmetic', 'date-filter', 'date-trunc', 'delete', 'exists', 'explain', 'generate-series', 'group-by', 'having', 'inner-join', 'insert',
   'insert-select', 'intersect-except', 'is-distinct-from', 'lag-lead', 'left-join', 'like', 'limit-offset', 'merge', 'not-in', 'ntile',
   'nullif', 'order-by', 'select', 'self-join', 'string-agg', 'string-functions', 'subquery', 'union', 'update', 'update-from', 'where',
   'window-functions', 'with',

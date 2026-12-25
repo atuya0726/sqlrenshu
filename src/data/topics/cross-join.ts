@@ -39,6 +39,7 @@ export const topic: SqlTopic = {
       body: 'CROSS JOINの結果の行数は、左がN行、右がM行ならN×M行です。この例は2×3で6行です。足し算ではなく掛け算なので、100行と1,000行の表を結合すると10万行になります。大きな表どうしに使うと結果が急に膨らむため、行数を事前に見積もってから使います。',
       code: 'SELECT COUNT(*)\nFROM stores\nCROSS JOIN days;',
       resultTable: { headers: ['count'], rows: [['6']] },
+      links: [{ label: 'INNER・LEFT・RIGHT・FULL OUTER・CROSS JOINの、残る行と行数を比べる', href: '/sql/full-outer-join/#cross-join' }],
     },
     {
       heading: 'WHEREで対応を絞るとINNER JOINと同じ結果になる',

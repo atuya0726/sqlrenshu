@@ -6,7 +6,7 @@
 
 ## 仕様
 
-実装待ちは3件（2026-12-25）。12/25 にユーザーの指示でラルフループ（同じ指示を繰り返して自律的に進める方式）を始めたため、一時的に5件を超えている。実装の順は 仕様3 → 仕様4 → 仕様13。手順と進み具合は `docs/seo-loop.md`。番号は付けた順で、優先の順ではない。
+実装待ちは2件（2026-12-25）。12/25 にユーザーの指示でラルフループ（同じ指示を繰り返して自律的に進める方式）を始め、順に実装している。実装の順は 仕様4 → 仕様13。手順と進み具合は `docs/seo-loop.md`。番号は付けた順で、優先の順ではない。
 
 仕様13（と実装済みの 仕様8、9、10、11）は「SQL を練習したい人」の受け皿づくりで、根拠は共通している（12/25 の調査）。
 
@@ -25,24 +25,6 @@
 - 根拠: 「SQL 練習サイト」の1ページ目は9件中4件がまとめ記事。どれも2025年以前か、自社サービスを1番目に置く
 - 足すもの: 日本語で使える練習サイトの比較表（問題数、登録なしで解ける範囲、DB、採点、難易度、スマートフォン）と、目的別の選び方。確認した日付、自分が運営者であることを冒頭に書く。事実は各サイトの画面で自分で確かめたものだけを載せる。他サイトのほうが向いている場合は、そう書く
 - 評価: 28日後に「sql 練習サイト」の表示と順位
-
-### 仕様3: `/sql/full-outer-join/` に5節を足す
-
-- 優先度: 中
-- 種類: 既存ページの加筆。title と description は変えない
-- 対象の検索語: full outer join（表示13、順位9.0）、sql full outer join（5、10.6）、full outer join とは（3、14.3、クリック2）、postgresql full outer join（1、7.0）。ページ全体は表示82、順位6.8、クリック3（11/7〜12/4）。ガイドの中で CTR が最も高い（3.7%）。11/30 までの記録には出ていなかったページ
-- 根拠: 12/7 に競合7本を読んだ（ほかに2本は 403）。最も強いのは RJC（2026-10 更新、PostgreSQL・MySQL・SQLite で実行、製品別の表、MySQL での代替2通り）。自分は差分の取り出し（IS NULL の2節）と COALESCE が競合より厚いが、UNION での代替（競合3本）、CROSS JOIN との違い（3本）、製品ごとの対応（3本）、集計（3本）、USING（2本）、3つ以上の表（1本）が無い。サジェストは「cross join 違い」「使い道」「3つ以上」「using」「vs union」「mysql」「完全外部結合 union」
-- 節の置き場所: 今の5節の後ろに足す。検索結果に `#section-1`〜`#section-3`、`#sample-tables`、`#syntax` への直接のリンクが出ていて（11/25〜12/22 で表示各5〜50）、途中に足すと行き先がずれる
-- 足すもの:
-  - h2「FULL OUTER JOIN の使い道」: 2つの名簿や月ごとの集計を突き合わせる、予定と実績を比べる。今は FAQ に1問だけなので、例を1つ付けて節にする
-  - h2「USING で書くとキーの列が1つにまとまる」: USING の出力列がどうなるかを実行で確かめる
-  - h2「LEFT JOIN と UNION で同じ結果を作る」: FULL OUTER JOIN を使えない製品（MySQL）での書き方として、LEFT JOIN と RIGHT JOIN（または向きを入れ替えた LEFT JOIN）を UNION でつなぐ。UNION が重複行を消すので結果が変わる場合があることを、UNION ALL と IS NULL の形と並べて見せる。PGlite で FULL OUTER JOIN と同じ結果になることを確かめる。`/sql/union/` へリンク
-  - h2「CROSS JOIN との違い」: 行数を並べる（FULL OUTER JOIN は一致と未一致、CROSS JOIN は全部の組み合わせ）。`/sql/cross-join/` へ `links` でリンクする
-  - h2「3つ以上の表を FULL OUTER JOIN でつなぐ」: 3つ目の表をつなぐとき、ON に COALESCE でまとめたキーを使わないと行が分かれることを結果で見せる（実行して確かめてから書く）
-  - FAQ 1件: 「MySQL で FULL OUTER JOIN は使えるか」（対応の有無は各製品の公式で確かめられた範囲だけを書く。確かめられなければ MySQL だけにする）
-- 入れないもの: 製品別の対応表（公式で確かめる手間に対して PostgreSQL のサイトとしての価値が小さい。FAQ にとどめる）、ベン図の画像、集計との組み合わせ
-- 確かめること: 公式の「結合テーブル」（FULL JOIN、USING）。MySQL が FULL OUTER JOIN を持たないことは MySQL の公式 JOIN 構文で確かめる
-- 評価: 実施の28日後に、ページの表示と「full outer join」の順位、「union」「cross join」「using」「3つ」を含む検索語が出るかを見る
 
 ### 仕様4: `/sql/create-view/`（新規）と演習
 
@@ -81,7 +63,7 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 | DISTINCT ON | `/postgresql/distinct-on/` | 20、8.1 | sql distinct on（2、9.5） | 伸ばせる | 表示は 11/15 以降に出た。競合調査の候補 | 未調査 |
 | NOT EXISTS | `/sql/exists/` | 82、11.5（11/30） | not exists（40、10.3）、postgresql not exists（7、6.6）、sql not exists（3、11.3） | 伸ばせる、派生の検索語 | 11/30 に競合7本を読んだ。h2 は4節だけで、LEFT JOIN ... IS NULL との比較、IN との違い、性能、SELECT 句と CASE、UPDATE・DELETE が無い。11/21 の「不足は見当たらない」は競合を読まずに出した判断で、誤りだった。12/3 に実装 | 評価待ち（12/31） |
 | INSERT | `/sql/insert/` | 20、9.0 | sql insert文（5、9.6）、insert into values（4、8.0） | 伸ばせる、派生の検索語 | 11/23 に競合9本を読んだ。列名省略の危険、NULL、連番、リテラル、エラーの実物が無い。12/3 に実装 | 評価待ち（12/31） |
-| FULL OUTER JOIN | `/sql/full-outer-join/` | 82、6.8（12/7） | full outer join（13、9.0）、sql full outer join（5、10.6）、full outer join とは（3、14.3） | 伸ばせる、派生の検索語 | 12/7 に競合7本を読んだ。差分の取り出しと COALESCE は厚いが、UNION での代替、CROSS JOIN との違い、USING、3つ以上の表、使い道の節が無い | 仕様3（12/7） |
+| FULL OUTER JOIN | `/sql/full-outer-join/` | 191、8.1（12/25） | full outer join（13、9.0）、sql full outer join（5、10.6）、full outer join とは（3、14.3） | 伸ばせる、派生の検索語 | 12/7 に競合7本を読んだ。差分の取り出しと COALESCE は厚いが、UNION での代替、CROSS JOIN との違い、USING、3つ以上の表、使い道の節が無い | 実装済み（12/25）。2027-01-22 に評価 |
 | LATERAL、FILTER | `/postgresql/lateral/`、`/postgresql/filter/` | 14、7.3／10、6.8 | postgresql join lateral（1、4.0）、sql count filter（1、9〜10） | 伸ばせる | PostgreSQL 固有機能は順位6〜8にそろっている | 未調査 |
 | 文字列関数 | `/sql/string-functions/` | 11、14.2 | postgresql substring（1、89） | 意図に合っていない | 関数ごとのページを求められている可能性がある | 未調査 |
 | DISTINCT | `/sql/distinct/` | 98、11.3（12/25） | sql distinct（28、8.5）、select distinct（11、15.2）、distinct sql（6、10.8） | 加筆済み、評価待ち | 12/25 に仕様7で加筆し、ほかのガイド12本からリンクした。表示は公開直後の 11/23〜11/29 に集まり、その後はほぼ0。サジェストの「効かない」「where句」「order by 別の列」「count over」にも節か FAQ で答えた | 2027-01-22 に評価 |
@@ -358,15 +340,15 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 | OUTER の省略 | 4本 | あり（メモ） |
 | LEFT、RIGHT、INNER との違い | 3本（一部2本） | あり（行数の比較） |
 | COALESCE でキーをまとめる | 3本 | あり |
-| UNION での代替（MySQL） | 3本 | 無い → 仕様3 |
-| CROSS JOIN との違い | 3本 | 無い → 仕様3 |
-| 使い道 | 3本 | FAQ に1問 → 仕様3 |
-| 製品ごとの対応 | 3本 | 無い → 仕様3（FAQ のみ） |
+| UNION での代替（MySQL） | 3本 | 12/25 に足した |
+| CROSS JOIN との違い | 3本 | 12/25 に足した |
+| 使い道 | 3本 | 12/25 に節を足した |
+| 製品ごとの対応 | 3本 | 12/25 に FAQ へ足した |
 | 集計との組み合わせ | 3本 | 無い（入れない） |
 | 片方にしか無い行（IS NULL） | 2〜3本 | あり（2節。競合より厚い） |
-| USING | 2本 | 無い → 仕様3 |
+| USING | 2本 | 12/25 に足した |
 | WHERE と ON の条件の位置 | 2本 | WHERE の落とし穴だけ |
-| 3つ以上の表 | 1本 | 無い → 仕様3 |
+| 3つ以上の表 | 1本 | 12/25 に足した |
 | その場で実行、練習問題 | 0本、0本 | あり |
 
 サジェスト: 「full outer join」cross join 違い、使い道、3つ以上、postgresql、mysql、oracle。「sql full outer join」とは、using、vs union、vs left join、excluding inner join。「完全外部結合」とは、union、ベン図。

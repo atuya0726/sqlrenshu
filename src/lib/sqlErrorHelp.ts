@@ -99,6 +99,7 @@ const rules: [pattern: RegExp, explain: (match: RegExpMatchArray, sql: string) =
     ? `表に別名を付けたときは、「${name}」ではなく別名で書きます。`
     : `この場所からは「${name}」の列を使えません。FROM や JOIN に書いたサブクエリの中で、横に並べた表の列を使うときは、サブクエリの前に LATERAL を付けます。`)],
   [/^table name "(.+)" specified more than once/, ([, name]) => `「${name}」を2回使っています。同じ表を2回使うときは、それぞれに別名を付けます。`],
+  [/^FULL JOIN is only supported with merge-joinable or hash-joinable join conditions/, () => 'FULL OUTER JOIN の ON には、左右の列を = で比べる条件が必要です。OR や不等号で結ぶときは、LEFT JOIN を2つ、UNION ALL でつなぎます。'],
 
   [/^column "(.+)" must appear in the GROUP BY clause/, ([, name]) => `「${name}」は集計していない列です。GROUP BY に足すか、SUM や COUNT などの集約関数で囲みます。`],
   [/^aggregate functions are not allowed in WHERE/, () => 'WHERE は集計より先に行を絞るので、COUNT や SUM は書けません。集計した値の条件は HAVING に書きます。'],

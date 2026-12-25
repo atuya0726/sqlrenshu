@@ -345,6 +345,57 @@ for (const topic of sqlTopics.filter((topic) => topic.slug !== 'select')) {
       });
     }
 
+    if (topic.slug === 'full-outer-join') {
+      const rowsOf = async (sql: string) => (await db.query<Record<string, unknown>>(sql)).rows;
+      const section = (id: string) => topic.sections.find((item) => item.id === id)!;
+
+      it('gives the first result again with two LEFT JOINs and UNION ALL, with RIGHT JOIN and UNION, and with the tables swapped', async () => {
+        const first = await rowsOf(topic.sections[0].code);
+        expect(section('left-join-union').resultTable).toEqual(topic.sections[0].resultTable);
+        expect(await rowsOf('SELECT a.id AS april_id, a.name AS april_name, m.id AS may_id, m.name AS may_name FROM april_members AS a LEFT JOIN may_members AS m ON a.id = m.id UNION SELECT a.id, a.name, m.id, m.name FROM april_members AS a RIGHT JOIN may_members AS m ON a.id = m.id ORDER BY april_id, may_id')).toEqual(first);
+        expect(await rowsOf('SELECT a.id AS april_id, a.name AS april_name, m.id AS may_id, m.name AS may_name FROM may_members AS m FULL JOIN april_members AS a ON a.id = m.id ORDER BY COALESCE(a.id, m.id)')).toEqual(first);
+      });
+      it('keeps six rows when the filtered halves are joined with UNION ALL, where UNION keeps three', async () => {
+        const both = (sql: string) => sql.replace(/a\.id AS april_id[\s\S]*? AS may_name/, 'a.id IS NOT NULL AS in_april, m.id IS NOT NULL AS in_may')
+          .replace('SELECT a.id, a.name, m.id, m.name', 'SELECT a.id IS NOT NULL, m.id IS NOT NULL').replace('ORDER BY april_id, may_id', 'ORDER BY in_april, in_may');
+        expect(await rowsOf(both(section('left-join-union').code))).toHaveLength(6);
+        expect(await rowsOf(section('union-removes-rows').code)).toHaveLength(3);
+      });
+      it('lists the six members with UNION once the month is left out', async () => {
+        expect(await rowsOf('SELECT id, name FROM april_members UNION SELECT id, name FROM may_members ORDER BY id')).toEqual(await rowsOf(topic.sections[1].code));
+      });
+      it('shows the row count of every join type in the comparison table', async () => {
+        for (const [join, , count] of section('cross-join').table!.rows) {
+          const on = join === 'CROSS JOIN' ? '' : ' ON a.id = m.id';
+          expect(await rowsOf(`SELECT COUNT(*) FROM april_members AS a ${join} may_members AS m${on}`)).toEqual([{ count: Number(count) }]);
+        }
+      });
+      it('drops the unplanned item with LEFT JOIN, and returns NULL without COALESCE', async () => {
+        const code = section('use-cases').code;
+        expect((await rowsOf(code.replace('FULL OUTER JOIN', 'LEFT JOIN'))).map((row) => row.item)).not.toContain('牛乳');
+        expect((await rowsOf(code.replace('COALESCE(r.arrived, 0) - COALESCE(p.planned, 0)', 'r.arrived - p.planned'))).filter((row) => row.diff === null)).toHaveLength(2);
+      });
+      it('keeps both sides readable after USING, and merges the key for a third table', async () => {
+        expect(await rowsOf('SELECT id, a.id AS a_id, m.id AS m_id FROM april_members AS a FULL OUTER JOIN may_members AS m USING (id) WHERE a.id IS NULL OR m.id IS NULL ORDER BY id'))
+          .toEqual([{ id: 1, a_id: 1, m_id: null }, { id: 4, a_id: 4, m_id: null }, { id: 5, a_id: null, m_id: 5 }, { id: 6, a_id: null, m_id: 6 }]);
+        expect(await rowsOf(topic.notes.find(({ title }) => title.startsWith('USING'))!.code!)).toEqual(await rowsOf(section('three-tables').code));
+      });
+      it('shows the third table as it is, and splits one member whichever single key is used', async () => {
+        expect((await rowsOf('SELECT * FROM june_members ORDER BY id')).map((row) => Object.values(row).map(String))).toEqual(section('three-tables').table!.rows);
+        const splitBy = async (key: string) => {
+          const ids = (await rowsOf(section('three-tables').code.replace('COALESCE(a.id, m.id) = j.id', `${key} = j.id`))).map((row) => row.id);
+          return ids.filter((id, index) => ids.indexOf(id) !== index);
+        };
+        expect([await splitBy('a.id'), await splitBy('m.id'), await splitBy('COALESCE(a.id, m.id)')]).toEqual([[5], [1], []]);
+      });
+      it('needs an equality in ON, and accepts more conditions after AND', async () => {
+        const full = (on: string) => rowsOf(`SELECT a.id AS april_id, m.id AS may_id FROM april_members AS a FULL OUTER JOIN may_members AS m ON ${on}`);
+        for (const on of ['a.id = m.id OR a.name = m.name', 'a.id < m.id', 'a.id IS NOT DISTINCT FROM m.id']) await expect(full(on)).rejects.toThrow('FULL JOIN is only supported with merge-joinable or hash-joinable join conditions');
+        expect(await full('a.id = m.id AND a.id >= 3')).toHaveLength(7);
+        expect(await rowsOf('SELECT a.id AS april_id, m.id AS may_id FROM april_members AS a LEFT JOIN may_members AS m ON a.id = m.id OR a.name = m.name UNION ALL SELECT a.id, m.id FROM may_members AS m LEFT JOIN april_members AS a ON a.id = m.id OR a.name = m.name WHERE a.id IS NULL')).toHaveLength(6);
+      });
+    }
+
     if (topic.slug === 'null') {
       const ids = async (where: string) => (await db.query<{ id: number }>(`SELECT id FROM answers WHERE ${where} ORDER BY id`)).rows.map(({ id }) => id);
 
