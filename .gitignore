@@ -8,3 +8,5 @@ dist/
 .env
 .env.*
 .dev.vars
+# ラルフループの状態ファイル（この端末だけで使う）
+.claude/ralph-loop.local.md
