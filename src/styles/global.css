@@ -15,6 +15,7 @@
 }
 
 html { scroll-behavior: smooth; }
+h1, h2, h3 { word-break: auto-phrase; } /* 語の途中で改行しない（対応ブラウザだけ） */
 body { margin: 0; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); line-height: 1.6; }
 a { color: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }

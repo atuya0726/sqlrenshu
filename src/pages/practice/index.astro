@@ -35,6 +35,7 @@ const faqs = [
   { question: 'PostgreSQLをインストールする必要はありますか？', answer: 'ありません。ページを開くと、ブラウザの中でPostgreSQLが動きます。最初に開いたときだけ、準備に少し時間がかかります。' },
   { question: '解答例と違う書き方でも正解になりますか？', answer: 'なります。採点では、SQLの文字ではなく実行結果を比べます。比べるのは列の名前と並び、行数、値です。行の順番は、設問で指定がある問題だけ確かめます。' },
   { question: '解いた記録はどこに保存されますか？', answer: '書いたSQLと正解した問題は、使っているブラウザの中に保存します。サーバーには送りません。そのため、別の端末やブラウザには引き継がれず、ブラウザの閲覧データを消すと記録も消えます。' },
+  { question: 'スマートフォンでも解けますか？', answer: '解けます。画面の幅に合わせて並びが変わり、実行と採点もブラウザの中で動きます。長いSQLを書く問題は、キーボードのあるパソコンのほうが書きやすいです。' },
   { question: 'MySQLやSQL Serverを使う人の練習にもなりますか？', answer: 'SELECT、WHERE、GROUP BY、JOIN、サブクエリなどの基本は標準SQLにある構文で、考え方は共通です。日付や文字列の関数、JSON、MERGEなどはデータベースによって書き方が違います。このサイトの問題はPostgreSQLで動くSQLを正解にしています。' },
 ];
 const jsonLd = [
@@ -47,7 +48,7 @@ const jsonLd = [
 ---
 <BaseLayout title={`SQL練習問題${questions.length}問【初級〜上級】｜登録不要・ブラウザで実行して自動採点`} description={`無料・登録不要のSQL練習問題が全${questions.length}問。初級・中級・上級の難易度と、SELECT、GROUP BY、JOIN、サブクエリ、ウィンドウ関数など${categories.length}の構文から選べます。ブラウザ内のPostgreSQLで実行してその場で自動採点。全問にヒントと解答例つき。`} jsonLd={jsonLd}>
   <header class="workspace-shell py-14">
-    <h1 class="text-2xl">SQL練習問題（初級〜上級・全{questions.length}問）</h1>
+    <h1 class="text-2xl">SQL練習問題<span class="inline-block">（初級〜上級・全{questions.length}問）</span></h1>
     <p class="mt-3 max-w-xl leading-7 text-muted">解説を読むより、まず実行。全{questions.length}問を{categories.length}の構文に分け、やさしい順に並べています。上から進めても、苦手な構文だけ選んでも構いません。登録もインストールも不要です。</p>
     <div class="mt-8 max-w-xl"><ProgressSummary /></div>
   </header>
@@ -104,7 +105,7 @@ const jsonLd = [
         <tbody>{facts.map(([name, value]) => <tr class="border-t border-line"><th scope="row" class="w-32 px-4 py-2.5 text-left font-medium whitespace-nowrap text-muted">{name}</th><td class="px-4 py-2.5 leading-6">{value}</td></tr>)}</tbody>
       </table>
     </div>
-    <p class="mt-6 text-sm leading-7 text-muted">構文の説明から読みたいときは、<a class="link focus-ring" href="/sql/">SQLガイド</a>を使ってください。1構文1ページで、例の結果とよくある間違いまで載せています。</p>
+    <p class="mt-6 text-sm leading-7 text-muted">構文の説明から読みたいときは、<a class="link focus-ring" href="/sql/">SQLガイド</a>を使ってください。1構文1ページで、元の表、SQL、実行結果を並べて説明しています。</p>
   </section>
 
   <section class="workspace-shell border-t border-line py-10">
