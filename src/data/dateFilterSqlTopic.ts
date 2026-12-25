@@ -197,7 +197,8 @@ export const dateFilterTopic: SqlTopic = {
     },
     {
       "question": "注文日時がNULLの行は期間指定に入りますか？",
-      "answer": "入りません。日時の比較はNULLに対して真にならないため、WHEREの対象から外れます。未入力の注文を探す場合はordered_at IS NULLを使います。"
+      "answer": "入りません。日時の比較はNULLに対して真にならないため、WHEREの対象から外れます。未入力の注文を探す場合はordered_at IS NULLを使います。",
+      "links": [{ "label": "NULLの判定と、比較で行が落ちる理由", "href": "/sql/null/" }]
     }
   ],
   "references": [

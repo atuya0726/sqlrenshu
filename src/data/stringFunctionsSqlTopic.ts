@@ -295,7 +295,8 @@ export const stringFunctionsTopic: SqlTopic = {
     },
     {
       "question": "NULLと空文字は同じですか？",
-      "answer": "PostgreSQLでは別です。NULLは値がないことを表し、空文字は文字が0個の値です。CONCATはNULLを飛ばしますが、||ではNULLがあると連結結果もNULLになります。"
+      "answer": "PostgreSQLでは別です。NULLは値がないことを表し、空文字は文字が0個の値です。CONCATはNULLを飛ばしますが、||ではNULLがあると連結結果もNULLになります。",
+      "links": [{ "label": "NULLと空文字の行を、まとめて探す", "href": "/sql/null/#null-or-empty" }]
     }
   ],
   "references": [

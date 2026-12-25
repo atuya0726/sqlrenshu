@@ -75,6 +75,7 @@ export const topic: SqlTopic = {
     {
       heading: 'サブクエリにNULLがあると> ALLはtrueにならない',
       body: '総務の給与は320000円とNULLです。500000 > ALLは、320000円には勝つものの、NULLとの比較が不明になります。falseが1つも見つからないため、結果はtrueでもfalseでもなくNULLです。一方、500000 > ANYは、320000円に勝つ時点でtrueが確定します。100000 > ANYは、trueが見つからず、NULLの比較が残るのでfalseではなくNULLです。100000 > ALLは、320000円に負ける時点でfalseです。',
+      links: [{ label: 'AND・OR・NOTとNULLの真理値表', href: '/sql/null/#truth-table' }],
       code: "SELECT\n  500000 > ALL (SELECT salary FROM employees WHERE dept = '総務') AS all_with_null,\n  500000 > ANY (SELECT salary FROM employees WHERE dept = '総務') AS any_true,\n  100000 > ANY (SELECT salary FROM employees WHERE dept = '総務') AS any_unknown,\n  100000 > ALL (SELECT salary FROM employees WHERE dept = '総務') AS all_false;",
       resultTable: {
         headers: ['all_with_null', 'any_true', 'any_unknown', 'all_false'],

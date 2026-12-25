@@ -396,6 +396,7 @@ export const updateTopic: SqlTopic = {
     {
       "heading": "WHERE … IS NULLで、NULLの行だけを書き換える",
       "body": "NULLの行を選ぶ条件には、= NULLではなくIS NULLを使います。下のSQLは、1つ目のUPDATEで定規の価格をNULLにし、2つ目のUPDATEで価格がNULLの行だけを160円にします。2つ目の条件をWHERE price = NULLと書くと、エラーは出ませんが、更新件数は0件（UPDATE 0）で、定規の価格はNULLのままです。= NULLの比較は、priceがNULLの行でも真にならないためです。",
+      "links": [{ "label": "NULLとの比較が、trueにもfalseにもならない理由", "href": "/sql/null/#unknown" }],
       "code": "UPDATE products\nSET price = NULL\nWHERE id = 4;\n\nUPDATE products\nSET price = 160\nWHERE price IS NULL;\n\nSELECT * FROM products ORDER BY id;",
       "resultTable": {
         "headers": [

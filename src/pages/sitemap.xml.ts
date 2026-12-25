@@ -61,6 +61,7 @@ const updatedPaths: Record<string, string> = {
   '/sql/update/': '2026-12-24',
   ...Object.fromEntries(['/', '/practice/', knockHref, '/playground/', '/sql/', '/sql/distinct/', '/sql/jsonb/', '/postgresql/returning/', '/about/', '/privacy/'].map((path) => [path, '2026-12-25'])),
   ...Object.fromEntries(difficulties.map(({ slug }) => [difficultyHref(slug), '2026-12-25'])),
+  ...Object.fromEntries(['/sql/null/', '/practice/null/', ...Array.from({ length: 8 }, (_, index) => `/practice/null/null-0${index + 1}/`)].map((path) => [path, '2026-12-25'])),
 };
 
 /** 内容を最後に変えた日。画面の「最終更新日」と構造化データにも使う。 */
@@ -74,7 +75,7 @@ const linkedPaths: Record<string, string> = Object.fromEntries([
   'alter-table', 'any-all', 'array', 'case', 'cast', 'coalesce', 'correlated-subquery', 'create-index', 'create-table', 'date-arithmetic',
   'date-filter', 'date-trunc', 'delete', 'exists', 'explain', 'generate-series', 'group-by', 'having', 'inner-join', 'insert',
   'insert-select', 'intersect-except', 'is-distinct-from', 'lag-lead', 'left-join', 'like', 'limit-offset', 'merge', 'not-in', 'ntile',
-  'order-by', 'select', 'self-join', 'string-agg', 'string-functions', 'subquery', 'union', 'update', 'update-from', 'where',
+  'nullif', 'order-by', 'select', 'self-join', 'string-agg', 'string-functions', 'subquery', 'union', 'update', 'update-from', 'where',
   'window-functions', 'with',
 ].map((slug) => `/sql/${slug}/`).concat(['distinct-on', 'filter', 'lateral', 'on-conflict'].map((slug) => `/postgresql/${slug}/`)).map((path) => [path, '2026-12-25']));
 

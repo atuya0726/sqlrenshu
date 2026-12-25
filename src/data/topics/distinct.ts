@@ -80,6 +80,7 @@ export const topic: SqlTopic = {
     {
       heading: 'DISTINCTはNULLどうしも1行にまとめる',
       body: 'itemがNULL（未入力）の注文は2件あります。ふつうの比較ではNULL = NULLはtrueになりませんが、DISTINCTは重複を判定するとき、NULLどうしを同じ値として扱います。そのため結果は、ノート、ペン、NULLの3行です。NULLの行が消えるわけではなく、1行として残ります。',
+      links: [{ label: '=や<>で比べたときのNULLの扱い', href: '/sql/null/#unknown' }],
       code: 'SELECT DISTINCT item\nFROM orders;',
       resultTable: { headers: ['item'], rows: [['ノート'], ['ペン'], ['NULL']] },
     },

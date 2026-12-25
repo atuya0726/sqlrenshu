@@ -80,6 +80,32 @@ describe('question catalog', () => {
     });
   }
 
+  const nullMistakes = [
+    { id: 'null-01', label: 'compares NULL with equals', change: (sql: string) => sql.replace('IS NULL', '= NULL') },
+    { id: 'null-02', label: 'keeps the unfinished tasks', change: (sql: string) => sql.replace('IS NOT NULL', 'IS NULL') },
+    { id: 'null-03', label: 'drops the rows whose assignee is NULL', change: (sql: string) => sql.replace('\n   OR assignee IS NULL', '') },
+    { id: 'null-04', label: 'subtracts NULL', change: (sql: string) => sql.replace('COALESCE(spent, 0)', 'spent') },
+    { id: 'null-04', label: 'replaces the whole subtraction', change: (sql: string) => sql.replace('estimate - COALESCE(spent, 0)', 'COALESCE(estimate - spent, 0)') },
+    { id: 'null-04', label: 'treats a missing estimate as zero', change: (sql: string) => sql.replace('estimate -', 'COALESCE(estimate, 0) -') },
+    { id: 'null-05', label: 'counts every row as finished', change: (sql: string) => sql.replace('COUNT(finished_on) AS finished', 'COUNT(*) AS finished') },
+    { id: 'null-06', label: 'puts NULL first', change: (sql: string) => sql.replace(' NULLS LAST', '') },
+    { id: 'null-07', label: 'forgets the parentheses around OR', change: (sql: string) => sql.replace("(assignee <> '青木' OR assignee IS NULL)", "assignee <> '青木' OR assignee IS NULL") },
+    { id: 'null-07', label: 'drops the rows whose assignee is NULL', change: (sql: string) => sql.replace(' OR assignee IS NULL', '') },
+    { id: 'null-07', label: 'keeps the initial SQL', change: (_sql: string) => questions.find((q) => q.id === 'null-07')!.starterSql! },
+    { id: 'null-08', label: 'includes finished tasks', change: (sql: string) => sql.replace('WHERE finished_on IS NULL\n', '') },
+    { id: 'null-08', label: 'drops the group without an assignee', change: (sql: string) => sql.replace('finished_on IS NULL', 'finished_on IS NULL AND assignee IS NOT NULL') },
+    { id: 'null-08', label: 'puts the NULL total first', change: (sql: string) => sql.replace(' NULLS LAST', '') },
+  ];
+  for (const mistake of nullMistakes) {
+    it(`${mistake.id}: rejects a solution that ${mistake.label}`, async () => {
+      const question = questions.find((question) => question.id === mistake.id)!;
+      const sql = mistake.change(question.solutionSql);
+      expect(sql).not.toBe(question.solutionSql);
+      const actual = await runForGrading(question, sql);
+      expect(gradeResult(actual, question.expectedResult, question.grading).correct).toBe(false);
+    });
+  }
+
   const withMistakes = [
     { id: 'with-02', label: 'excludes the exact total threshold', change: (sql: string) => sql.replace('sum >= 650000', 'sum > 650000') },
     { id: 'with-04', label: 'aggregates the source instead of the previous CTE', change: (sql: string) => sql.replace('FROM known_salary', 'FROM employees') },

@@ -249,7 +249,8 @@ export const orderByTopic: SqlTopic = {
     },
     {
       "question": "NULLを先頭に置きたい場合は？",
-      "answer": "NULLS FIRSTを指定します。NULLS FIRSTとNULLS LASTは、ASC・DESCのどちらとでも組み合わせられます。"
+      "answer": "NULLS FIRSTを指定します。NULLS FIRSTとNULLS LASTは、ASC・DESCのどちらとでも組み合わせられます。",
+      "links": [{ "label": "判定、比較、集計でのNULLの扱い", "href": "/sql/null/" }]
     }
   ],
   "references": [
@@ -480,7 +481,7 @@ export const whereTopic: SqlTopic = {
     {
       "heading": "IS NULLで月給が未入力の人を探す",
       "body": "NULLは通常の値と同じようには比較できないため、salary = NULLとは書きません。未入力かどうかはIS NULLで判定します。今回の表では恵比寿さんだけが残ります。入力済みの人はIS NOT NULLで選べます。",
-      "links": [{ "label": "NULLを0や別の値に置き換える（COALESCE）", "href": "/sql/coalesce/" }],
+      "links": [{ "label": "NULLを0や別の値に置き換える（COALESCE）", "href": "/sql/coalesce/" }, { "label": "NULLの判定、NULL以外の抽出、比較や集計での扱い", "href": "/sql/null/" }],
       "code": "SELECT name, salary\nFROM employees\nWHERE salary IS NULL;",
       "resultTable": {
         "headers": [
@@ -506,7 +507,8 @@ export const whereTopic: SqlTopic = {
   "faqs": [
     {
       "question": "「等しくない」はどう書きますか？",
-      "answer": "<>を使います。department <> '営業'なら営業以外の部署を選べます。ただし比較する値がNULLの場合は、等しくないと確定できないためその行も除外されます。"
+      "answer": "<>を使います。department <> '営業'なら営業以外の部署を選べます。ただし比較する値がNULLの場合は、等しくないと確定できないためその行も除外されます。",
+      "links": [{ "label": "「〜以外」を探すときに、NULLの行も残す", "href": "/sql/null/#not-equal" }]
     },
     {
       "question": "WHEREとHAVINGはどう違いますか？",
@@ -540,7 +542,8 @@ export const whereTopic: SqlTopic = {
     "select",
     "order-by",
     "having",
-    "coalesce"
+    "coalesce",
+    "null"
   ],
   "practiceCategory": "where"
 };
@@ -707,6 +710,7 @@ export const groupByTopic: SqlTopic = {
     {
       "heading": "COUNT(*)とCOUNT(salary)の違いを確かめる",
       "body": "COUNT(*)は社員の行を数え、COUNT(salary)は月給がNULLでない行だけを数えます。サポートには社員が1人いるのでpeopleは1ですが、入力済み月給の件数は0です。「人数」と「値が入っている件数」を区別しましょう。",
+      "links": [{ "label": "NULLがあるときの合計、平均、並び順", "href": "/sql/null/#aggregate" }],
       "code": "SELECT department,\n  COUNT(*) AS people,\n  COUNT(salary) AS entered_salaries\nFROM employees\nGROUP BY department;",
       "resultTable": {
         "headers": [

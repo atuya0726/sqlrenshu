@@ -175,7 +175,9 @@ export const topic: SqlTopic = {
     },
     {
       "heading": "NOT NULLで未入力を防ぎ、DEFAULTで既定値を決める",
+      "id": "not-null",
       "body": "NOT NULLを付けた列には、NULLを入れられません。DEFAULTを付けた列は、INSERTで値を省くとその既定値が入ります。DEFAULTのない列を省いた場合はNULLになります。下の例では、北野はplanを省いたので既定値のfreeが入り、noteは2人とも省いたのでNULLです。続けてnameを省いて追加すると、NOT NULLに違反してエラーになります。",
+      "links": [{ "label": "NULLの判定と、比較や集計での扱い", "href": "/sql/null/" }],
       "code": "CREATE TABLE members (\n  id integer PRIMARY KEY,\n  name text NOT NULL,\n  plan text NOT NULL DEFAULT 'free',\n  note text\n);\n\nINSERT INTO members (id, name, plan)\nVALUES (1, '青木', 'pro');\n\nINSERT INTO members (id, name)\nVALUES (2, '北野');\n\nSELECT *\nFROM members\nORDER BY id;",
       "failing": {
         "code": "INSERT INTO members (id)\nVALUES (3);",

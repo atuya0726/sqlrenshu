@@ -48,7 +48,7 @@ export const difficultyPages: Record<DifficultySlug, DifficultyPageCopy> = {
     tracks: [
       { title: '1. 1つの表から取り出す', body: '列を選び、並べ替え、条件で絞ります。ほかの構文の土台になるので、最初に全問解くことを勧めます。', categories: ['select', 'order-by', 'where', 'like'] },
       { title: '2. まとめて数える', body: 'グループごとに件数や合計を出し、集計した結果を絞り込みます。', categories: ['group-by', 'having'] },
-      { title: '3. 値を整える', body: '条件で値を切り替え、未入力（NULL）を扱います。', categories: ['case', 'coalesce'] },
+      { title: '3. 値を整える', body: '条件で値を切り替え、未入力（NULL）を扱います。', categories: ['case', 'null', 'coalesce'] },
       { title: '4. 2つの表をつなぐ', body: '一致する行だけを残す結合と、相手のない行も残す結合の違いを確かめます。', categories: ['join'] },
       { title: '5. データを変更する', body: '行の追加、更新、削除です。実行のたびに元の表に戻るので、消しすぎても心配は要りません。', categories: ['insert', 'update', 'delete'] },
     ],

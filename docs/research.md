@@ -6,7 +6,7 @@
 
 ## 仕様
 
-実装待ちは4件（2026-12-25）。12/25 にユーザーの指示でラルフループ（同じ指示を繰り返して自律的に進める方式）を始めたため、一時的に5件を超えている。実装の順は 仕様6 → 仕様3 → 仕様4 → 仕様13。手順と進み具合は `docs/seo-loop.md`。番号は付けた順で、優先の順ではない。
+実装待ちは3件（2026-12-25）。12/25 にユーザーの指示でラルフループ（同じ指示を繰り返して自律的に進める方式）を始めたため、一時的に5件を超えている。実装の順は 仕様3 → 仕様4 → 仕様13。手順と進み具合は `docs/seo-loop.md`。番号は付けた順で、優先の順ではない。
 
 仕様13（と実装済みの 仕様8、9、10、11）は「SQL を練習したい人」の受け皿づくりで、根拠は共通している（12/25 の調査）。
 
@@ -66,32 +66,6 @@
 - 確かめること: 公式の CREATE VIEW（更新可能ビューの条件、CHECK OPTION、OR REPLACE の制約）、DROP VIEW、「ルールとビュー」は読まなくてよい。出力とエラー文はすべて PGlite の実物
 - 評価: 実施の28日後に、インデックスされるか、表示回数、出る検索語（ビュー、create view、確認、更新、削除）を見る
 
-### 仕様6: `/sql/null/`（新規）と演習
-
-- 優先度: 中（仕様7の次）
-- 種類: 新しいガイド1本と、演習カテゴリ `null`（6〜8問）
-- 対象の検索語: 専用ページが無く、ほかのページに散って出ている。nullif（19、9.6）、sql nullif（16、7.5）、postgresql null 空文字（5、10.6。問題 coalesce-03）、sql null 以外（4、78.0。問題 not-in-02）、sql notnull（2、40.0）、sql case null（4、8.8）、is distinct from（26、7.6）。「sql null 以外」が順位78で、合うページが無い（受け皿が無い）。サジェストは「sql null」判定、以外、検索、比較、= null、の場合、0、置換、空文字 置き換え、insert、update。「sql null 比較」比較演算子、同士の比較、大小比較、数値 比較。「sql null 以外」を抽出、カウント。「postgresql null」判定、nullを入れる、の場合 0、nulls first、nulls last、変換
-- 根拠: 12/14 に競合10本を読んだ（ほかに1本は 403）。NULL 全体を1本にまとめたページは2本だけで、どちらも結果表も実行環境も無い。定番は IS NULL（9本）と COALESCE（6本）。「= NULL」が効かない理由を UNKNOWN と WHERE の仕組みまで書くのは2本、AND・OR・NOT の真理値表は部分的に1本、ORDER BY での位置は1本、GROUP BY と DISTINCT は部分的に1本、UNIQUE と NULL、NOT NULL 制約、IS DISTINCT FROM、INSERT・UPDATE で NULL を入れるは0本。PostgreSQL を対象にしたページは0本。競合には誤りがある（NULLIF を使った UPDATE 例、結果表の転記違い）
-- 既存ページとの分担: `/sql/coalesce/`（title は「SQLのNULLとCOALESCEとは？」。IS NULL、空文字、COALESCE、AVG）、`/sql/nullif/`、`/sql/is-distinct-from/`、`/sql/not-in/` がある。新しいページは NULL の振る舞いの全体図にし、置き換えや関数の詳しい使い方は各ガイドへ送る。同じ例を繰り返さない。既存ページの title と description は変えない。それぞれの `related` に `null` を足す
-- 足すもの（h2）:
-  - 「NULL とは：値が無いことを表す印」: 0、空文字、false との違いを1つの表で実行して見せる
-  - 「= NULL では見つからない」: `WHERE 列 = NULL` が0行になる例。比較の結果が NULL（unknown）になり、WHERE は true の行だけ残すこと。`SELECT NULL = NULL` の結果を見せる
-  - 「IS NULL と IS NOT NULL で判定する」「NULL 以外を取り出す」: サジェスト「以外 を抽出」「以外 カウント」に合わせ、COUNT(列) でも数えられることを添える
-  - 「<> は NULL の行を落とす」: `OR 列 IS NULL` と IS DISTINCT FROM の2通り。`/sql/is-distinct-from/` へ
-  - 「AND・OR・NOT と NULL」: 真理値表を SQL で実際に出す（VALUES で true、false、NULL の組み合わせを作る）
-  - 「NULL を含む計算と文字列の連結」: `+` と `||` は NULL になる。concat() は NULL を無視する（実行と公式で確かめる）
-  - 「COALESCE で置き換える、NULLIF で NULL にする」: 各1例だけ。0 に置き換える形。詳しくは `/sql/coalesce/`、`/sql/nullif/` へ
-  - 「集計と NULL」: COUNT(*) と COUNT(列)、SUM、AVG。全部が NULL のときの SUM は NULL
-  - 「ORDER BY での NULL の位置」: 昇順では最後、降順では最初。NULLS FIRST と NULLS LAST
-  - 「GROUP BY と DISTINCT では NULL どうしが1つにまとまる」
-  - 「NOT IN と NULL」: 0行になる例を1つ。`/sql/not-in/`、`/sql/exists/` へ
-  - 「NULL を入れる、NULL を禁じる」: INSERT と UPDATE で NULL を入れる、NOT NULL 制約の違反エラー（`failing`）、UNIQUE の列に NULL は複数入ること（実行で確かめる。NULLS NOT DISTINCT は公式で確かめて FAQ に1問）
-  - FAQ: 「NULL と空文字は同じか」（PostgreSQL では別。Oracle では空文字が NULL になることは Oracle の公式で確かめられたら書く）、「NULL どうしを等しいとして比べるには」、「NULL の大小比較はどうなるか」
-- 演習: 判定、NULL 以外、<> の落とし穴、COUNT の違い、並び順、置き換え、章末。既存の coalesce、nullif、not-in の問題と重ならない題材にする
-- 入れないもの: 他製品の関数（NVL、IFNULL、ISNULL）の一覧は FAQ の1文まで。JOIN で生まれる NULL は `/sql/left-join/` へのリンクだけ
-- 確かめること: 公式の「比較関数と演算子」（IS NULL、IS DISTINCT FROM、unknown）、「論理演算子」（真理値表）、ORDER BY の NULLS FIRST / LAST の既定、「集約関数」、UNIQUE 制約と NULL。出力はすべて PGlite の実物
-- 評価: 実施の28日後に、インデックスされるか、表示回数、出る検索語（null 判定、null 以外、null 比較、= null）を見る
-
 ## 検索語の機会
 
 Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語別から。11/23 に 10/24〜11/20 の数字で見直した行は「状態」に日付を入れた。表示は 11/15 から1日50〜100に増えており（それまでは10前後）、多くのページは4日分の数字である。
@@ -112,7 +86,7 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 | 文字列関数 | `/sql/string-functions/` | 11、14.2 | postgresql substring（1、89） | 意図に合っていない | 関数ごとのページを求められている可能性がある | 未調査 |
 | DISTINCT | `/sql/distinct/` | 98、11.3（12/25） | sql distinct（28、8.5）、select distinct（11、15.2）、distinct sql（6、10.8） | 加筆済み、評価待ち | 12/25 に仕様7で加筆し、ほかのガイド12本からリンクした。表示は公開直後の 11/23〜11/29 に集まり、その後はほぼ0。サジェストの「効かない」「where句」「order by 別の列」「count over」にも節か FAQ で答えた | 2027-01-22 に評価 |
 | WITH RECURSIVE | `/sql/with-recursive/` | 111、8.2（12/21） | with recursive（50、9.0）、sql with recursive（10、7.4） | 伸ばせる | 12/21 に競合9本を読んだ。半分以上が扱っていて自分に無い論点は無い。上向きの探索、循環の止め方、SEARCH 句、製品ごとの違いが無い | 候補（12/21） |
-| NULL | 専用ページが無い（出ているのは問題 coalesce-03、not-in-02 と `/sql/nullif/`） | —（12/14） | postgresql null 空文字（5、10.6）、sql null 以外（4、78.0）、sql notnull（2、40.0） | 受け皿が無い | 12/14 に競合10本を読んだ。NULL 全体を1本にまとめたページは2本で、結果表も実行環境も無い。真理値表、並び順、GROUP BY、UNIQUE、NOT NULL、IS DISTINCT FROM がほぼ空白 | 仕様6（12/14） |
+| NULL | `/sql/null/`（12/25 に新規。それまでは問題 coalesce-03、not-in-02 と `/sql/nullif/` に出ていた） | —（12/14） | postgresql null 空文字（5、10.6）、sql null 以外（4、78.0）、sql notnull（2、40.0） | 受け皿が無い | 12/14 に競合10本を読んだ。NULL 全体を1本にまとめたページは2本で、結果表も実行環境も無い。真理値表、並び順、GROUP BY、UNIQUE、NOT NULL、IS DISTINCT FROM がほぼ空白 | 実装済み（12/25）。2027-01-22 に評価 |
 | UPDATE | `/sql/update/` | 74、8.4（12/14） | sql update文（17、9.5）、update文 sql（11、8.8）、postgresql update文（5、9.0） | 伸ばせる、派生の検索語 | 12/14 に競合8本を読んだ。CASE、NULL、サブクエリ、別の表の値、更新前の SELECT、BEGIN と ROLLBACK の節が無かったので 12/24 に9節を足した。1/21 に評価する | 実装済み（12/24） |
 | DELETE USING、IS DISTINCT FROM | `/sql/delete-using/`、`/sql/is-distinct-from/` | — | is distinct from（6、8.5）、sql delete using（2、3.5） | 伸ばせる | ガイドは両方ある（11/23 に確認）。検索に出ているのは一覧と問題ページで、ガイドはまだ出ていない。インデックス待ち | 様子見（11/23） |
 | ウィンドウ関数 | `/sql/window-functions/` | 11、4.7 | 検索語は見えない | 伸ばせる | 前回の順位55〜65から上がった。表示が少ないので様子を見る | 様子見 |
@@ -439,7 +413,7 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 
 | 論点 | 競合 | 自分 |
 |---|---|---|
-| IS NULL、IS NOT NULL | 9本 | `/sql/coalesce/` にある。専用ページは無い → 仕様6（以下同じ） |
+| IS NULL、IS NOT NULL | 9本 | `/sql/coalesce/` にある。専用ページは無かったので、12/25 に `/sql/null/` を作った（以下同じ） |
 | COALESCE で置き換える | 6本 | `/sql/coalesce/` |
 | NULL 以外の抽出 | 5本 | `/sql/coalesce/` に IS NOT NULL の節 |
 | NULL とは（0、空文字との違い） | 4本（部分的に3本） | `/sql/coalesce/` |
@@ -454,7 +428,7 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 | GROUP BY と DISTINCT | 部分的に1本 | `/sql/distinct/` に NULL の節 |
 | INSERT、UPDATE で NULL を入れる | 部分的に1本（誤りあり） | `/sql/insert/` にある |
 | UNIQUE と NULL、NOT NULL 制約、IS DISTINCT FROM | 各0本 | create-table、is-distinct-from に分かれている |
-| その場で実行、練習問題 | 0本、外部への誘導が1本 | 仕様6 で付ける |
+| その場で実行、練習問題 | 0本、外部への誘導が1本 | 12/25 に付けた |
 
 サジェストは「仕様」の6に書いた。
 

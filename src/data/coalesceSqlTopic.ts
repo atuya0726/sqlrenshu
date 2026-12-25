@@ -55,6 +55,7 @@ export const coalesceTopic: SqlTopic = {
     {
       "heading": "IS NULLで未入力を探す：NULLは0とは違う",
       "body": "NULLは値がない、または分からないことを表します。この表のbonusは賞与（万円）です。0は「賞与0万円と分かっている」、NULLは「金額が未入力」です。WHERE bonus IS NULLで未入力の社員を選ぶと、中央さんと恵比寿さんが残ります。0万円の北野さんは入りません。",
+      "links": [{ "label": "= NULLと書くと、1行も見つからない理由", "href": "/sql/null/#equals-null" }],
       "code": "SELECT *\nFROM employees\nWHERE bonus IS NULL;",
       "resultTable": {
         "headers": [
@@ -307,7 +308,8 @@ export const coalesceTopic: SqlTopic = {
     "where",
     "group-by",
     "left-join",
-    "nullif"
+    "nullif",
+    "null"
   ],
   "practiceCategory": "coalesce"
 };

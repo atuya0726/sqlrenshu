@@ -262,6 +262,7 @@ export const caseTopic: SqlTopic = {
     {
       "heading": "IS NULLで未入力を別の表示にする",
       "body": "未入力の月給をほかの値と区別したい場合は、WHEN salary IS NULLと書きます。恵比寿さんは「未入力」、ほかの4人は「入力済み」です。salary = NULLではtrueにならないため、NULLの確認にはIS NULLを使います。",
+      "links": [{ "label": "= NULLでは判定できない理由", "href": "/sql/null/#unknown" }],
       "code": "SELECT name, salary,\n  CASE\n    WHEN salary IS NULL THEN '未入力'\n    ELSE '入力済み'\n  END AS entry_status\nFROM employees;",
       "resultTable": {
         "headers": [
@@ -725,7 +726,8 @@ export const caseTopic: SqlTopic = {
     "having",
     "like",
     "update",
-    "order-by"
+    "order-by",
+    "null"
   ],
   "seeAlso": [{ "label": "FILTER（PostgreSQL）", "href": "/postgresql/filter/" }],
   "practiceCategory": "case"

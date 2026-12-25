@@ -73,6 +73,7 @@ ORDER BY id;`,
       resultTable: { headers: ['id', 'product', 'new_price'], rows: [['1', 'ペン', '100'], ['2', 'ノート', '250'], ['3', '定規', 'NULL'], ['5', 'のり', 'NULL'], ['6', 'クリップ', 'NULL']] },
     },
     {
+      id: 'join',
       heading: '結合条件でNULLどうしを対応させる',
       body: 'JOINのONで=を使うと、NULLどうしは対応せず、area_codeがNULLの上田と江口は結果から消えます。結果は青木と伊藤の2行です。ONにIS NOT DISTINCT FROMを使うと、NULLのareas行（未設定）と対応するので、上田と江口が「未設定」に結び付き、4行になります。NULLを意味のある値（未設定）として別表に持っている場合だけ使います。通常のコード（A、B）は、どちらの書き方でも同じように対応します。',
       code: `SELECT members.name, areas.label
@@ -114,6 +115,7 @@ ORDER BY id;`,
     {
       question: 'NULLとの比較は、IS NULLと= NULLのどちらで書きますか？',
       answer: '= NULLや<> NULLは常にNULLとなり、WHEREでは行が残りません。NULLかどうかはIS NULL、IS NOT NULLで調べます。2つの列をNULLを含めて比べるときに、IS DISTINCT FROMとIS NOT DISTINCT FROMを使います。',
+      links: [{ label: 'NULLとの比較の結果を、表で確かめる', href: '/sql/null/#unknown' }],
     },
     {
       question: 'IS DISTINCT FROMは他のデータベースでも使えますか？',
@@ -128,6 +130,6 @@ ORDER BY id;`,
     { label: 'PostgreSQL公式：比較関数と演算子（IS DISTINCT FROM）', url: 'https://www.postgresql.org/docs/current/functions-comparison.html', description: 'IS DISTINCT FROM・IS NOT DISTINCT FROMの意味と、NULLの扱い' },
     { label: 'PostgreSQL公式：行と配列の比較', url: 'https://www.postgresql.org/docs/current/functions-comparisons.html#ROW-WISE-COMPARISON', description: '複数列の行どうしの比較と、IS DISTINCT FROMの扱い' },
   ],
-  related: ['where', 'coalesce', 'case', 'inner-join', 'not-in', 'nullif', 'distinct'],
+  related: ['where', 'coalesce', 'case', 'inner-join', 'not-in', 'nullif', 'distinct', 'null'],
   practiceCategory: 'is-distinct-from',
 };

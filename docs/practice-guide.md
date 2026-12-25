@@ -25,7 +25,7 @@ SELECT以外の章末問題・まとめ問題では、AS別名を要求しない
 
 `level`（Lv.1〜5）は、同じ構文の中での難しさである。難易度別ページ（`/practice/beginner/` など）に使う初級・中級・上級は、構文の難しさと`level`から`src/lib/difficulty.ts`が決める。問題ごとに級を手で書かない。
 
-- 初級：SELECT、ORDER BY、WHERE、LIKEの全問と、GROUP BY、HAVING、CASE、COALESCE、JOIN、INSERT、UPDATE、DELETEのLv.1〜2。
+- 初級：SELECT、ORDER BY、WHERE、LIKEの全問と、GROUP BY、HAVING、CASE、NULL、COALESCE、JOIN、INSERT、UPDATE、DELETEのLv.1〜2。
 - 上級：応用カテゴリ（`practiceGroups`のstageが「応用」）のLv.3以上と、残りの入門カテゴリのLv.4以上。今は章末問題とまとめ問題だけが当てはまる。
 - 中級：それ以外。
 
@@ -172,6 +172,21 @@ CASEの次に配置する。ガイド8要素と章末・まとめ各1問で計10
 基本・要素は名前と賞与の5人を使う。条件選択はSELECT *、補完は全列の末尾へCOALESCE式を追加、平均は集約式のみとし、別名を要求しない。結果列の既定名はcoalesceまたはavg。まとめはCASE章の給与データに営業の給与NULL行を1件追加し、平均前の補完と平均後の補完で結果が分かれるようにする。行順はまとめ問題のみ採点する。
 
 期待結果の空文字は空文字、NULLはnullのまま保持する。NULLと0の混同、0の除外、空文字とNULLの混同、候補の逆順、空文字の置換、AVGの内外の取り違え、集計前のNULL除外を誤答テストで確認する。表示上の「''（空文字）」をSQLの文字列リテラルとして入力させない。
+
+### NULLの判定・比較（2026-12-25に追加）
+
+CASEとNULL・COALESCEの間に置く。`/sql/null/`は、判定、比較、計算、集計、並び順でのNULLの振る舞いを1本にまとめたガイドで、置き換えの詳しい使い方はCOALESCE、NULLIF、IS DISTINCT FROM、NOT INの各ガイドに任せる。演習も、既存の4カテゴリと題材を分けて、タスクの一覧（担当者、見積もり、かかった時間、完了日のそれぞれにNULLがある8件）で作る。
+
+| id | 種別 | 要素 |
+| --- | --- | --- |
+| null-01 | 基礎 | IS NULL（初期SQLは`= NULL`） |
+| null-02 | 要素 | IS NOT NULL |
+| null-03 | 要素 | `<>`とOR … IS NULL（初期SQLはNULLの行が落ちる） |
+| null-04 | 要素 | 引き算とCOALESCE。片方の列だけを0に置き換える |
+| null-05 | 要素 | COUNT(*)とCOUNT(列)の差 |
+| null-06 | 要素 | DESC NULLS LAST |
+| null-07 | 章末 | 初期SQLのNULLの扱いを3か所直す。カッコを付け忘れると、完了済みで担当者がNULLの行が混ざる |
+| null-08 | まとめ | WHERE・GROUP BY・ORDER BY。担当者がNULLのグループと、合計がNULLのグループを残す |
 
 ## 9. WITH（CTE）のガイド・演習対応
 

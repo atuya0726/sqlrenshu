@@ -32,6 +32,7 @@ export const topic: SqlTopic = {
     {
       heading: 'NULLIFで空文字をNULLに変える',
       body: "NULLIF(phone, '')は、phoneが空文字のときだけNULLを返し、それ以外はphoneをそのまま返します。北野の空文字はNULLになります。中央はもともとNULL、青木の電話番号と大和の「不明」は空文字ではないので変わりません。空文字は「入力済み」として扱われ、IS NULLでは見つからないため、NULLに揃えたいときに使います。",
+      links: [{ label: 'NULLと空文字の行を、まとめて探す', href: '/sql/null/#null-or-empty' }],
       code: "SELECT id, name, NULLIF(phone, '') AS phone\nFROM contacts\nORDER BY id;",
       resultTable: { headers: ['id', 'name', 'phone'], rows: [['1', '青木', '090-1111-2222'], ['2', '北野', 'NULL'], ['3', '中央', 'NULL'], ['4', '大和', '不明']] },
     },
@@ -103,6 +104,6 @@ export const topic: SqlTopic = {
     { label: 'PostgreSQL公式：NULLIF', url: 'https://www.postgresql.org/docs/current/functions-conditional.html#FUNCTIONS-NULLIF', description: 'NULLIFの動作、比較規則と結果の型' },
     { label: 'PostgreSQL公式：COALESCE', url: 'https://www.postgresql.org/docs/current/functions-conditional.html#FUNCTIONS-COALESCE-NVL-IFNULL', description: 'NULLでない最初の値を返す関数' },
   ],
-  related: ['coalesce', 'case', 'cast', 'where', 'group-by'],
+  related: ['coalesce', 'case', 'cast', 'where', 'group-by', 'null'],
   practiceCategory: 'nullif',
 };

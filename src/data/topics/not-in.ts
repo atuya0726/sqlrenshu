@@ -38,6 +38,7 @@ export const topic: SqlTopic = {
     {
       heading: '候補にNULLが混ざるとtrueにならない',
       body: 'NULLは「不明な値」なので、3 = NULLの結果はtrueでもfalseでもなくNULL（不明）です。3 NOT IN (1, 2)はtrueですが、候補にNULLを足すと、1でも2でもない上にNULLとの比較が不明のため、全体がNULLになります。一方、候補に等しい値があれば、NULLが混ざっていてもfalseで確定します。WHEREはtrueの行だけを残すので、NULLの行も落ちます。',
+      links: [{ label: 'AND・OR・NOTとNULLの真理値表', href: '/sql/null/#truth-table' }],
       code: 'SELECT\n  3 NOT IN (1, 2) AS without_null,\n  3 NOT IN (1, 2, NULL) AS with_null,\n  1 NOT IN (1, 2, NULL) AS found;',
       resultTable: { headers: ['without_null', 'with_null', 'found'], rows: [['true', 'NULL', 'false']] },
     },
@@ -126,6 +127,6 @@ export const topic: SqlTopic = {
       description: '値のリストに対するNOT INとNULLの結果',
     },
   ],
-  related: ['exists', 'subquery', 'where', 'coalesce', 'left-join', 'any-all', 'correlated-subquery'],
+  related: ['exists', 'subquery', 'where', 'coalesce', 'left-join', 'any-all', 'correlated-subquery', 'null'],
   practiceCategory: 'not-in',
 };

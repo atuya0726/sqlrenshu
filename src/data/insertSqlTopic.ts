@@ -190,6 +190,7 @@ export const insertTopic: SqlTopic = {
     {
       "heading": "NULLを入れる場合と列を省略する場合",
       "body": "値が未入力だと明示するにはNULLと書きます。列を省略するとDEFAULTが使われます。入荷メモはNULLを許す列なので、定規はNULL、付箋は既定値の「確認待ち」になります。products.stockにはNOT NULLがあるため、明示的なNULLはエラーです。",
+      "links": [{ "label": "NULLの行を探す、NULL以外を取り出す", "href": "/sql/null/#is-null" }],
       "code": "CREATE TABLE arrival_notes (\n  product_id integer PRIMARY KEY,\n  note text DEFAULT '確認待ち'\n);\nINSERT INTO arrival_notes (product_id, note) VALUES (4, NULL);\nINSERT INTO arrival_notes (product_id) VALUES (5);\n\nSELECT * FROM arrival_notes ORDER BY product_id;",
       "resultTable": {
         "headers": [

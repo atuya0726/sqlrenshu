@@ -629,7 +629,7 @@ export const joinTopics: SqlTopic[] = [
       {
         "heading": "IS NULLで注文のない顧客を探す",
         "body": "LEFT JOINの後でorders.id IS NULLを指定すると、注文と結び付かなかった顧客だけを取り出せます。判定には注文IDのように、元の表でNULLにならない列を使います。ここではorders.idを主キーとしています。",
-        "links": [{ "label": "NOT EXISTS・NOT INで書くときとの違い", "href": "/sql/exists/#vs-not-in" }],
+        "links": [{ "label": "NOT EXISTS・NOT INで書くときとの違い", "href": "/sql/exists/#vs-not-in" }, { "label": "= NULLではなく、IS NULLで調べる理由", "href": "/sql/null/#equals-null" }],
         "code": "SELECT customers.id, customers.name\nFROM customers\nLEFT JOIN orders\n  ON customers.id = orders.customer_id\nWHERE orders.id IS NULL\nORDER BY customers.id;",
         "resultTable": {
           "headers": [

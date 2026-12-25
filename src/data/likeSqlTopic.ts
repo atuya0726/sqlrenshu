@@ -276,7 +276,8 @@ export const likeTopic: SqlTopic = {
     },
     {
       "question": "NULLの値はLIKEで見つかりますか？",
-      "answer": "見つかりません。NULLにLIKEを適用した結果はNULLで、WHEREでは真にならないためです。NULLの行を探すにはIS NULLを使います。"
+      "answer": "見つかりません。NULLにLIKEを適用した結果はNULLで、WHEREでは真にならないためです。NULLの行を探すにはIS NULLを使います。",
+      "links": [{ "label": "NULLの行を探すIS NULLの使い方", "href": "/sql/null/#is-null" }]
     },
     {
       "question": "日本語の名前でも_は使えますか？",

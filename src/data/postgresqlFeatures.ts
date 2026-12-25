@@ -165,7 +165,7 @@ const filter: PgFeature = {
     {
       heading: 'SUMの結果がNULLになるときはCOALESCEで0にする',
       body: '支払い済みの注文がない顧客の合計を0として表示したいときは、FILTER付きのSUMをCOALESCEで包みます。これで田中さんの金額が0になります。',
-      links: [{ label: 'COALESCEの使い方', href: '/sql/coalesce/' }],
+      links: [{ label: 'COALESCEの使い方', href: '/sql/coalesce/' }, { label: '集計関数が、NULLを除いて計算する例', href: '/sql/null/#aggregate' }],
       code: "SELECT\n  customer,\n  COALESCE(SUM(amount) FILTER (WHERE status = 'paid'), 0) AS paid_amount\nFROM orders\nGROUP BY customer\nORDER BY customer;",
       resultTable: { headers: ['customer', 'paid_amount'], rows: [['佐藤', '6000'], ['田中', '0'], ['鈴木', '1000'], ['青木', '3000']] },
       resultNote: 'NULLを別の値に置き換える方法は、COALESCEのガイドで詳しく解説しています。',

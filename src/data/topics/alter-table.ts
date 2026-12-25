@@ -330,6 +330,7 @@ export const topic: SqlTopic = {
     },
     {
       "heading": "SET NOT NULLでNOT NULL制約を付け、DROP NOT NULLで外す",
+      "id": "set-not-null",
       "body": "すでにある列にNOT NULLを付けるには、ALTER COLUMN 列名 SET NOT NULLと書きます。付けられるのは、その列にNULLの行が1つもないときだけです。下の例では、3人とも値が入っているplanにNOT NULLを付け、is_nullableがNOになったことを確かめています。続けてemailにも付けようとすると、北野のemailがNULLなのでエラーになります。先にUPDATEでNULLを埋めてから付けます。NOT NULLを外すときは、ALTER COLUMN 列名 DROP NOT NULLです。",
       "code": "ALTER TABLE members\n  ALTER COLUMN plan SET NOT NULL;\n\nSELECT column_name, is_nullable\nFROM information_schema.columns\nWHERE table_name = 'members'\nORDER BY ordinal_position;",
       "failing": {

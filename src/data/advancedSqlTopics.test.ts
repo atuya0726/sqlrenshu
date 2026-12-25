@@ -10,7 +10,7 @@ import { extraSqlTopics } from './advancedSqlTopics';
 
 // INSERT・UPDATE・DELETEは表を書き換えるため、各テストの前に元の状態へ戻す。
 const dmlSlugs = ['insert', 'update', 'delete', ...extraDmlSlugs];
-const isolatedSlugs = [...dmlSlugs, 'exists', 'distinct'];
+const isolatedSlugs = [...dmlSlugs, 'exists', 'distinct', 'null'];
 const extraSlugs = new Set([...extraTopicSlugs, ...extraSqlTopics.map((topic) => topic.slug)]);
 const unordered = (rows: string[][]) => rows.map((row) => JSON.stringify(row)).sort();
 const displayValue = (value: unknown, type: number) => {
@@ -342,6 +342,54 @@ for (const topic of sqlTopics.filter((topic) => topic.slug !== 'select')) {
         await db.exec("BEGIN; UPDATE employees SET salary = CASE WHEN department = '営業' THEN salary + 10000 END;");
         expect((await db.query("SELECT COUNT(*) FROM employees WHERE department = '開発' AND salary IS NULL")).rows).toEqual([{ count: 2 }]);
         await db.exec('ROLLBACK;');
+      });
+    }
+
+    if (topic.slug === 'null') {
+      const ids = async (where: string) => (await db.query<{ id: number }>(`SELECT id FROM answers WHERE ${where} ORDER BY id`)).rows.map(({ id }) => id);
+
+      it('gives the same rows for the alternatives named in the text', async () => {
+        expect(await ids('NOT (score = 5)')).toEqual(await ids('score <> 5'));
+        expect(await ids('score IS DISTINCT FROM 5')).toEqual(await ids('score <> 5 OR score IS NULL'));
+        expect(await ids("feedback IS NULL OR feedback = ''")).toEqual(await ids("NULLIF(feedback, '') IS NULL"));
+        expect(await ids('score <> 0')).toEqual([1, 4]);
+        expect(await ids('score <> 0 AND score <> NULL')).toEqual(await ids('score NOT IN (0, NULL)'));
+        expect(await ids('score IS NOT NULL AND feedback IS NOT NULL')).toEqual([1, 2]);
+        expect([await ids('score ISNULL'), await ids('score NOTNULL')]).toEqual([[3, 5], [1, 2, 4]]);
+      });
+      it('drops NULL from every range comparison', async () => {
+        expect([await ids('score >= 3'), await ids('score < 3'), await ids('score BETWEEN 0 AND 5')]).toEqual([[1, 4], [2], [1, 2, 4]]);
+      });
+      it('keeps false and NULL with IS NOT TRUE, but only false with NOT', async () => {
+        expect([await ids('NOT wants_reply'), await ids('wants_reply IS NOT TRUE')]).toEqual([[2, 4], [2, 3, 4]]);
+        expect((await db.query('SELECT NULL::boolean IS TRUE AS a, NULL::boolean IS NOT TRUE AS b, NULL::boolean IS FALSE AS c, NULL::boolean IS NOT FALSE AS d')).rows).toEqual([{ a: false, b: true, c: false, d: true }]);
+      });
+      it('returns NULL from arithmetic, and from every aggregate except COUNT when all inputs are NULL', async () => {
+        expect((await db.query('SELECT 1 - NULL AS a, NULL * 0 AS b, 10 / NULL AS c')).rows).toEqual([{ a: null, b: null, c: null }]);
+        expect((await db.query('SELECT AVG(score), MAX(score), MIN(score), COUNT(score) FROM answers WHERE score IS NULL')).rows).toEqual([{ avg: null, max: null, min: null, count: 0 }]);
+        expect((await db.query('SELECT COUNT(*) FROM answers WHERE score IS NULL')).rows).toEqual([{ count: 2 }]);
+      });
+      it('sorts NULL as the largest value by default', async () => {
+        const order = async (by: string) => (await db.query<{ id: number }>(`SELECT id FROM answers ORDER BY ${by}, id`)).rows.map(({ id }) => id);
+        expect([await order('score'), await order('score DESC'), await order('score NULLS FIRST')]).toEqual([[2, 4, 1, 3, 5], [3, 5, 1, 4, 2], [3, 5, 2, 4, 1]]);
+      });
+      it('treats NULLs as equal in DISTINCT and IS NOT DISTINCT FROM', async () => {
+        expect((await db.query('SELECT DISTINCT score FROM answers')).rows).toHaveLength(4);
+        expect((await db.query('SELECT NULL IS NOT DISTINCT FROM NULL AS both, 1 IS NOT DISTINCT FROM NULL AS one')).rows).toEqual([{ both: true, one: false }]);
+      });
+      it('shows the results described in the tips and the mistake', async () => {
+        const [counted, checked] = topic.notes.slice(1).map(({ code }) => code!);
+        expect((await db.query(counted)).rows).toEqual([{ id: 3, name: '中央', unanswered: 3 }, { id: 4, name: '千葉', unanswered: 1 }, { id: 5, name: '恵比寿', unanswered: 1 }]);
+        expect((await db.exec(checked)).at(-1)!.rows).toEqual([{ score: 5 }, { score: null }]);
+        expect((await db.exec(topic.mistakes[0].code!)).at(-1)!.rows).toEqual([{ id: 3, feedback: 'NULL', is_null: false }]);
+      });
+      it('accepts several NULLs in a UNIQUE column unless NULLS NOT DISTINCT is given', async () => {
+        await db.exec('CREATE TABLE coupons (code text UNIQUE); INSERT INTO coupons VALUES (NULL), (NULL);');
+        await db.exec('CREATE TABLE single_null (code text UNIQUE NULLS NOT DISTINCT); INSERT INTO single_null VALUES (NULL);');
+        await expect(db.exec('INSERT INTO single_null VALUES (NULL)')).rejects.toThrow('duplicate key value');
+      });
+      it('has no NVL, IFNULL or ISNULL function', async () => {
+        for (const name of ['NVL', 'IFNULL', 'ISNULL']) await expect(db.query(`SELECT ${name}(score, 0) FROM answers`)).rejects.toThrow('does not exist');
       });
     }
 

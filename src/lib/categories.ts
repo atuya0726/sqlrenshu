@@ -6,6 +6,7 @@ export const categoryLabels: Record<string, string> = {
   'group-by': 'GROUP BY',
   having: 'HAVING',
   case: 'CASE',
+  'null': 'NULLの判定・比較',
   coalesce: 'NULL・COALESCE',
   join: 'JOIN',
   'intersect-except': 'INTERSECT・EXCEPT',
@@ -64,6 +65,7 @@ const practiceOrder: [slug: string, description: string][] = [
   ['group-by', '集約単位を設計する'],
   ['having', '集約後の結果を絞る'],
   ['case', '条件によって返す値を変える'],
+  ['null', 'NULLを正しく判定し、比較や集計で行を落とさない'],
   ['coalesce', '未入力の判定と値の補完'],
   ['join', '複数テーブルを結ぶ'],
   ['subquery', '問い合わせを段階に分ける'],
@@ -115,6 +117,7 @@ const practiceOrder: [slug: string, description: string][] = [
 // src/data/topics/ と src/questions/topics/ に1構文1ファイルで置くガイド・演習の掲載順。
 // ファイル名はslugと同じにする（例: self-join.ts）。ここに無いslugのファイルは末尾に並ぶ。
 export const extraTopicSlugs: string[] = [
+  'null',
   'self-join',
   'cross-join',
   'full-outer-join',
@@ -164,7 +167,7 @@ export const practiceCategories = practiceOrder.map(([slug, description]) => ({
 export type PracticeGroup = { id: string; stage: '入門' | '応用'; title: string; slugs: string[] };
 export const practiceGroups: PracticeGroup[] = [
   { id: 'basics', stage: '入門', title: '基本の検索', slugs: ['select', 'order-by', 'where', 'like'] },
-  { id: 'aggregate', stage: '入門', title: '集計と条件分岐', slugs: ['group-by', 'having', 'case', 'coalesce'] },
+  { id: 'aggregate', stage: '入門', title: '集計と条件分岐', slugs: ['group-by', 'having', 'case', 'null', 'coalesce'] },
   { id: 'multi-table', stage: '入門', title: '複数の表と段階的な検索', slugs: ['join', 'subquery', 'with', 'union'] },
   { id: 'date-string', stage: '入門', title: '日付と文字列', slugs: ['date-filter', 'date-trunc', 'string-functions'] },
   { id: 'beyond', stage: '入門', title: '存在判定・集合演算・ウィンドウ関数', slugs: ['exists', 'intersect-except', 'window-functions'] },

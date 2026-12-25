@@ -57,6 +57,7 @@ export type QuestionCategory =
   | 'group-by'
   | 'having'
   | 'case'
+  | 'null'
   | 'coalesce'
   | 'join'
   | 'with'
