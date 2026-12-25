@@ -1,3 +1,4 @@
+import { resetScripts } from './resetScripts';
 import { dateTimeParsers } from './dateTimeParsers';
 import { PGliteWorker } from '@electric-sql/pglite/worker';
 import PGliteWorkerModule from '@/workers/pglite.worker?worker';
@@ -39,11 +40,9 @@ export class QuestionDatabase {
 
   private async resetDatabase(): Promise<void> {
     if (!this.db) throw new Error('データベースが初期化されていません。');
-    // Keep teardown and fixture creation in one worker request so another reset
+    // Teardown and fixture creation stay in one worker request so another reset
     // cannot create the same tables between these two phases.
-    await this.db.exec(`DROP SCHEMA IF EXISTS public CASCADE;
-CREATE SCHEMA public;
-${this.setupSql}`);
+    for (const script of resetScripts(this.setupSql)) await this.db.exec(script);
   }
 
   async initialize(setupSql: string): Promise<void> {
