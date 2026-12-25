@@ -23,10 +23,10 @@ code, pre { font-family: var(--font-mono); }
 .container-shell { width: min(880px, calc(100% - 2.5rem)); margin-inline: auto; }
 .workspace-shell { width: min(1320px, calc(100% - 2.5rem)); margin-inline: auto; }
 .focus-ring:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
-.btn { display: inline-flex; align-items: center; gap: .375rem; border-radius: .625rem; background: var(--color-brand); color: #fff; padding: .7rem 1.4rem; font-weight: 500; line-height: 1; transition: background-color .15s ease, transform .1s ease; }
+.btn { display: inline-flex; align-items: center; gap: .375rem; border-radius: .625rem; background: var(--color-brand); color: #fff; padding: .525rem 1.4rem; font-weight: 500; line-height: 1.35; transition: background-color .15s ease, transform .1s ease; }
 .btn:hover { background: var(--color-brand-dark); }
 .btn:active { transform: scale(.98); }
-.btn-sm { border-radius: .5rem; padding: .5rem 1rem; font-size: .875rem; }
+.btn-sm { border-radius: .5rem; padding: .35rem 1rem; font-size: .875rem; }
 .link { color: var(--color-brand); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--color-brand) 35%, transparent); transition: text-decoration-color .15s ease; }
 .link:hover { text-decoration-color: var(--color-brand); }
 .chip { display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid var(--color-line); padding: .4rem .9rem; font-size: .8125rem; transition: border-color .15s ease, color .15s ease; }
@@ -43,3 +43,7 @@ code, pre { font-family: var(--font-mono); }
 [data-question-row][data-solved='true'] [data-question-title],
 [data-question-row][data-solved='true'] [data-question-status] { color: var(--color-muted); }
 [data-question-row][data-solved='true'] > .link::after { content: ' ✓'; }
+/* SQL100本ノックから開いた問題ページ（URLの末尾が #knock）だけ、案内と「次へ」をノックの順番に切り替える。 */
+.knock-only { display: none; }
+:root:has(#knock:target) .knock-only { display: flex; }
+:root:has(#knock:target) .knock-hide { display: none; }

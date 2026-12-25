@@ -9,6 +9,7 @@ import { activePracticeCategories, nextStep, orderedQuestions, questionHref } fr
 import { difficulties, difficultyHref, difficultyLabels, difficultyOf, type DifficultySlug } from '@/lib/difficulty';
 import { difficultyPages } from '@/data/difficultyPages';
 import { breadcrumbJsonLd, faqJsonLd } from '@/lib/jsonLd';
+import { knockHref } from '@/lib/knock';
 
 interface Props { slug: DifficultySlug }
 const { slug } = Astro.props;
@@ -106,7 +107,7 @@ const jsonLd = [
   <section class="workspace-shell border-t border-line py-12">
     <h2 class="text-lg">ほかの難易度</h2>
     <div class="mt-4"><LevelCards current={slug} /></div>
-    <p class="mt-6 text-sm">{nextLevel ? <a class="link focus-ring" href={difficultyHref(nextLevel.slug)}>{nextLevel.label}の問題へ進む →</a> : <a class="link focus-ring" href="/practice/">構文から選ぶ →</a>}</p>
+    <p class="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-sm">{nextLevel ? <a class="link focus-ring" href={difficultyHref(nextLevel.slug)}>{nextLevel.label}の問題へ進む →</a> : <a class="link focus-ring" href="/practice/">構文から選ぶ →</a>}<a class="link focus-ring" href={knockHref}>初級から上級まで順番に解く「SQL100本ノック」 →</a></p>
   </section>
 </BaseLayout>
 

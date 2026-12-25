@@ -8,6 +8,7 @@ import { questions } from '@/questions/catalog';
 import { categoryLabels, guideHrefForCategory } from '@/lib/categories';
 import { nextStep, previousInCategory } from '@/lib/learningPath';
 import { difficultyHref, difficultyLabels, difficultyOf } from '@/lib/difficulty';
+import { knockStepOf } from '@/lib/knock';
 
 export function getStaticPaths() {
   return practicePaths(questions);
@@ -21,6 +22,7 @@ const previous = previousInCategory(question);
 const guideHref = guideHrefForCategory(question.category);
 const label = categoryLabels[question.category] ?? question.category;
 const difficulty = difficultyOf(question);
+const knock = knockStepOf(question.id);
 const pageUrl = new URL(Astro.url.pathname, Astro.site);
 // 同名の問題が別カテゴリにもあるため、titleにはカテゴリ名と問題番号を含めて一意にする。
 const title = `${question.title}｜${label}のSQL練習問題${index + 1}`;
@@ -36,7 +38,17 @@ const jsonLd = [
 ];
 ---
 <BaseLayout title={title} description={description} jsonLd={jsonLd}>
-  <header class="workspace-shell flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 pt-6">
+  {knock && (
+    <nav id="knock" aria-label="SQL100本ノック" class="knock-only workspace-shell scroll-mt-40 flex-wrap items-baseline justify-between gap-x-6 gap-y-2 pt-6">
+      <a class="link focus-ring text-sm" href={knock.listHref}>← SQL100本ノックの一覧</a>
+      <p class="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-muted">
+        <span><span class="font-mono text-sm text-ink">{knock.number}</span><span class="font-mono"> / {knock.total}</span></span>
+        <span>第{knock.set.number}組：{knock.set.title}</span>
+        {knock.previous && <a class="link focus-ring" href={knock.previous.href} title={knock.previous.label}>← 前の問題</a>}
+      </p>
+    </nav>
+  )}
+  <header class:list={['workspace-shell flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 pt-6', knock && 'knock-hide']}>
     <a class="link focus-ring text-sm" href={`/practice/${question.category}/`}>← {label}の練習問題一覧</a>
     <p class="flex items-baseline gap-4 font-mono text-xs text-muted">
       <span>{index + 1} / {categoryQuestions.length}</span>
@@ -45,7 +57,7 @@ const jsonLd = [
     </p>
   </header>
   <section class="workspace-shell py-8">
-    <SqlPlayground question={question} nextHref={nextHref} nextLabel={nextLabel} guideHref={guideHref} headingLevel={1} heading={`${label}のSQL練習問題${index + 1}：${question.title}`}>
+    <SqlPlayground question={question} nextHref={nextHref} nextLabel={nextLabel} knock={knock} guideHref={guideHref} headingLevel={1} heading={`${label}のSQL練習問題${index + 1}：${question.title}`}>
       <div slot="practice-data" class="mt-5 space-y-3">
         <details>
           <summary class="focus-ring cursor-pointer text-sm text-brand">使用するテーブルとサンプルデータ</summary>

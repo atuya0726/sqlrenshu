@@ -1,12 +1,20 @@
 ---
 import { orderedQuestions, questionHref } from '@/lib/learningPath';
 
-interface Props { hideWhenEmpty?: boolean }
-const { hideWhenEmpty = false } = Astro.props;
-// [id, href, title] を学習パス順に並べる。未正解の最初の1問が「続きから」の行き先になる。
-const path = orderedQuestions.map((question) => [question.id, questionHref(question), question.title]);
+interface Props {
+  hideWhenEmpty?: boolean;
+  /** [id, href, title] の並び。未正解の最初の1問が「続きから」の行き先になる。省略すると、全問題を学習パス順に並べる。 */
+  path?: [id: string, href: string, title: string][];
+  /** 全部に正解したときのボタン。 */
+  done?: { href: string; label: string };
+}
+const {
+  hideWhenEmpty = false,
+  path = orderedQuestions.map((question) => [question.id, questionHref(question), question.title]),
+  done = { href: '/practice/', label: 'すべて正解済み。演習一覧を見る' },
+} = Astro.props;
 ---
-<progress-summary class="block" data-hide-when-empty={String(hideWhenEmpty)} {...(hideWhenEmpty ? { hidden: '' } : {})}>
+<progress-summary class="block" data-hide-when-empty={String(hideWhenEmpty)} data-done-href={done.href} data-done-label={done.label} {...(hideWhenEmpty ? { hidden: '' } : {})}>
   <script is:inline type="application/json" data-path set:html={JSON.stringify(path).replace(/</g, '\\u003c')} />
   <div class="rounded-xl border border-line p-5">
     <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
@@ -16,7 +24,7 @@ const path = orderedQuestions.map((question) => [question.id, questionHref(quest
     <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="正解した問題数" aria-valuemin="0" aria-valuemax={path.length} aria-valuenow="0">
       <div data-bar class="h-full rounded-full bg-brand" style="width:0%"></div>
     </div>
-    <p class="mt-4"><a data-resume class="btn btn-sm focus-ring" href={path[0][1]}>最初の問題から始める →</a></p>
+    <p class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3"><a data-resume class="btn btn-sm focus-ring" href={path[0][1]}>最初の問題から始める →</a><slot /></p>
   </div>
 </progress-summary>
 
@@ -48,8 +56,8 @@ const path = orderedQuestions.map((question) => [question.id, questionHref(quest
       if (!resume) return;
       const next = this.path.find(([id]) => !solvedIds.has(id));
       if (!next) {
-        resume.href = '/practice/';
-        resume.textContent = 'すべて正解済み。演習一覧を見る →';
+        resume.href = this.dataset.doneHref ?? '/practice/';
+        resume.textContent = `${this.dataset.doneLabel} →`;
       } else {
         resume.href = next[1];
         resume.textContent = solved === 0 ? '最初の問題から始める →' : `続きから：${next[2]} →`;

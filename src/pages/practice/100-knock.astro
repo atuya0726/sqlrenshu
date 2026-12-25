@@ -1,0 +1,137 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import FaqList from '@/components/FaqList.astro';
+import ProgressSummary from '@/components/ProgressSummary.astro';
+import SqlPlayground from '@/components/SqlPlayground.astro';
+import { questions } from '@/questions/catalog';
+import { sqlTopics } from '@/data/sqlTopics';
+import { categoryForGuide, guideHrefForCategory } from '@/lib/categories';
+import { difficulties, difficultyLabels, difficultyOf } from '@/lib/difficulty';
+import { breadcrumbJsonLd, faqJsonLd } from '@/lib/jsonLd';
+import { knockEntries, knockHref, knockSets, knockStepOf, type KnockSetView } from '@/lib/knock';
+
+const title = 'SQL100本ノック｜環境構築なし・自動採点で解く無料の練習問題';
+const description = 'SQLの100本ノックを、ブラウザだけで解けます。SELECTから結合、サブクエリ、ウィンドウ関数、更新、総合問題まで、10問ずつ10組。登録もDockerなどの環境構築も不要で、PostgreSQLで実行してその場で自動採点。全問にヒント、解答例、解説つきで無料です。';
+const total = knockEntries.length;
+const [first] = knockEntries;
+const counts = difficulties.map(({ slug, label }) => `${label}${knockEntries.filter((entry) => difficultyOf(entry.question) === slug).length}問`).join('、');
+/** その組の問題が使う構文のガイド。JOIN には INNER JOIN と LEFT JOIN の2本がある。 */
+const guidesOf = (set: KnockSetView) => {
+  const categories = new Set<string>(set.entries.map((entry) => entry.question.category));
+  return sqlTopics.filter((topic) => categories.has(categoryForGuide(topic.slug)));
+};
+const steps = [
+  ['まず、何も見ずに書く', '設問と表を見て、思い付いたSQLを実行します。間違えても、列、行数、値のどこが合わないかが表示されるので、そこから直せます。'],
+  ['止まったらヒント、次に解答例', 'ヒントを開いても書けないときは、解答例と解説を読みます。読み終えたら閉じて、見ずに同じSQLを書き直します。'],
+  ['1日1組、同じ時間に続ける', `1日10問なら10日、1日5問なら20日で${total}本です。正解した問題には印が付き、次に開いたときは続きから始められます。`],
+  ['終えた組を、日を空けてもう一度', '解答例を見て解いた問題は、数日後に何も見ずに書けるかを確かめます。書けなければ、その組のガイドを読み直します。'],
+];
+const comparison = [
+  ['作っているところ', 'SQL練習室（このサイト）', 'データサイエンティスト協会'],
+  ['使う言語', 'SQL（PostgreSQL）', 'SQL、Python、R（問題は共通）'],
+  ['準備', '不要。ブラウザで開くだけ', '手元で動かすにはDocker Desktopが必要。Python版は、Google Colaboratoryなどでも開ける'],
+  ['データ', '問題ごとに用意した小さな表', 'スーパーの架空の購買データ'],
+  ['答え合わせ', '実行結果を自動で採点', '解答例（ノートブックとHTML）と見比べる'],
+  ['向いている人', 'SQLの書き方を、基礎から順に身に付けたい人', '分析の前にデータを加工する練習をしたい人。PythonやRでも解きたい人'],
+];
+const faqs = [
+  { question: '環境構築は必要ですか？', answer: '必要ありません。ページを開くと、ブラウザの中でPostgreSQLが動きます。WindowsでもMacでも、Dockerやデータベースを入れずに始められます。最初に開いたときだけ、準備に少し時間がかかります。' },
+  { question: 'SQLが初めてでも解けますか？', answer: '解けます。第1組は、1つの表から列を取り出す1行のSQLから始まります。知らない構文が出てきたら、各組の「ガイド」で説明を読むか、問題ページのヒントを開いてください。' },
+  { question: '解答と解説はありますか？', answer: '全問に、ヒント、解答例、解説があります。採点ではSQLの文字ではなく実行結果を比べるので、解答例と違う書き方でも、結果が合えば正解です。' },
+  { question: '途中でやめても、続きから再開できますか？', answer: 'できます。正解した問題と書いたSQLは、使っているブラウザに残ります。次にこのページを開くと、まだ解いていない最初の問題へ進むボタンが出ます。別の端末やブラウザには引き継がれません。' },
+  { question: '順番どおりに解かないといけませんか？', answer: 'どの問題からでも解けます。SELECTとWHEREを書ける人は、第3組から始めても構いません。第10組はほかの組の構文を組み合わせるので、最後に解くことを勧めます。' },
+  { question: `${total}本を終えたら、次は何をすればよいですか？`, answer: `このサイトには、100本に入れていない問題があと${questions.length - total}問あります。苦手だった構文を選んで解くか、上級の総合問題に進んでください。自分で考えたSQLを試すときは、設問のないSQL実行環境が使えます。` },
+];
+const jsonLd = [
+  { '@context':'https://schema.org','@type':'LearningResource',name:title,description,inLanguage:'ja',url:new URL(knockHref, Astro.site),learningResourceType:'練習問題',teaches:'SQL',isAccessibleForFree:true },
+  breadcrumbJsonLd(Astro.site, [['SQL演習', '/practice/'], ['SQL100本ノック', knockHref]]),
+  faqJsonLd(faqs),
+];
+---
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  <header class="workspace-shell py-12">
+    <a class="link focus-ring text-sm" href="/practice/">← 演習一覧</a>
+    <h1 class="mt-4 text-2xl">SQL100本ノック<span class="inline-block">（環境構築なし・自動採点つき）</span></h1>
+    <p class="mt-3 max-w-2xl leading-8 text-muted">列を選ぶ1行のSQLから、月別の集計や順位付けまで、{total}問を順番に解く練習メニューです。ブラウザの中でPostgreSQLが動くので、Dockerもインストールも登録も要りません。書いたSQLを実行すると、その場で採点します。</p>
+    <p class="mt-3 text-sm leading-7 text-muted">10問ずつ10組（{counts}）。全問無料で、ヒント、解答例、解説が付いています。</p>
+    <div class="mt-7 max-w-xl">
+      <ProgressSummary path={knockEntries.map((entry) => [entry.question.id, entry.href, `${entry.number}本目`])} done={{ href: '/practice/advanced/', label: `${total}本すべて正解しました。上級の問題へ進む` }}>
+        <a data-knock-share hidden target="_blank" rel="noopener noreferrer" class="link focus-ring text-sm" href="https://twitter.com/intent/tweet">Xで共有する</a>
+      </ProgressSummary>
+    </div>
+    <p class="mt-5 text-sm"><a class="link focus-ring" href="#questions">{total}問の一覧へ ↓</a></p>
+  </header>
+
+  <section class="workspace-shell border-t border-line py-12">
+    <h2 class="text-lg">1本目を、ここで解く</h2>
+    <div class="mt-6"><SqlPlayground question={first.question} compact headingLevel={2} heading={`1本目：${first.label}`} nextHref={knockEntries[1].href} nextLabel={knockStepOf(first.question.id)!.next.label} guideHref={guideHrefForCategory(first.question.category)} /></div>
+  </section>
+
+  <section id="questions" class="workspace-shell scroll-mt-14 border-t border-line pt-12 pb-6">
+    <h2 class="text-lg">SQL100本ノックの問題一覧</h2>
+    <nav aria-label="組の一覧" class="mt-4">
+      <ol class="flex flex-wrap gap-2 text-sm">{knockSets.map((set) => <li><a class="chip focus-ring" href={`#${set.id}`}><span class="mr-1.5 font-mono text-xs text-muted">{set.number}</span>{set.title}</a></li>)}</ol>
+    </nav>
+  </section>
+  {knockSets.map((set) => (
+    <section id={set.id} class="workspace-shell scroll-mt-16 border-t border-line py-10 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12" data-question-ids={set.entries.map((entry) => entry.question.id).join(',')}>
+      <div>
+        <h3 class="text-lg"><span class="mr-3 text-sm text-muted">第{set.number}組</span>{set.title}</h3>
+        <p class="mt-1 text-sm text-muted">{set.entries[0].number}〜{set.entries[9].number}本目<span data-progress-count class="ml-3 font-mono">10問</span></p>
+        <p class="mt-4 text-sm leading-7">{set.aim}</p>
+        <p class="mt-3 text-sm leading-7 text-muted"><span class="font-medium text-ink">つまずきやすい所：</span>{set.point}</p>
+        <p class="mt-3 text-sm leading-7 text-muted">ガイド：{guidesOf(set).map((topic, index) => <>{index > 0 && '、'}<a class="link focus-ring" href={`/sql/${topic.slug}/`}>{topic.label}</a></>)}</p>
+      </div>
+      <ol class="mt-5 divide-y divide-line border-y border-line lg:mt-0">
+        {set.entries.map((entry) => (
+          <li data-question-row data-question-id={entry.question.id}>
+            <a data-question-link class="row-link focus-ring group items-center gap-3 py-2.5 sm:gap-4" href={entry.href}>
+              <span class="w-7 shrink-0 text-right font-mono text-sm text-muted">{entry.number}</span>
+              <span class="min-w-0 flex-1"><span data-question-title class="block group-hover:text-brand">{entry.label}</span><span class="block text-xs leading-5 text-muted">{entry.question.title.replace(/^(章末|まとめ)問題：/, '')}</span></span>
+              <span class="hidden shrink-0 text-xs text-muted sm:inline">{difficultyLabels[difficultyOf(entry.question)]}</span>
+              <span data-question-status class="shrink-0 text-sm text-brand">解く →</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  ))}
+
+  <section class="workspace-shell border-t border-line py-12">
+    <h2 class="text-lg">100本ノックの進め方</h2>
+    <ol class="mt-5 grid gap-6 sm:grid-cols-2">{steps.map(([name, body], index) => <li class="flex gap-4"><span class="font-mono text-sm leading-7 text-muted">{index + 1}</span><div><h3 class="font-medium">{name}</h3><p class="mt-1 text-sm leading-7 text-muted">{body}</p></div></li>)}</ol>
+  </section>
+
+  <section class="workspace-shell border-t border-line py-12">
+    <h2 class="text-lg">「データサイエンス100本ノック」との違い</h2>
+    <p class="mt-3 max-w-3xl text-sm leading-7 text-muted"><a class="link focus-ring" href="https://github.com/The-Japan-DataScientist-Society/100knocks-preprocess" target="_blank" rel="noopener noreferrer">データサイエンス100本ノック（構造化データ加工編）</a>は、データサイエンティスト協会が公開している別の教材です。このページは協会とは関係なく、SQL練習室の{questions.length}問から{total}問を選んで作りました。目的が違うので、下の表を見て、合うほうを選んでください。</p>
+    <div class="mt-6 max-w-4xl overflow-x-auto rounded-xl border border-line">
+      <table class="w-full min-w-[36rem] border-collapse text-sm">
+        <thead><tr class="text-left"><td class="w-32 px-4 py-2.5"></td><th scope="col" class="px-4 py-2.5 font-medium">このページの100本ノック</th><th scope="col" class="px-4 py-2.5 font-medium">データサイエンス100本ノック</th></tr></thead>
+        <tbody>{comparison.map(([name, ours, theirs]) => <tr class="border-t border-line align-top"><th scope="row" class="px-4 py-2.5 text-left font-medium whitespace-nowrap text-muted">{name}</th><td class="px-4 py-2.5 leading-6">{ours}</td><td class="px-4 py-2.5 leading-6">{theirs}</td></tr>)}</tbody>
+      </table>
+    </div>
+    <p class="mt-3 text-xs leading-6 text-muted">協会の教材の内容は、2026年12月25日に公開ページの説明で確かめました。</p>
+  </section>
+
+  <section class="workspace-shell border-t border-line py-12">
+    <h2 class="text-lg">SQL100本ノックについてよくある質問</h2>
+    <FaqList faqs={faqs} />
+    <p class="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm"><a class="link focus-ring" href="/practice/">全{questions.length}問から構文を選ぶ →</a><a class="link focus-ring" href="/practice/advanced/">上級の総合問題へ →</a><a class="link focus-ring" href="/playground/">SQL実行環境で自由に試す →</a></p>
+  </section>
+</BaseLayout>
+
+<script>
+  import { mountProgressView } from '@/lib/progressView';
+
+  // 1本でも解いたら、本数を書いた共有リンクを出す。
+  mountProgressView((solvedIds) => {
+    const link = document.querySelector<HTMLAnchorElement>('[data-knock-share]');
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-question-row]')];
+    if (!link) return;
+    const solved = rows.filter((row) => solvedIds.has(row.dataset.questionId ?? '')).length;
+    link.hidden = solved === 0;
+    const text = solved === rows.length ? `SQL100本ノックを${rows.length}本すべて解きました` : `SQL100本ノックを${solved}本解きました`;
+    link.href = `https://twitter.com/intent/tweet?${new URLSearchParams({ text, url: `${location.origin}/practice/100-knock/`, hashtags: 'SQL' })}`;
+  });
+</script>

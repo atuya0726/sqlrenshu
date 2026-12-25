@@ -1,5 +1,6 @@
 ---
 import type { Question } from '@/lib/types';
+import type { KnockStep } from '@/lib/knock';
 import CodeBlock from './CodeBlock.astro';
 import { categoryLabels } from '@/lib/categories';
 
@@ -8,13 +9,15 @@ interface Props {
   compact?: boolean;
   nextHref?: string;
   nextLabel?: string;
+  /** 問題ページで、SQL100本ノックの問題にだけ渡す。URLの末尾が #knock のとき、「次へ」をノックの順番に切り替える。 */
+  knock?: KnockStep;
   guideHref?: string;
   /** 問題ページでは題名をページの見出し（h1）にする。ガイドなどに埋め込むときは h2 のまま。 */
   headingLevel?: 1 | 2;
   /** 見出しの文字。省略すると問題名。 */
   heading?: string;
 }
-const { question, compact = false, nextHref, nextLabel = '次の問題へ', guideHref, headingLevel = 2, heading = question.title } = Astro.props;
+const { question, compact = false, nextHref, nextLabel = '次の問題へ', knock, guideHref, headingLevel = 2, heading = question.title } = Astro.props;
 const Title = headingLevel === 1 ? 'h1' : 'h2';
 const PanelTitle = headingLevel === 1 ? 'h2' : 'h3';
 
@@ -65,7 +68,8 @@ const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/
       <div class="min-h-32 border-t border-line p-4 sm:p-5">
         <p data-feedback class="mb-4 hidden text-sm" role="status" aria-live="polite"></p>
         <div data-solved-actions class="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3" hidden>
-          {nextHref && <a href={nextHref} class="btn btn-sm focus-ring">{nextLabel} →</a>}
+          {nextHref && <a href={nextHref} class:list={['btn btn-sm focus-ring', knock && 'knock-hide']}>{nextLabel} →</a>}
+          {knock && <a href={knock.next.href} class="btn btn-sm focus-ring knock-only">{knock.next.label} →</a>}
           <a href={shareHref} target="_blank" rel="noopener noreferrer" class="link focus-ring text-sm">Xで共有する</a>
         </div>
         <section aria-labelledby={`result-title-${question.id}`}>
@@ -89,7 +93,9 @@ const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/
         <div class="mt-3"><CodeBlock code={question.solutionSql} /></div>
       </details>
       {guideHref && <p class="mt-4"><a class="link focus-ring text-sm" href={guideHref}>構文の解説を読む →</a></p>}
-      {nextHref && <p class="mt-6 text-right"><a href={nextHref} class="btn focus-ring">{nextLabel} →</a></p>}
+      {knock && <p class="knock-hide mt-2"><a class="link focus-ring text-sm" href={knock.listHref}>SQL100本ノックの{knock.number}本目 →</a></p>}
+      {nextHref && <p class:list={['mt-6 text-right', knock && 'knock-hide']}><a href={nextHref} class="btn focus-ring">{nextLabel} →</a></p>}
+      {knock && <p class="knock-only mt-6 justify-end"><a href={knock.next.href} class="btn focus-ring">{knock.next.label} →</a></p>}
     </aside>
   </section>
 </sql-playground>

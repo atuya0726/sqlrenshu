@@ -7,6 +7,7 @@ import { questions, getQuestionsByCategory } from '@/questions/catalog';
 import { activePracticeCategories, questionHref } from '@/lib/learningPath';
 import { groupByPractice } from '@/lib/categories';
 import { difficulties, difficultyOf } from '@/lib/difficulty';
+import { knockEntries, knockHref } from '@/lib/knock';
 import { difficultyPages } from '@/data/difficultyPages';
 import { faqJsonLd } from '@/lib/jsonLd';
 
@@ -52,6 +53,12 @@ const jsonLd = [
     <p class="mt-3 max-w-xl leading-7 text-muted">解説を読むより、まず実行。全{questions.length}問を{categories.length}の構文に分け、やさしい順に並べています。上から進めても、苦手な構文だけ選んでも構いません。登録もインストールも不要です。</p>
     <div class="mt-8 max-w-xl"><ProgressSummary /></div>
   </header>
+
+  <section class="workspace-shell border-t border-line py-10" data-question-ids={knockEntries.map((entry) => entry.question.id).join(',')}>
+    <h2 class="text-lg">何から解くか迷ったら、SQL100本ノック</h2>
+    <p class="mt-2 max-w-2xl text-sm leading-7 text-muted">全{questions.length}問から{knockEntries.length}問を選び、10問ずつ10組に並べました。1本目から順番に解くと、列を選ぶ1行のSQLから総合問題まで、一通り練習できます。</p>
+    <p class="mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-2 text-sm"><a class="link focus-ring" href={knockHref}>SQL100本ノックを見る →</a><span data-progress-count class="font-mono text-muted">{knockEntries.length}問</span></p>
+  </section>
 
   <section class="workspace-shell border-t border-line py-10">
     <h2 class="text-lg">難易度から選ぶ</h2>

@@ -27,6 +27,7 @@ Browser
 - `/sql/{syntax}/`: 検索流入と理解。PostgreSQL公式資料を簡略化した解説、節ごとのコード例（「実行環境で開く」から`/playground/`で動かせる）、対応カテゴリがある場合はその場で動く1エディタと本格演習リンク。
 - `/practice/`: 難易度、構文、総合問題からの問題選択。全問題名、使い方、FAQもここに置く。
 - `/practice/beginner/`、`/practice/intermediate/`、`/practice/advanced/`: 初級・中級・上級の受け皿。向いている人、進め方、埋め込みの1問、その級の問題一覧、FAQ。
+- `/practice/100-knock/`: SQL100本ノック。公開中の問題から100問を選び、10問ずつ10組に並べる。問題を新しく作らず、問題ページへ`#knock`を付けてリンクする。`#knock`で開いた問題ページは、何本目かの案内と「次へ」がノックの順番に切り替わる（`global.css`の`.knock-only`。JavaScriptは使わない）。
 - `/practice/{category}/`: 問題選択。長文SEO解説を置かない。
 - `/practice/{category}/{id}/`: SQLを書くプロダクト本体。
 - `/playground/`: 設問のない実行環境。サンプルデータ、使い方、できること・できないこと、ほかのデータベースからの書き換え、FAQもここに置く。
@@ -68,6 +69,7 @@ src/
     intersectExceptSqlTopic.ts # INTERSECT・EXCEPTの元の表・SQL・結果表
     likeSqlTopic.ts           # LIKEの元の表・SQL・結果表
     difficultyPages.ts        # 難易度別ページの文章と、載せる問題
+    knockSets.ts              # SQL100本ノックの組、選んだ100問、見出し
     guideFixtures.ts          # ガイドの例で使う表。テストと実行環境で共用
     guideSamples.ts           # ガイドの表と例文を、実行環境で開く形にしたもの
     sampleDatabases.ts        # SQL実行環境のサンプルデータと例文
@@ -91,11 +93,13 @@ src/
     progress.ts               # localStorage唯一の窓口
     progressView.ts           # 一覧ページの進捗表示（正解数、正解済みの印）
     difficulty.ts             # 初級・中級・上級の分け方
+    knock.ts                  # SQL100本ノックの何本目か、前後の問題
     jsonLd.ts                 # FAQとパンくずの構造化データ
     affiliateOffers.ts        # 商品情報の一元管理
   pages/
     sql/[slug].astro
     practice/beginner.astro ほか  # 難易度別。中身は components/DifficultyPage.astro
+    practice/100-knock.astro  # SQL100本ノック
     practice/[category].astro
     practice/[category]/[id].astro
     postgresql/[slug].astro

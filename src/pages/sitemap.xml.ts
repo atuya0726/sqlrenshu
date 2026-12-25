@@ -2,6 +2,7 @@ import { questions } from '@/questions/catalog';
 import { sqlTopics } from '@/data/sqlTopics';
 import { postgresqlFeatures } from '@/data/postgresqlFeatures';
 import { difficulties, difficultyHref } from '@/lib/difficulty';
+import { knockHref } from '@/lib/knock';
 
 export const prerender = true;
 
@@ -58,7 +59,7 @@ const updatedPaths: Record<string, string> = {
   ].map((path) => [path, '2026-12-10'])),
   '/sql/inner-join/': '2026-12-17',
   '/sql/update/': '2026-12-24',
-  ...Object.fromEntries(['/', '/practice/', '/playground/', '/sql/', '/sql/jsonb/', '/about/', '/privacy/'].map((path) => [path, '2026-12-25'])),
+  ...Object.fromEntries(['/', '/practice/', knockHref, '/playground/', '/sql/', '/sql/jsonb/', '/about/', '/privacy/'].map((path) => [path, '2026-12-25'])),
   ...Object.fromEntries(difficulties.map(({ slug }) => [difficultyHref(slug), '2026-12-25'])),
 };
 
@@ -71,6 +72,7 @@ export function GET({ site }: { site?: URL }) {
   const paths = [
     '/', '/practice/', '/playground/', '/postgresql/', '/sql/', '/about/', '/privacy/', '/contact/',
     ...sqlTopics.map((topic) => `/sql/${topic.slug}/`),
+    knockHref,
     ...difficulties.map(({ slug }) => difficultyHref(slug)),
     ...new Set(questions.map((question) => `/practice/${question.category}/`)),
     ...questions.map((question) => `/practice/${question.category}/${question.id}/`),
