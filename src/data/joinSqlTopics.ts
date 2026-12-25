@@ -289,6 +289,7 @@ export const joinTopics: SqlTopic[] = [
             ]
           ]
         },
+        "links": [{ "label": "何度も使う結合を、ビューに保存する", "href": "/sql/create-view/#join-aggregate" }],
         "code": "SELECT customers.name, orders.id, orders.amount, addresses.city\nFROM customers\nINNER JOIN orders\n  ON customers.id = orders.customer_id\nINNER JOIN addresses\n  ON customers.id = addresses.customer_id\nORDER BY orders.id;",
         "resultTable": {
           "headers": [

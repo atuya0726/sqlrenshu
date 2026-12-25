@@ -90,6 +90,7 @@ ORDER BY indexname;`,
     {
       heading: '作成後にIndex Scanを確認する',
       body: '同じ2万行と同じ条件で、今度はcustomer_idのインデックスを作ってから実行計画を見ます。この例ではIndex Scanになり、Index Condに顧客番号の条件が出ます。少数の行しかない表や対象が多い条件では、作成後もSeq Scanが選ばれることがあります。',
+      links: [{ label: 'ビューを通して探しても、元の表のインデックスが使われる', href: '/sql/create-view/#performance' }],
       code: `${largeOrders}
 
 CREATE INDEX order_records_customer_idx ON order_records (customer_id);

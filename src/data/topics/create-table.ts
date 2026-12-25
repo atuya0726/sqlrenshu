@@ -362,7 +362,9 @@ export const topic: SqlTopic = {
     },
     {
       "heading": "CREATE TABLE AS SELECTで検索結果から表を作る",
+      "id": "create-table-as",
       "body": "CREATE TABLE 表名 AS SELECT …と書くと、SELECTの結果をそのまま新しい表として保存できます。列名と型はSELECTの結果から決まります。下の例は、customersのうちidが2以上の行をcustomers_backupという表に写しています。保存されるのは写した時点の内容で、あとからcustomersを変えてもcustomers_backupは変わりません。主キーやNOT NULLは新しい表に付かないので、必要なら作ったあとに付けます。",
+      "links": [{ "label": "元の表を変えたら、結果も変わるようにする（ビュー）", "href": "/sql/create-view/#live-data" }],
       "code": "CREATE TABLE customers_backup AS\nSELECT id, name\nFROM customers\nWHERE id >= 2;\n\nSELECT *\nFROM customers_backup\nORDER BY id;",
       "resultTable": {
         "headers": [

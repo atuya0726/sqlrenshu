@@ -61,7 +61,7 @@ const updatedPaths: Record<string, string> = {
   '/sql/update/': '2026-12-24',
   ...Object.fromEntries(['/', '/practice/', knockHref, '/playground/', '/sql/', '/sql/distinct/', '/sql/full-outer-join/', '/sql/jsonb/', '/postgresql/returning/', '/about/', '/privacy/'].map((path) => [path, '2026-12-25'])),
   ...Object.fromEntries(difficulties.map(({ slug }) => [difficultyHref(slug), '2026-12-25'])),
-  ...Object.fromEntries(['/sql/null/', '/practice/null/', ...Array.from({ length: 8 }, (_, index) => `/practice/null/null-0${index + 1}/`)].map((path) => [path, '2026-12-25'])),
+  ...Object.fromEntries(['null', 'create-view'].flatMap((slug) => [`/sql/${slug}/`, `/practice/${slug}/`, ...Array.from({ length: 8 }, (_, index) => `/practice/${slug}/${slug}-0${index + 1}/`)]).map((path) => [path, '2026-12-25'])),
 };
 
 /** 内容を最後に変えた日。画面の「最終更新日」と構造化データにも使う。 */

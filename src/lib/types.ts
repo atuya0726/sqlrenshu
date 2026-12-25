@@ -102,6 +102,7 @@ export type QuestionCategory =
   | 'create-table'
   | 'distinct'
   | 'alter-table'
+  | 'create-view'
   | 'lateral'
   | 'create-index'
   | 'explain';

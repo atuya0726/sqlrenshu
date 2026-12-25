@@ -1,5 +1,6 @@
 import { textParsers } from './textParsers';
 import { toSqlResult, type SqlResult } from './queryResult';
+import { relationColumnsSql } from './relationColumns';
 import { resetScripts } from './resetScripts';
 import { PGliteWorker } from '@electric-sql/pglite/worker';
 import PGliteWorkerModule from '@/workers/pglite.worker?worker';
@@ -17,6 +18,8 @@ export type TableColumn = {
 
 export type TableSnapshot = {
   name: string;
+  /** ビューとマテリアライズドビューは view。 */
+  kind: 'table' | 'view';
   columns: TableColumn[];
 };
 
@@ -110,24 +113,10 @@ export class QuestionDatabase {
   async inspectTables(): Promise<TableSnapshot[]> {
     return this.enqueue(async () => {
       if (!this.db) throw new Error('データベースが初期化されていません。');
-      const columnResult = await this.db.query<{
-        table_name: string;
-        column_name: string;
-      }>(`
-        SELECT table_name, column_name
-        FROM information_schema.columns
-        WHERE table_schema = 'public'
-        ORDER BY table_name, ordinal_position
-      `);
-      const tableNames = [...new Set(columnResult.rows.map((column) => column.table_name))];
-
-      return tableNames.map((tableName) => {
-        return {
-          name: tableName,
-          columns: columnResult.rows
-            .filter((column) => column.table_name === tableName)
-            .map((column) => ({ name: column.column_name })),
-        };
+      const { rows } = await this.db.query<{ relation: string; is_view: boolean; name: string }>(relationColumnsSql);
+      return [...new Set(rows.map((row) => row.relation))].map((relation) => {
+        const columns = rows.filter((row) => row.relation === relation);
+        return { name: relation, kind: columns[0].is_view ? 'view' : 'table', columns: columns.map(({ name }) => ({ name })) };
       });
     });
   }

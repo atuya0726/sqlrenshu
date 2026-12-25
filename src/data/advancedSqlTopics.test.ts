@@ -345,6 +345,128 @@ for (const topic of sqlTopics.filter((topic) => topic.slug !== 'select')) {
       });
     }
 
+    if (topic.slug === 'create-view') {
+      const rowsOf = async (sql: string) => (await db.query<Record<string, unknown>>(sql)).rows;
+      const tokyo = (columns: string) => `VIEW tokyo_staff AS SELECT ${columns} FROM staff WHERE branch = '東京'`;
+      const updatable = async (name: string) => (await rowsOf(`SELECT is_updatable FROM information_schema.views WHERE table_name = '${name}'`))[0].is_updatable;
+
+      it('runs WHERE and HAVING on the same total, and creates the view when it does not exist yet', async () => {
+        await db.exec(topic.sections.find(({ id }) => id === 'join-aggregate')!.code);
+        expect(await rowsOf('SELECT id FROM staff_sales WHERE total_amount >= 20000 ORDER BY id'))
+          .toEqual(await rowsOf('SELECT st.id FROM staff AS st JOIN sales AS s ON s.staff_id = st.id GROUP BY st.id HAVING SUM(s.amount) >= 20000 ORDER BY st.id'));
+        await db.exec(`CREATE OR REPLACE ${tokyo('id')}`);
+        expect(await rowsOf('SELECT * FROM tokyo_staff ORDER BY id')).toEqual([{ id: 1 }, { id: 3 }]);
+      });
+      it('changes only what the OR REPLACE table says it can', async () => {
+        await db.exec(`CREATE ${tokyo('id, name, branch')}`);
+        await expect(db.exec(`CREATE ${tokyo('id, name, branch')}`)).rejects.toThrow('relation "tokyo_staff" already exists');
+        await db.exec("CREATE OR REPLACE VIEW tokyo_staff AS SELECT id, upper(name) AS name, branch FROM staff WHERE branch IN ('東京', '大阪')");
+        expect(await rowsOf('SELECT id FROM tokyo_staff ORDER BY id')).toEqual([{ id: 1 }, { id: 2 }, { id: 3 }]);
+        await expect(db.exec(`CREATE OR REPLACE ${tokyo('id, name, joined_on, branch')}`)).rejects.toThrow('cannot change name of view column "branch" to "joined_on"');
+        await expect(db.exec(`CREATE OR REPLACE ${tokyo('name, id, branch')}`)).rejects.toThrow('cannot change name of view column "id" to "name"');
+        await expect(db.exec(`CREATE OR REPLACE ${tokyo('id::text AS id, name, branch')}`)).rejects.toThrow('cannot change data type of view column "id"');
+        await expect(db.exec(`CREATE OR REPLACE ${tokyo('id, name AS staff_name, branch')}`)).rejects.toThrow('cannot change name of view column "name" to "staff_name"');
+        await db.exec('ALTER VIEW tokyo_staff RENAME COLUMN name TO staff_name');
+        expect(Object.keys((await rowsOf('SELECT * FROM tokyo_staff'))[0])).toEqual(['id', 'staff_name', 'branch']);
+      });
+      it('keeps the previous view when the replacement fails inside a transaction, and the view goes away without its rows', async () => {
+        await db.exec(`CREATE ${tokyo('id, name, branch')}`);
+        await expect(db.exec('BEGIN; DROP VIEW tokyo_staff; CREATE VIEW tokyo_staff AS SELECT no_such_column FROM staff; COMMIT;')).rejects.toThrow('does not exist');
+        await db.exec('ROLLBACK;');
+        expect(await rowsOf('SELECT id FROM tokyo_staff ORDER BY id')).toEqual([{ id: 1 }, { id: 3 }]);
+        const acl = async () => (await rowsOf("SELECT relacl IS NOT NULL AS granted FROM pg_class WHERE relname = 'tokyo_staff'"))[0].granted;
+        await db.exec('GRANT SELECT ON tokyo_staff TO PUBLIC;');
+        expect(await acl()).toBe(true);
+        await db.exec(`DROP VIEW tokyo_staff; CREATE ${tokyo('id')};`);
+        expect(await acl()).toBe(false);
+        await db.exec('DROP VIEW tokyo_staff; DROP VIEW IF EXISTS tokyo_staff;');
+        await expect(db.exec('DROP VIEW tokyo_staff;')).rejects.toThrow('view "tokyo_staff" does not exist');
+      });
+      it('blocks a type change of a column that a view uses, until the view is dropped', async () => {
+        await db.exec(`CREATE ${tokyo('id, name, branch')}`);
+        await expect(db.exec('ALTER TABLE staff ALTER COLUMN branch TYPE varchar(20)')).rejects.toThrow('cannot alter type of a column used by a view or rule');
+        await db.exec(`BEGIN; DROP VIEW tokyo_staff; ALTER TABLE staff ALTER COLUMN branch TYPE varchar(20); CREATE ${tokyo('id, name, branch')}; COMMIT;`);
+        expect(await rowsOf('SELECT id FROM tokyo_staff ORDER BY id')).toEqual([{ id: 1 }, { id: 3 }]);
+      });
+      it('writes through the view: missing columns become NULL or the default, and rows outside the view stay', async () => {
+        await db.exec(`CREATE ${tokyo('id, name, branch, joined_on')}`);
+        await db.exec("INSERT INTO tokyo_staff VALUES (5, '恵比寿', '東京', '2027-01-04'); ALTER TABLE staff ALTER COLUMN salary SET DEFAULT 250000; INSERT INTO tokyo_staff VALUES (6, '林', '東京', '2027-01-04');");
+        expect(await rowsOf('SELECT salary FROM staff WHERE id >= 5 ORDER BY id')).toEqual([{ salary: null }, { salary: 250000 }]);
+        expect((await db.query("UPDATE tokyo_staff SET name = 'x' WHERE id = 2")).affectedRows).toBe(0);
+        expect((await db.query('DELETE FROM tokyo_staff WHERE id = 4')).affectedRows).toBe(0);
+        expect((await db.query('DELETE FROM tokyo_staff WHERE id = 5')).affectedRows).toBe(1);
+      });
+      it('is updatable only under the listed conditions', async () => {
+        const views: [sql: string, answer: string][] = [
+          ['SELECT id, name FROM staff WHERE id > 1', 'YES'],
+          ['SELECT id FROM (SELECT id FROM staff) AS s', 'NO'],
+          ['SELECT s.id FROM sales AS s JOIN staff AS st ON st.id = s.staff_id', 'NO'],
+          ['WITH s AS (SELECT id FROM staff) SELECT id FROM s', 'NO'],
+          ['SELECT DISTINCT branch FROM staff', 'NO'],
+          ['SELECT branch FROM staff GROUP BY branch', 'NO'],
+          ['SELECT 1 AS n FROM staff HAVING COUNT(*) > 1', 'NO'],
+          ['SELECT id FROM staff LIMIT 10', 'NO'],
+          ['SELECT id FROM staff OFFSET 1', 'NO'],
+          ['SELECT id FROM staff UNION ALL SELECT id FROM sales', 'NO'],
+          ['SELECT id FROM staff INTERSECT SELECT id FROM sales', 'NO'],
+          ['SELECT id FROM staff EXCEPT SELECT id FROM sales', 'NO'],
+          ['SELECT SUM(salary) AS total FROM staff', 'NO'],
+          ['SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS n FROM staff', 'NO'],
+          ['SELECT id, generate_series(1, 2) AS n FROM staff', 'NO'],
+        ];
+        for (const [sql, answer] of views) {
+          await db.exec(`DROP VIEW IF EXISTS v; CREATE VIEW v AS ${sql};`);
+          expect(await updatable('v'), sql).toBe(answer);
+        }
+        await db.exec('CREATE VIEW base AS SELECT id, name, salary * 12 AS yearly FROM staff; CREATE VIEW upper_view AS SELECT id, name FROM base;');
+        expect(await updatable('upper_view')).toBe('YES');
+        await expect(db.exec('UPDATE base SET yearly = 1 WHERE id = 1')).rejects.toThrow('cannot update column "yearly" of view "base"');
+        expect((await db.query("UPDATE base SET name = '青木 花' WHERE id = 1")).affectedRows).toBe(1);
+      });
+      it('lets a row leave the view without CHECK OPTION, and stops INSERT and UPDATE with it', async () => {
+        await db.exec(`CREATE ${tokyo('id, name, branch, joined_on')}`);
+        await db.exec("UPDATE tokyo_staff SET branch = '大阪' WHERE id = 1");
+        expect(await rowsOf('SELECT id FROM tokyo_staff')).toEqual([{ id: 3 }]);
+        expect(await rowsOf("SELECT id FROM staff WHERE branch = '大阪' ORDER BY id")).toEqual([{ id: 1 }, { id: 2 }]);
+        await db.exec(`DROP VIEW tokyo_staff; CREATE ${tokyo('id, name, branch, joined_on')} WITH CHECK OPTION`);
+        await expect(db.exec("INSERT INTO tokyo_staff VALUES (5, '恵比寿', '大阪', '2027-01-04')")).rejects.toThrow('violates check option');
+        await expect(db.exec("UPDATE tokyo_staff SET branch = '大阪' WHERE id = 3")).rejects.toThrow('violates check option');
+      });
+      it('stores the rows of a materialized view until REFRESH, with its own index, list and DROP', async () => {
+        await db.exec(topic.sections.find(({ id }) => id === 'materialized-view')!.code);
+        await expect(db.exec('DELETE FROM staff_totals')).rejects.toThrow('cannot change materialized view "staff_totals"');
+        expect(await rowsOf('SELECT matviewname FROM pg_matviews')).toEqual([{ matviewname: 'staff_totals' }]);
+        expect(await rowsOf("SELECT viewname FROM pg_views WHERE schemaname = 'public'")).toEqual([]);
+        await expect(db.exec('REFRESH MATERIALIZED VIEW CONCURRENTLY staff_totals')).rejects.toThrow('concurrently');
+        await db.exec('CREATE UNIQUE INDEX ON staff_totals (id); REFRESH MATERIALIZED VIEW CONCURRENTLY staff_totals;');
+        expect(await rowsOf('SELECT total_amount FROM staff_totals WHERE id = 4')).toEqual([{ total_amount: 7000 }]);
+        await expect(db.exec('DROP VIEW staff_totals')).rejects.toThrow('"staff_totals" is not a view');
+        await db.exec('DROP MATERIALIZED VIEW staff_totals');
+      });
+      it('plans the view exactly like the query written without it', async () => {
+        const { code, resultTable } = topic.sections.find(({ id }) => id === 'performance')!;
+        await db.exec(code);
+        const direct = await rowsOf("EXPLAIN (COSTS OFF) SELECT id, name, branch, joined_on FROM staff WHERE branch = '東京' AND id = 420");
+        expect(direct.map((row) => [row['QUERY PLAN']])).toEqual(resultTable!.rows);
+      });
+      it('fixes the column list of SELECT * at creation, and adds the new column after OR REPLACE', async () => {
+        const { code } = topic.mistakes.find(({ title }) => title.startsWith('SELECT *'))!;
+        const columns = async () => Object.keys((await rowsOf('SELECT * FROM staff_all'))[0]);
+        await db.exec(code!);
+        expect(await columns()).toEqual(['id', 'name', 'branch', 'joined_on', 'salary']);
+        await db.exec('CREATE OR REPLACE VIEW staff_all AS SELECT * FROM staff');
+        expect((await columns()).at(-1)).toBe('email');
+      });
+      it('answers the FAQ: a view on a view needs CASCADE, ORDER BY is allowed inside, and CREATE TABLE AS stops following', async () => {
+        await db.exec('CREATE VIEW base AS SELECT id, name FROM staff ORDER BY id DESC; CREATE VIEW names AS SELECT name FROM base;');
+        await expect(db.exec('DROP VIEW base')).rejects.toThrow('cannot drop view base because other objects depend on it');
+        await db.exec('DROP VIEW base CASCADE');
+        expect(await rowsOf("SELECT viewname FROM pg_views WHERE schemaname = 'public'")).toEqual([]);
+        await db.exec("CREATE TABLE copied AS SELECT id FROM staff; CREATE VIEW followed AS SELECT id FROM staff; INSERT INTO staff VALUES (5, '恵比寿', '東京', '2027-01-04', NULL);");
+        expect(await rowsOf('SELECT (SELECT COUNT(*) FROM copied) AS copied, (SELECT COUNT(*) FROM followed) AS followed')).toEqual([{ copied: 4, followed: 5 }]);
+      });
+    }
+
     if (topic.slug === 'full-outer-join') {
       const rowsOf = async (sql: string) => (await db.query<Record<string, unknown>>(sql)).rows;
       const section = (id: string) => topic.sections.find((item) => item.id === id)!;

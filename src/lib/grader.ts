@@ -55,6 +55,14 @@ function compare(actual: SqlResult, expected: ExpectedResult, grading: Grading):
   return { correct: true, message: '正解です！期待する結果になりました。' };
 }
 
+/** 採点用のSELECTが失敗したときの説明。CREATE VIEW の問題で、問題文の名前のビューがまだ無いと起きる。 */
+export function explainStateError(message: string): string {
+  const name = message.match(/^relation "(?:public\.)?(.+)" does not exist/)?.[1];
+  return name
+    ? `「${name}」がまだありません。問題文にある名前で作ってから、もう一度実行してください。`
+    : `作ったものを採点できませんでした。問題文の名前と列を確かめてください。（${message}）`;
+}
+
 export function gradeResult(actual: SqlResult, expected: ExpectedResult, grading: Grading): GradeResult {
   const candidates = [expected, ...(grading.acceptableResults ?? [])];
   const results = candidates.map((candidate) => compare(actual, candidate, grading));

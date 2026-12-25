@@ -107,6 +107,30 @@ const cases: [sql: string, expected: string][] = [
   ['SELECT * FROM items WHERE id IN (SELECT id, n FROM items);', '列を1つだけ'],
   ['SELECT id, name FROM items UNION SELECT id FROM items;', 'UNION でつなぐ SELECT は、列の数'],
   ['SELECT id FROM items UNION SELECT name FROM items;', 'integer と character varying'],
+  ['CREATE VIEW book_titles AS SELECT 1 AS id;', 'CREATE OR REPLACE VIEW と書きます'],
+  ['CREATE OR REPLACE VIEW book_titles AS SELECT id, title FROM books;', '今ある列を減らせません'],
+  ['CREATE OR REPLACE VIEW book_titles AS SELECT title, id, upper(title) AS label FROM books;', '「id」の場所に「title」があります'],
+  ['CREATE OR REPLACE VIEW book_titles AS SELECT id::text AS id, title, upper(title) AS label FROM books;', '「id」の型を変えられません'],
+  ['CREATE OR REPLACE VIEW books AS SELECT 1 AS id;', 'ビューには別の名前'],
+  ['CREATE OR ALTER VIEW v AS SELECT 1 AS id;', 'CREATE OR ALTER はSQL Server'],
+  ['CREATE VIEW IF NOT EXISTS v AS SELECT 1 AS id;', 'IF NOT EXISTS は付けられません'],
+  ['CREATE VIEW v AS SELECT * FROM books AS a JOIN books AS b ON a.id = b.id;', '「id」という列名が2回'],
+  ['DROP VIEW nothing;', '「nothing」というビューはありません'],
+  ['DROP MATERIALIZED VIEW nothing;', 'DROP MATERIALIZED VIEW IF EXISTS nothing'],
+  ['DROP TABLE book_titles;', 'ビューは DROP VIEW'],
+  ['DROP VIEW books;', '「books」はビューではありません'],
+  ['DROP VIEW book_titles;', 'DROP VIEW book_titles CASCADE'],
+  ['ALTER TABLE books DROP COLUMN title;', '「title」は、ビューなどから使われています'],
+  ['ALTER TABLE books ALTER COLUMN title TYPE varchar(9);', 'ビューを消し、型を変えてから'],
+  ['UPDATE book_count SET n = 1;', 'ビュー「book_count」は更新できません'],
+  ['INSERT INTO book_count VALUES (1);', 'ビュー「book_count」は更新できません'],
+  ['DELETE FROM book_count;', 'ビュー「book_count」は更新できません'],
+  ["UPDATE book_titles SET label = 'x';", '「label」は、ビューの中で計算して作った列'],
+  ["INSERT INTO book_titles VALUES (9, 'x', 'X');", '「label」は、ビューの中で計算して作った列'],
+  ["INSERT INTO first_books VALUES (100, 'x');", 'WITH CHECK OPTION が付いています'],
+  ['CREATE VIEW v AS SELECT COUNT(*) AS n FROM books WITH CHECK OPTION;', '更新できるビューだけ'],
+  ['DELETE FROM book_copy;', 'REFRESH MATERIALIZED VIEW book_copy'],
+  ['CREATE INDEX ON book_titles (id);', '「book_titles」はビューなので'],
   ['SELECT　* FROM items;', '全角の空白'],
   ['SELECT * FROM items；', '全角の「；」'],
   ['SELECT id、name FROM items;', '全角の「、」'],
@@ -125,6 +149,12 @@ describe('explainSqlError', () => {
       INSERT INTO same VALUES (1), (1);
       INSERT INTO items VALUES (1, 'あ', 1), (2, 'い', 2);
       INSERT INTO parts VALUES (1, 1);
+      CREATE TABLE books (id integer, title text);
+      CREATE VIEW book_titles AS SELECT id, title, upper(title) AS label FROM books;
+      CREATE VIEW book_labels AS SELECT label FROM book_titles;
+      CREATE VIEW book_count AS SELECT COUNT(*) AS n FROM books;
+      CREATE VIEW first_books AS SELECT id, title FROM books WHERE id < 10 WITH CHECK OPTION;
+      CREATE MATERIALIZED VIEW book_copy AS SELECT id FROM books;
     `);
   });
   afterAll(async () => { await db.close(); });

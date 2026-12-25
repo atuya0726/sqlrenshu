@@ -55,6 +55,7 @@ export const withTopic: SqlTopic = {
     {
       "heading": "WITHとASで検索結果に名前を付ける",
       "body": "WITH employee_list AS (...)で、カッコ内の検索結果をemployee_listという名前で使えるようにします。後ろのSELECTは、その名前をFROMに書いて読み取ります。ここでは全社員をそのまま取り出すので、元の5行・4列が返ります。ASの後ろにはSELECT全体をカッコで囲んで書きます。CTEだけでは結果を表示できず、後ろのSELECTまでが1つのSQL文です。",
+      "links": [{ "label": "ほかの文からも使えるように、SELECT文を保存する（ビュー）", "href": "/sql/create-view/#vs-with" }],
       "code": "WITH employee_list AS (\n  SELECT *\n  FROM employees\n)\nSELECT *\nFROM employee_list;",
       "resultTable": {
         "headers": [

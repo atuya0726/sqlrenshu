@@ -105,7 +105,7 @@ const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/
   import { createSqlEditor, setSqlTables } from '@/lib/sqlEditor';
   import { QuestionDatabase, readablePostgresError } from '@/lib/pglite';
   import { formatSqlValue } from '@/lib/formatSqlValue';
-  import { gradeResult } from '@/lib/grader';
+  import { explainStateError, gradeResult, type GradeResult } from '@/lib/grader';
   import { loadProgress, markSolved, saveDraft } from '@/lib/progress';
   import { explainSqlError } from '@/lib/sqlErrorHelp';
   import type { Question } from '@/lib/types';
@@ -216,12 +216,19 @@ const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/
       try {
         await this.database.reset();
         const userResult = await this.database.execute(query);
-        const resultToGrade = this.question.grading.mode === 'table-state' && this.question.grading.stateQuery
-          ? await this.database.execute(this.question.grading.stateQuery)
-          : userResult;
+        const { mode, stateQuery } = this.question.grading;
+        let resultToGrade = userResult;
+        let stateError: string | null = null;
+        if (mode === 'table-state' && stateQuery) {
+          // ここで失敗するのは、採点で読むビューがまだ無いとき。書いたSQLのエラーとは分けて伝える。
+          try { resultToGrade = await this.database.execute(stateQuery); }
+          catch (error) { stateError = explainStateError(readablePostgresError(error)); }
+        }
         // table-stateは更新後のテーブルを実行結果欄に表示する（INSERT・UPDATE・DELETEは結果セットを返さないため）。
         this.renderResult(resultToGrade, resultToGrade === userResult ? undefined : '更新後');
-        const grade = gradeResult(resultToGrade, this.question.expectedResult, this.question.grading);
+        const grade: GradeResult = stateError === null
+          ? gradeResult(resultToGrade, this.question.expectedResult, this.question.grading)
+          : { correct: false, message: stateError };
         this.showFeedback(grade.correct, [grade.message, grade.details].filter(Boolean).join(' '));
         if (grade.correct) markSolved(this.question.id);
         const solvedActions = this.querySelector<HTMLElement>('[data-solved-actions]');
@@ -300,6 +307,12 @@ const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/
       const name = document.createElement(this.dataset.headingLevel === '1' ? 'h3' : 'h4');
       name.className = 'break-words font-mono text-sm font-semibold text-ink';
       name.textContent = table.name;
+      if (table.kind === 'view') {
+        const kind = document.createElement('span');
+        kind.className = 'ml-2 font-sans text-xs font-normal text-muted';
+        kind.textContent = 'ビュー';
+        name.append(kind);
+      }
 
       const list = document.createElement('ul');
       list.className = 'mt-2 space-y-1 border-l border-line pl-3';

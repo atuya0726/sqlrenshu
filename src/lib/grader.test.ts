@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gradeResult } from './grader';
+import { explainStateError, gradeResult } from './grader';
 
 const expected = { columns: ['id', 'amount'], rows: [{ id: 1, amount: 10 }, { id: 2, amount: 20 }] };
 
@@ -17,5 +17,15 @@ describe('gradeResult', () => {
     const unchanged = { columns: ['id', 'amount'], rows: [{ id: 1, amount: 10 }, { id: 2, amount: 25 }] };
     expect(gradeResult(unchanged, expected, grading).correct).toBe(false);
     expect(gradeResult({ columns: ['id', 'amount'], rows: [{ id: 1, amount: 10 }] }, expected, grading).correct).toBe(false);
+  });
+});
+
+describe('explainStateError', () => {
+  it('names the view that the question asks for when it does not exist yet', () => {
+    expect(explainStateError('relation "open_lessons" does not exist')).toContain('「open_lessons」がまだありません');
+    expect(explainStateError('relation "public.open_lessons" does not exist')).toContain('「open_lessons」がまだありません');
+  });
+  it('keeps the original message for anything else', () => {
+    expect(explainStateError('column "id" does not exist')).toContain('column "id" does not exist');
   });
 });

@@ -4,25 +4,21 @@ import type { Question } from './types';
 import { textParsers } from './textParsers';
 import { gradeResult } from './grader';
 import { formatSqlValue } from './formatSqlValue';
+import { relationColumnsSql } from './relationColumns';
 
 const sampleLimit = 5;
 
 async function readTables(db: PGlite) {
-  const { rows: columns } = await db.query<{ relation: string; name: string; type: string }>(`
-    SELECT c.relname AS relation, a.attname AS name, format_type(a.atttypid, a.atttypmod) AS type
-    FROM pg_class c
-    JOIN pg_attribute a ON a.attrelid = c.oid
-    WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
-      AND a.attnum > 0 AND NOT a.attisdropped
-    ORDER BY c.relname, a.attnum
-  `);
+  const { rows: columns } = await db.query<{ relation: string; is_view: boolean; name: string; type: string }>(relationColumnsSql);
   const tables = [];
   for (const name of new Set(columns.map((c) => c.relation))) {
     const identifier = '"' + name.replaceAll('"', '""') + '"';
-    const { rows } = await db.query<Record<string, unknown>>(`SELECT * FROM public.${identifier} ORDER BY ctid`);
     const fields = columns.filter((c) => c.relation === name);
+    const isView = fields[0].is_view;
+    // ビューには行の置き場所（ctid）が無い。
+    const { rows } = await db.query<Record<string, unknown>>(`SELECT * FROM public.${identifier} ORDER BY ${isView ? '1' : 'ctid'}`);
     tables.push({
-      name, count: rows.length,
+      name, isView, count: rows.length,
       headers: fields.map((c) => `${c.name} (${c.type})`),
       rows: rows.slice(0, sampleLimit).map((row) => fields.map((c) => formatSqlValue(row[c.name]))),
     });

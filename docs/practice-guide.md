@@ -319,3 +319,24 @@ WHEREの次に位置づけるガイド（`/sql/like/`）で、演習はカテゴ
 | delete | 01 id指定、02 複数行、03 OR、04 サブクエリ（IN） | 05 AND・サブクエリ | 06 NOT EXISTS |
 
 RETURNINGはガイドで扱うが、状態採点の対象にならないため演習には出さない。
+
+## 18. CREATE VIEWのガイド・演習対応（2026-12-25に追加）
+
+ALTER TABLEとCREATE INDEXの間に置く。ガイド（`/sql/create-view/`）は社員と売上、演習は講座と予約の表で作り、同じ例をなぞるだけでは解けないようにする。
+
+採点は`table-state`で、`stateQuery`には作ったビューのSELECTを書く。ビューの定義（`pg_get_viewdef`）は比べない。書き方が違っても、同じ行と列が出れば正解にするため。
+
+- 同じ中身の表をCREATE TABLE ASで作ったときは、`relkind`の条件で0行になり、不正解になる。
+- ビューの名前が違うときや、まだ作っていないときは、`stateQuery`がエラーになる。画面には「「open_lessons」がまだありません」と出る。
+- WITH CHECK OPTIONは中身に表れないので、`information_schema.views`のcheck_optionから`has_check_option`の列を足して比べる。設問文にもこの列名を書く。
+
+| ID | 位置づけ | 対応内容 |
+| --- | --- | --- |
+| create-view-01 | 基礎 | CREATE VIEW（初期SQLは1行目だけ） |
+| create-view-02 | 要素 | LEFT JOINとCOUNTをビューにまとめ、ASで列名を付ける |
+| create-view-03 | 要素 | CREATE OR REPLACE VIEWで、最後に列を足す |
+| create-view-04 | 要素 | ビューを通したUPDATE。元の表の中身で採点する |
+| create-view-05 | 要素 | WITH CHECK OPTION |
+| create-view-06 | 要素 | REFRESH MATERIALIZED VIEW |
+| create-view-07 | 章末 | 途中の列を外すため、DROP VIEWで消してから作り直す（初期SQLはエラーになる） |
+| create-view-08 | まとめ | JOIN・WHERE・GROUP BY・HAVINGをビューにまとめる。翌月1日の予約を混ぜない |

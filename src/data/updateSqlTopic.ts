@@ -211,6 +211,7 @@ export const updateTopic: SqlTopic = {
     {
       "heading": "WHEREに合う複数の行をまとめて書き換える",
       "body": "WHEREの条件に合う行がいくつあっても、すべて書き換わります。stock = 0の消しゴムと付箋の2行が対象になり、在庫がどちらも20になります。条件に合わない3行は変わりません。",
+      "links": [{ "label": "ビューを通して、決まった範囲の行だけを更新する", "href": "/sql/create-view/#update" }],
       "code": "UPDATE products\nSET stock = 20\nWHERE stock = 0;\n\nSELECT * FROM products ORDER BY id;",
       "resultTable": {
         "headers": [

@@ -36,7 +36,6 @@ export interface SandboxRun {
 }
 
 export interface SandboxTable extends TableSnapshot {
-  kind: 'table' | 'view';
   /** SQLに書くときの名前。必要なら引用符とスキーマ名が付く。 */
   reference: string;
   columns: { name: string; type: string }[];

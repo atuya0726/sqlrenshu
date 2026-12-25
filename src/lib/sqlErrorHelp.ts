@@ -60,6 +60,8 @@ function explainSyntaxError(near: string, code: string): string {
   if (upper === 'USE') return 'USE はMySQLなどの書き方です。使うデータベースは1つだけなので、この行は消してください。';
   if (upper === 'AUTO_INCREMENT') return 'AUTO_INCREMENT はMySQLの書き方です。PostgreSQLでは id INTEGER GENERATED ALWAYS AS IDENTITY と書くと、番号が自動で入ります。';
   if (upper === 'ENGINE') return 'ENGINE=... はMySQLの指定です。消してください。';
+  if (upper === 'ALTER' && /\bcreate\s+or\s+alter\b/i.test(code)) return 'CREATE OR ALTER はSQL Serverの書き方です。PostgreSQLでは CREATE OR REPLACE と書きます。';
+  if (upper === 'NOT' && /\bview\s+if\s+not\s+exists\b/i.test(code)) return 'CREATE VIEW に IF NOT EXISTS は付けられません。CREATE OR REPLACE VIEW と書くと、すでにあるビューの中身を入れ替えます。';
   if (/\bselect\s+top\s+\(?\d/i.test(code)) return 'TOP はSQL Serverの書き方です。PostgreSQLでは、文の最後に LIMIT 件数 と書きます。';
   if (near === '(' && /\b(int|integer|bigint|smallint)\s*\(\d+\)/i.test(code)) return 'PostgreSQLの整数の型には、INT(11) のような桁数を付けません。INTEGER とだけ書きます。';
   if (upper === 'FROM' && /,\s*from\b/i.test(code)) return 'FROM の直前に、余分なカンマがあります。';
@@ -80,9 +82,11 @@ const rules: [pattern: RegExp, explain: (match: RegExpMatchArray, sql: string) =
 
   [/^relation "dual" does not exist/i, () => 'DUAL はOracleの表です。PostgreSQLでは FROM を書かず、SELECT だけで計算できます。'],
   [/^relation "(.+)" does not exist/, ([, name]) => `「${name}」という表はありません。「テーブル」の欄にある名前と、つづりが合っているか見直してください。`],
-  [/^relation "(.+)" already exists/, ([, name]) => `「${name}」という名前は、すでに使われています。別の名前にするか、先に DROP で消します。`],
+  [/^relation "(.+)" already exists/, ([, name], sql) => (/\bcreate\s+view\b/i.test(codeOnly(sql))
+    ? `「${name}」という名前は、すでに使われています。今あるビューの中身を入れ替えるときは、CREATE OR REPLACE VIEW と書きます。`
+    : `「${name}」という名前は、すでに使われています。別の名前にするか、先に DROP で消します。`)],
   [/^column "(.+)" of relation "(.+)" already exists/, ([, column, table]) => `表「${table}」には、「${column}」という列がすでにあります。`],
-  [/^(table|view|index) "(.+)" does not exist/, ([, kind, name]) => `「${name}」という${{ table: '表', view: 'ビュー', index: 'インデックス' }[kind]}はありません。DROP ${kind.toUpperCase()} IF EXISTS ${name} と書くと、なくてもエラーになりません。`],
+  [/^(table|view|materialized view|index) "(.+)" does not exist/, ([, kind, name]) => `「${name}」という${{ table: '表', view: 'ビュー', 'materialized view': 'マテリアライズドビュー', index: 'インデックス' }[kind]}はありません。DROP ${kind.toUpperCase()} IF EXISTS ${name} と書くと、なくてもエラーになりません。`],
   [/^constraint "(.+)" of relation "(.+)" does not exist/, ([, name, table]) => `表「${table}」に「${name}」という制約はありません。`],
   [/^column "(.+)" of relation "(.+)" does not exist/, ([, column, table]) => `表「${table}」に「${column}」という列はありません。`],
   [/^column "(.+)" does not exist/, ([, name], sql) => {
@@ -137,7 +141,24 @@ const rules: [pattern: RegExp, explain: (match: RegExpMatchArray, sql: string) =
   [/^insert or update on table .+ violates foreign key constraint/, () => '参照先の表にない値を入れようとしています。先に参照先の行を追加します。'],
   [/^update or delete on table .+ violates foreign key constraint/, () => 'ほかの表から参照されている行です。先に、参照している側の行を消すか変えます。'],
   [/^new row for relation .+ violates check constraint/, () => 'CHECK で決めた条件に合わない値です。'],
-  [/^cannot drop table (.+) because other objects depend on it/, ([, name]) => `「${name}」は、ほかの表やビューから使われています。先にそちらを消すか、DROP TABLE ${name} CASCADE でまとめて消します。`],
+  [/^cannot drop (table|view) (.+) because other objects depend on it/, ([, kind, name]) => `「${name}」は、ほかの${kind === 'table' ? '表やビュー' : 'ビュー'}から使われています。先にそちらを消すか、DROP ${kind.toUpperCase()} ${name} CASCADE でまとめて消します。`],
+  [/^cannot drop column (.+) of table (.+) because other objects depend on it/, ([, column, table]) => `表「${table}」の「${column}」は、ビューなどから使われています。先にそちらを消すか、DROP COLUMN ${column} CASCADE でまとめて消します。`],
+
+  [/^cannot drop columns from view/, () => 'CREATE OR REPLACE VIEW では、今ある列を減らせません。DROP VIEW で消してから、CREATE VIEW で作り直します。'],
+  [/^cannot change name of view column "(.+)" to "(.+)"/, ([, from, to]) => `CREATE OR REPLACE VIEW では、今ある列の名前と順番を変えられません。「${from}」の場所に「${to}」があります。新しい列は最後に足します。名前だけを変えるなら ALTER VIEW … RENAME COLUMN、並びを変えるなら DROP VIEW で消してから作り直します。`],
+  [/^cannot change data type of view column "(.+)" from (.+) to (.+)/, ([, name]) => `CREATE OR REPLACE VIEW では、今ある列「${name}」の型を変えられません。DROP VIEW で消してから、CREATE VIEW で作り直します。`],
+  [/^cannot alter type of a column used by a view or rule/, () => 'この列は、ビューから使われています。ビューを消し、型を変えてから、ビューを作り直します。'],
+  [/^cannot (update|insert into|delete from) view "(.+)"/, ([, , name]) => `ビュー「${name}」は更新できません。JOIN、GROUP BY、DISTINCT、集約関数などを使ったビューでは、元の表を直接変えます。`],
+  [/^cannot (update|insert into) column "(.+)" of view "(.+)"/, ([, , column]) => `「${column}」は、ビューの中で計算して作った列なので、値を書き込めません。元の表の列を変えます。`],
+  [/^new row violates check option for view "(.+)"/, ([, name]) => `ビュー「${name}」には WITH CHECK OPTION が付いています。ビューの条件に合わない行は、追加も変更もできません。`],
+  [/^WITH CHECK OPTION is supported only on automatically updatable views/, () => 'WITH CHECK OPTION を付けられるのは、更新できるビューだけです。JOIN や GROUP BY を使ったビューには付けられません。'],
+  [/^cannot change materialized view "(.+)"/, ([, name]) => `マテリアライズドビューの中身は、直接は変えられません。元の表を変えてから、REFRESH MATERIALIZED VIEW ${name} を実行します。`],
+  [/^cannot create index on relation "(.+)"/, ([, name]) => `「${name}」はビューなので、インデックスを作れません。元の表の列に作ります。`],
+  [/^column "(.+)" specified more than once/, ([, name]) => `「${name}」という列名が2回出てきます。必要のないほうを消すか、AS で別の名前を付けます。`],
+  [/^"(.+)" is not a table/, ([, name], sql) => (/\bdrop\s+table\b/i.test(codeOnly(sql)) ? `「${name}」は表ではありません。ビューは DROP VIEW、マテリアライズドビューは DROP MATERIALIZED VIEW、インデックスは DROP INDEX で消します。` : undefined)],
+  [/^"(.+)" is not a view/, ([, name], sql) => (/\bdrop\s+view\b/i.test(codeOnly(sql))
+    ? `「${name}」はビューではありません。表は DROP TABLE、マテリアライズドビューは DROP MATERIALIZED VIEW で消します。`
+    : `「${name}」という名前は、ビューではないものに使われています。ビューには別の名前を付けます。`)],
   [/^cannot insert a non-DEFAULT value into column "(.+)"/, ([, name]) => `「${name}」は番号が自動で入る列です。INSERT の列と値から外します。`],
   [/^INSERT has more expressions than target columns/, () => '値の数が、列の数より多くなっています。'],
   [/^INSERT has more target columns than expressions/, () => '値の数が、列の数より少なくなっています。'],

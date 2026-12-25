@@ -3,7 +3,7 @@ import { textParsers } from '../lib/textParsers';
 import type { PGlite } from '@electric-sql/pglite';
 import { createDatabase } from '../lib/createDatabase';
 import { questions } from './catalog';
-import { gradeResult } from '../lib/grader';
+import { explainStateError, gradeResult } from '../lib/grader';
 import { extraTopicSlugs } from '../lib/categories';
 
 // src/questions/topics/ に置いた追加カテゴリ（1カテゴリ6問以上、章末・まとめ問題つき）。
@@ -318,9 +318,61 @@ describe('question catalog', () => {
 
   it('keeps the unchanged table from passing a table-state question', async () => {
     for (const question of questions.filter((question) => question.grading.mode === 'table-state')) {
-      const actual = await runForGrading(question, 'SELECT 1');
-      expect(gradeResult(actual, question.expectedResult, question.grading).correct, question.id).toBe(false);
+      // ビューを作る問題では、作る前に採点用のSELECTを実行すると「ビューが無い」というエラーになる。画面ではその説明を出す。
+      const actual = await runForGrading(question, 'SELECT 1').catch((error: Error) => {
+        expect(question.category, question.id).toBe('create-view');
+        expect(explainStateError(error.message), question.id).toContain('がまだありません');
+        return null;
+      });
+      expect(actual !== null && gradeResult(actual, question.expectedResult, question.grading).correct, question.id).toBe(false);
     }
+  });
+
+  const viewMistakes: { id: string; label: string; change: (sql: string) => string }[] = [
+    { id: 'create-view-01', label: 'keeps the closed lessons', change: (sql) => sql.replace('\nWHERE is_open = true', '') },
+    { id: 'create-view-01', label: 'writes the columns in another order', change: (sql) => sql.replace('id, title, fee', 'id, fee, title') },
+    { id: 'create-view-01', label: 'creates a table with the same rows', change: (sql) => sql.replace('CREATE VIEW', 'CREATE TABLE') },
+    { id: 'create-view-02', label: 'drops the lesson without bookings', change: (sql) => sql.replace('LEFT JOIN', 'JOIN') },
+    { id: 'create-view-02', label: 'counts the unmatched row', change: (sql) => sql.replace('COUNT(b.id)', 'COUNT(*)') },
+    { id: 'create-view-02', label: 'leaves the count without a name', change: (sql) => sql.replace(' AS booked_count', '') },
+    { id: 'create-view-03', label: 'keeps the present definition', change: () => questions.find((q) => q.id === 'create-view-03')!.starterSql! },
+    { id: 'create-view-03', label: 'loses the condition', change: (sql) => sql.replace('\nWHERE is_open = true', '') },
+    { id: 'create-view-04', label: 'updates every row of the table', change: (sql) => sql.replace('UPDATE open_lessons', 'UPDATE lessons') },
+    { id: 'create-view-05', label: 'omits WITH CHECK OPTION', change: (sql) => sql.replace('\nWITH CHECK OPTION', '') },
+    { id: 'create-view-06', label: 'refreshes without data', change: (sql) => sql.replace(';', ' WITH NO DATA;') },
+    { id: 'create-view-07', label: 'omits WITH CHECK OPTION', change: (sql) => sql.replace('\nWITH CHECK OPTION', '') },
+    { id: 'create-view-07', label: 'keeps the old capacity limit', change: (sql) => sql.replace('capacity <= 6', 'capacity <= 8') },
+    { id: 'create-view-08', label: 'counts the bookings of every month', change: (sql) => sql.replace("WHERE b.booked_on >= '2026-12-01'\n  AND b.booked_on < '2027-01-01'\n", '') },
+    { id: 'create-view-08', label: 'includes January 1', change: (sql) => sql.replace("< '2027-01-01'", "<= '2027-01-01'") },
+    { id: 'create-view-08', label: 'keeps the lessons with one booking', change: (sql) => sql.replace('\nHAVING COUNT(*) >= 2', '') },
+  ];
+  for (const mistake of viewMistakes) {
+    it(`${mistake.id}: rejects a solution that ${mistake.label}`, async () => {
+      const question = questions.find((question) => question.id === mistake.id)!;
+      const sql = mistake.change(question.solutionSql);
+      expect(sql).not.toBe(question.solutionSql);
+      const correct = await runForGrading(question, sql)
+        .then((actual) => gradeResult(actual, question.expectedResult, question.grading).correct, () => false);
+      expect(correct).toBe(false);
+    });
+  }
+
+  it('accepts other ways to reach the same view', async () => {
+    const accepted: [id: string, sql: string][] = [
+      ['create-view-01', 'CREATE OR REPLACE VIEW open_lessons (id, title, fee) AS SELECT id, title, fee FROM lessons WHERE is_open;'],
+      ['create-view-03', "DROP VIEW open_lessons; CREATE VIEW open_lessons AS SELECT id, title, fee, weekday FROM lessons WHERE is_open;"],
+      ['create-view-05', "CREATE VIEW monday_lessons AS SELECT id, title, weekday FROM lessons WHERE weekday = '月' WITH LOCAL CHECK OPTION;"],
+    ];
+    for (const [id, sql] of accepted) {
+      const question = questions.find((question) => question.id === id)!;
+      expect(gradeResult(await runForGrading(question, sql), question.expectedResult, question.grading), id).toMatchObject({ correct: true });
+    }
+  });
+
+  it('shows the errors that the view questions explain', async () => {
+    const [replace, review] = ['create-view-03', 'create-view-07'].map((id) => questions.find((question) => question.id === id)!);
+    await expect(runForGrading(replace, replace.solutionSql.replace('title, fee, weekday', 'title, weekday, fee'))).rejects.toThrow('cannot change name of view column');
+    await expect(runForGrading(review, review.starterSql!)).rejects.toThrow('cannot drop columns from view');
   });
 
   for (const question of questions) {
