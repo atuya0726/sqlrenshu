@@ -60,7 +60,7 @@ const updatedPaths: Record<string, string> = {
   ].map((path) => [path, '2026-12-10'])),
   '/sql/inner-join/': '2026-12-17',
   '/sql/update/': '2026-12-24',
-  ...Object.fromEntries(['/', '/practice/', knockHref, practiceSitesHref, '/playground/', '/sql/', '/sql/distinct/', '/sql/full-outer-join/', '/sql/jsonb/', '/postgresql/returning/', '/about/', '/privacy/'].map((path) => [path, '2026-12-25'])),
+  ...Object.fromEntries(['/', '/practice/', knockHref, practiceSitesHref, '/playground/', '/sql/', '/sql/distinct/', '/sql/full-outer-join/', '/sql/jsonb/', '/postgresql/returning/', '/about/', '/privacy/', '/practice/update/update-03/'].map((path) => [path, '2026-12-25'])),
   ...Object.fromEntries(difficulties.map(({ slug }) => [difficultyHref(slug), '2026-12-25'])),
   ...Object.fromEntries(['null', 'create-view'].flatMap((slug) => [`/sql/${slug}/`, `/practice/${slug}/`, ...Array.from({ length: 8 }, (_, index) => `/practice/${slug}/${slug}-0${index + 1}/`)]).map((path) => [path, '2026-12-25'])),
 };
@@ -78,7 +78,11 @@ const linkedPaths: Record<string, string> = Object.fromEntries([
   'insert-select', 'intersect-except', 'is-distinct-from', 'lag-lead', 'left-join', 'like', 'limit-offset', 'merge', 'not-in', 'ntile',
   'nullif', 'order-by', 'select', 'self-join', 'string-agg', 'string-functions', 'subquery', 'union', 'update', 'update-from', 'where',
   'window-functions', 'with',
-].map((slug) => `/sql/${slug}/`).concat(['distinct-on', 'filter', 'lateral', 'on-conflict'].map((slug) => `/postgresql/${slug}/`)).map((path) => [path, '2026-12-25']));
+].map((slug) => `/sql/${slug}/`).concat(
+  ['distinct-on', 'filter', 'lateral', 'on-conflict'].map((slug) => `/postgresql/${slug}/`),
+  // 12/25 に、全問題ページの見出しを変え、難易度別ページへのリンクを足した。
+  questions.map((question) => `/practice/${question.category}/${question.id}/`),
+).map((path) => [path, '2026-12-25']));
 
 function sitemapLastModified(path: string) {
   const [content, links] = [lastModified(path), linkedPaths[path] ?? ''];

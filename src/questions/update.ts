@@ -108,7 +108,7 @@ const exercises: Exercise[] = [
     "sql": "UPDATE products\nSET stock = stock - 1\nWHERE id = 2;",
     "hint": "右辺にstock列を使った式を書きます。",
     "explanation": "ペンの在庫が100から99になります。右辺のstockは更新前の値です。",
-    "starter": "UPDATE products\nSET stock = 99\nWHERE id = 2;",
+    "starter": "UPDATE products\nSET stock = 1\nWHERE id = 2;",
     "columns": [
       "id",
       "name",

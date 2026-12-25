@@ -328,6 +328,17 @@ describe('question catalog', () => {
     }
   });
 
+  it('keeps the starter SQL from passing as it is', async () => {
+    const passing: string[] = [];
+    for (const question of questions.filter((question) => question.starterSql?.trim())) {
+      // 書きかけの初期SQLは、そのまま実行するとエラーになる。
+      const correct = await runForGrading(question, question.starterSql!)
+        .then((actual) => gradeResult(actual, question.expectedResult, question.grading).correct, () => false);
+      if (correct) passing.push(question.id);
+    }
+    expect(passing).toEqual([]);
+  }, 30_000);
+
   const viewMistakes: { id: string; label: string; change: (sql: string) => string }[] = [
     { id: 'create-view-01', label: 'keeps the closed lessons', change: (sql) => sql.replace('\nWHERE is_open = true', '') },
     { id: 'create-view-01', label: 'writes the columns in another order', change: (sql) => sql.replace('id, title, fee', 'id, fee, title') },
