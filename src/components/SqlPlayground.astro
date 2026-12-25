@@ -47,7 +47,7 @@ const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,3fr)_minmax(6.5rem,1fr)]">
-        <div id={`editor-${question.id}`} data-editor class="min-h-72 min-w-0"></div>
+        <div id={`editor-${question.id}`} data-editor class="min-h-72 min-w-0 cursor-text"></div>
 
         <section class="min-w-0 border-t border-line bg-[#fafaf9] sm:border-t-0 sm:border-l" aria-labelledby={`tables-title-${question.id}`}>
           <div class="border-b border-line px-3 py-2">
@@ -95,140 +95,21 @@ const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/
 </sql-playground>
 
 <script>
-  import { Compartment, EditorState } from '@codemirror/state';
-  import { acceptCompletion, autocompletion, selectedCompletion } from '@codemirror/autocomplete';
-  import type { CompletionContext } from '@codemirror/autocomplete';
-  import { Decoration, EditorView, keymap, lineNumbers, highlightActiveLine, highlightSpecialChars, drawSelection, placeholder, ViewPlugin, WidgetType } from '@codemirror/view';
-  import { defaultKeymap, indentWithTab } from '@codemirror/commands';
-  import { bracketMatching, defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language';
-  import { sql, PostgreSQL } from '@codemirror/lang-sql';
+  import type { EditorView } from '@codemirror/view';
+  import { createSqlEditor, setSqlTables } from '@/lib/sqlEditor';
   import { QuestionDatabase, readablePostgresError } from '@/lib/pglite';
   import { formatSqlValue } from '@/lib/formatSqlValue';
   import { gradeResult } from '@/lib/grader';
   import { loadProgress, markSolved, saveDraft } from '@/lib/progress';
+  import { explainSqlError } from '@/lib/sqlErrorHelp';
   import type { Question } from '@/lib/types';
   import type { TableSnapshot } from '@/lib/pglite';
-
-  const sqlCompletionPriority: Record<string, number> = {
-    SELECT: 99,
-    FROM: 98,
-    WHERE: 97,
-    JOIN: 96,
-    ON: 95,
-    GROUP: 94,
-    HAVING: 93,
-    ORDER: 92,
-    DISTINCT: 91,
-    AS: 90,
-    WITH: 89,
-    INNER: 88,
-    LEFT: 87,
-    RIGHT: 86,
-    FULL: 85,
-    LIMIT: 84,
-    OFFSET: 83,
-    UNION: 82,
-    EXISTS: 81,
-    CASE: 80,
-    WHEN: 79,
-    THEN: 78,
-    ELSE: 77,
-    END: 76,
-    AND: 75,
-    OR: 74,
-    NOT: 73,
-    IS: 72,
-    NULL: 71,
-    COUNT: 70,
-    SUM: 69,
-    AVG: 68,
-    MAX: 67,
-    MIN: 66,
-    OVER: 65,
-    PARTITION: 64,
-    ROW_NUMBER: 63,
-    RANK: 62,
-    DENSE_RANK: 61,
-    LAG: 60,
-    LEAD: 59,
-    INSERT: 58,
-    UPDATE: 57,
-    DELETE: 56,
-    CREATE: 55,
-    ALTER: 54,
-    DROP: 53,
-  };
-
-  const sqlKeywordCompletion = (label: string, type: string) => ({
-    label,
-    type,
-    boost: sqlCompletionPriority[label] ?? -1,
-  });
-
-  const sqlPhraseCompletion = (context: CompletionContext) => {
-    const word = context.matchBefore(/[A-Za-z_]*/);
-    if (!word || (word.from === word.to && !context.explicit)) return null;
-    return {
-      from: word.from,
-      options: [
-        { label: 'ORDER BY', type: 'keyword', boost: 100 },
-        { label: 'ASC', type: 'keyword', boost: 99 },
-        { label: 'DESC', type: 'keyword', boost: 98 },
-      ],
-      validFor: /^[A-Za-z_]*$/,
-    };
-  };
-
-  class InlineCompletionWidget extends WidgetType {
-    constructor(private text: string) { super(); }
-
-    eq(other: InlineCompletionWidget) { return this.text === other.text; }
-
-    toDOM() {
-      const span = document.createElement('span');
-      span.className = 'cm-inline-completion';
-      span.textContent = this.text;
-      return span;
-    }
-
-    ignoreEvent() { return true; }
-  }
-
-  const inlineCompletion = ViewPlugin.fromClass(class {
-    decorations;
-
-    constructor(view: EditorView) {
-      this.decorations = this.build(view);
-    }
-
-    update(update: { view: EditorView }) {
-      this.decorations = this.build(update.view);
-    }
-
-    private build(view: EditorView) {
-      const selection = view.state.selection.main;
-      if (!selection.empty || !view.hasFocus) return Decoration.none;
-
-      const beforeCursor = view.state.sliceDoc(Math.max(0, selection.head - 100), selection.head);
-      const word = beforeCursor.match(/[A-Za-z_][A-Za-z0-9_]*$/)?.[0];
-      const completion = selectedCompletion(view.state);
-      if (!word || !completion || completion.label.length <= word.length) return Decoration.none;
-      if (!completion.label.toLowerCase().startsWith(word.toLowerCase())) return Decoration.none;
-
-      return Decoration.set([
-        Decoration.widget({
-          widget: new InlineCompletionWidget(completion.label.slice(word.length)),
-          side: 1,
-        }).range(selection.head),
-      ]);
-    }
-  }, { decorations: (value) => value.decorations });
+  import type { SqlResult } from '@/lib/queryResult';
 
   class SqlPlaygroundElement extends HTMLElement {
     private question!: Question;
     private editor!: EditorView;
     private database!: QuestionDatabase;
-    private sqlLanguage = new Compartment();
     private saveTimer?: number;
     private ready = false;
     private executing = false;
@@ -253,52 +134,14 @@ const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/
       this.database = new QuestionDatabase();
       const saved = loadProgress().lastSqlByQuestion[this.question.id];
       const initialSql = saved ?? this.question.starterSql ?? '';
-      const run = () => { void this.execute(); return true; };
-      this.editor = new EditorView({
+      this.editor = createSqlEditor({
         parent: this.querySelector<HTMLElement>('[data-editor]')!,
-        state: EditorState.create({
-          doc: initialSql,
-          extensions: [
-            lineNumbers(),
-            highlightActiveLine(),
-            highlightSpecialChars(),
-            drawSelection(),
-            bracketMatching(),
-            syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
-            this.sqlLanguage.of(sql({
-              dialect: PostgreSQL,
-              upperCaseKeywords: true,
-              keywordCompletion: sqlKeywordCompletion,
-            })),
-            EditorState.languageData.of(() => [{ autocomplete: sqlPhraseCompletion }]),
-            autocompletion({
-              activateOnTyping: true,
-              activateOnTypingDelay: 0,
-              defaultKeymap: false,
-              maxRenderedOptions: 1,
-              selectOnOpen: true,
-            }),
-            inlineCompletion,
-            placeholder('SELECT...'),
-            keymap.of([{ key:'Mod-Enter', run }, { key:'Tab', run: acceptCompletion }, indentWithTab, ...defaultKeymap]),
-            EditorView.lineWrapping,
-            EditorView.theme({
-              '&': { fontSize:'14px', minHeight:'18rem' },
-              '.cm-scroller': { fontFamily:'var(--font-mono)', lineHeight:'1.65' },
-              '.cm-content': { padding:'14px 4px' },
-              '&.cm-focused': { outline:'none' },
-            }),
-            EditorView.updateListener.of((update) => {
-              if (!update.docChanged) return;
-              window.clearTimeout(this.saveTimer);
-              this.saveTimer = window.setTimeout(() => saveDraft(this.question.id, update.state.doc.toString()), 500);
-            }),
-          ],
-        }),
-      });
-      this.querySelector<HTMLElement>('[data-editor]')?.addEventListener('click', (event) => {
-        const target = event.target as HTMLElement;
-        if (!target.closest('.cm-content')) this.editor.focus();
+        doc: initialSql,
+        onRun: () => void this.execute(),
+        onChange: (sql) => {
+          window.clearTimeout(this.saveTimer);
+          this.saveTimer = window.setTimeout(() => saveDraft(this.question.id, sql), 500);
+        },
       });
       this.querySelector('[data-run]')?.addEventListener('click', () => {
         if (this.ready) void this.execute();
@@ -380,7 +223,7 @@ const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/
         saveDraft(this.question.id, query);
         await this.renderTableExplorer();
       } catch (error) {
-        this.renderError(readablePostgresError(error));
+        this.renderError(readablePostgresError(error), query);
         this.showFeedback(false, 'SQLを実行できませんでした。エラー内容を確認してください。');
         saveDraft(this.question.id, query);
       } finally {
@@ -403,7 +246,7 @@ const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/
       if (target) target.textContent = label;
     }
 
-    private renderResult(result: { columns: string[]; rows: Record<string, unknown>[]; affectedRows?: number }, label?: string) {
+    private renderResult(result: SqlResult, label?: string) {
       const container = this.querySelector<HTMLElement>('[data-result]');
       const count = this.querySelector('[data-result-count]');
       if (!container || !count) return;
@@ -414,17 +257,20 @@ const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/
       }
       const table = document.createElement('table'); table.className = 'w-full border-collapse text-left text-sm';
       const thead = table.createTHead(); const headRow = thead.insertRow();
-      result.columns.forEach((column) => { const th = document.createElement('th'); th.className = 'border-b border-line px-3 py-2 text-muted'; th.textContent = column; headRow.append(th); });
+      (result.labels ?? result.columns).forEach((column) => { const th = document.createElement('th'); th.className = 'border-b border-line px-3 py-2 text-muted'; th.textContent = column; headRow.append(th); });
       const tbody = table.createTBody();
       result.rows.forEach((row) => { const tr = tbody.insertRow(); result.columns.forEach((column) => { const td = tr.insertCell(); td.className = 'whitespace-pre-wrap border-b border-line px-3 py-2 font-mono text-xs'; const value = row[column]; td.textContent = formatSqlValue(value); if (value === null) td.classList.add('italic','text-muted'); }); });
       container.append(table);
     }
 
-    private renderError(message: string) {
+    private renderError(message: string, query: string) {
       const container = this.querySelector<HTMLElement>('[data-result]');
       const count = this.querySelector('[data-result-count]');
       if (count) count.textContent = 'PostgreSQL error';
-      if (container) { const pre = document.createElement('pre'); pre.className = 'whitespace-pre-wrap p-4 text-sm text-bad'; pre.textContent = message; container.replaceChildren(pre); }
+      if (!container) return;
+      const pre = document.createElement('pre'); pre.className = 'whitespace-pre-wrap px-4 pt-4 text-sm text-bad'; pre.textContent = message;
+      const help = document.createElement('p'); help.className = 'px-4 pb-4 pt-2 text-sm leading-6'; help.dataset.errorHelp = ''; help.textContent = explainSqlError(message, query) ?? '';
+      container.replaceChildren(pre, help);
     }
 
     private async renderTableExplorer() {
@@ -432,7 +278,7 @@ const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/
       if (!container) return;
       try {
         const tables = await this.database.inspectTables();
-        this.configureSqlCompletion(tables);
+        setSqlTables(this.editor, tables);
         container.replaceChildren(...tables.map((table) => this.createTablePanel(table)));
       } catch (error) {
         const message = document.createElement('p');
@@ -440,28 +286,6 @@ const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/
         message.textContent = `テーブルを表示できませんでした: ${readablePostgresError(error)}`;
         container.replaceChildren(message);
       }
-    }
-
-    private configureSqlCompletion(tables: TableSnapshot[]) {
-      const schema = Object.fromEntries(
-        tables.map((table) => [table.name, {
-          self: { label: table.name, type: 'class', detail: 'TABLE' },
-          children: table.columns.map((column) => ({
-            label: column.name,
-            type: 'property',
-            detail: table.name,
-          })),
-        }]),
-      );
-      this.editor.dispatch({
-        effects: this.sqlLanguage.reconfigure(sql({
-          dialect: PostgreSQL,
-          schema,
-          defaultTable: tables.length === 1 ? tables[0].name : undefined,
-          upperCaseKeywords: true,
-          keywordCompletion: sqlKeywordCompletion,
-        })),
-      });
     }
 
     private createTablePanel(table: TableSnapshot): HTMLElement {
@@ -486,22 +310,3 @@ const splitIdentifiers = (text: string) => text.split(/([A-Za-z_][A-Za-z0-9_]+)/
   }
   if (!customElements.get('sql-playground')) customElements.define('sql-playground', SqlPlaygroundElement);
 </script>
-
-<style is:global>
-  sql-playground .cm-tooltip.cm-tooltip-autocomplete {
-    display: none;
-  }
-  sql-playground .cm-inline-completion {
-    color: #9aa69f;
-    opacity: .72;
-    pointer-events: none;
-  }
-  sql-playground .cm-placeholder {
-    color: #a8a8a6;
-    font-style: normal;
-  }
-  sql-playground [data-editor],
-  sql-playground [data-editor] .cm-scroller {
-    cursor: text;
-  }
-</style>

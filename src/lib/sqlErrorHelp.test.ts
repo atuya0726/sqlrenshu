@@ -1,0 +1,144 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { PGlite } from '@electric-sql/pglite';
+import { createDatabase } from './createDatabase';
+import { codeOnly, explainSqlError } from './sqlErrorHelp';
+
+// [実行するSQL, 説明に必ず入る言葉]。エラー文は手で書かず、PostgreSQLが実際に返したものを渡す。
+const cases: [sql: string, expected: string][] = [
+  ['SELECT * FORM items;', '「FORM」は FROM の書き間違い'],
+  ['SELCT * FROM items;', '「SELCT」は SELECT の書き間違い'],
+  ['UPDTE items SET n = 1;', '「UPDTE」は UPDATE の書き間違い'],
+  ['SELECT id, FROM items;', '余分なカンマ'],
+  ['SELECT * FROM items ORDER BY id WHERE id = 1;', 'WHERE の位置'],
+  ['SELECT * FROM items WHERE;', '「;」の付近'],
+  ['SELECT * FROM (SELECT 1', '途中で終わっています'],
+  ["SELECT * FROM items WHERE name = 'a;", '文字列が閉じていません'],
+  ['SELECT "id FROM items;', '名前が閉じていません'],
+  ['SELECT "" FROM items;', "空文字は ''"],
+  ['\\d', 'psql'],
+  ['DESC items;', 'DESC 文はありません'],
+  ['DESCRIBE items;', 'DESC 文はありません'],
+  ['USE mydb;', 'USE はMySQL'],
+  ['SHOW TABLES;', 'SHOW TABLES はMySQL'],
+  ['SHOW DATABASES;', 'SHOW DATABASES はMySQL'],
+  ['CREATE TABLE a (id INT AUTO_INCREMENT PRIMARY KEY);', 'GENERATED ALWAYS AS IDENTITY'],
+  ['CREATE TABLE a (id INT) ENGINE=InnoDB;', 'ENGINE'],
+  ['CREATE TABLE a (n INT(11));', '桁数を付けません'],
+  ['CREATE TABLE a (d DATETIME);', 'TIMESTAMP を使います'],
+  ['CREATE TABLE a (d VARCHAR2(10));', 'VARCHAR か TEXT'],
+  ['CREATE TABLE a (d NVARCHAR(10));', 'VARCHAR か TEXT'],
+  ['CREATE TABLE a (n TINYINT);', 'SMALLINT'],
+  ['CREATE TABLE a (n NUMBER(5));', 'NUMERIC'],
+  ['CREATE TABLE a (n foo);', '「foo」という型はありません'],
+  ['SELECT TOP 3 * FROM items;', 'TOP はSQL Server'],
+  ['SELECT * FROM items LIMIT 0, 5;', 'LIMIT 5 OFFSET 0'],
+  ['SELECT `name` FROM items;', '` はMySQL'],
+  ['SELECT * FROM `items`;', '` はMySQL'],
+  ["SELECT IFNULL(name, '') FROM items;", 'COALESCE'],
+  ["SELECT NVL(name, '') FROM items;", 'COALESCE'],
+  ["SELECT ISNULL(name, '') FROM items;", 'COALESCE'],
+  ['SELECT GROUP_CONCAT(name) FROM items;', 'STRING_AGG'],
+  ["SELECT DATE_FORMAT(now(), '%Y');", 'TO_CHAR'],
+  ['SELECT CURDATE();', 'CURRENT_DATE'],
+  ['SELECT GETDATE();', 'NOW()'],
+  ["SELECT DATEDIFF('2026-01-02', '2026-01-01');", '引き算'],
+  ['SELECT LEN(name) FROM items;', 'LENGTH'],
+  ['SELECT IF(id = 1, 1, 0) FROM items;', 'CASE WHEN'],
+  ['SELECT sysdate FROM dual;', 'DUAL はOracle'],
+  ['SELECT sum(name) FROM items;', '型（character varying）'],
+  ['SELECT * FROM items WHERE id == 1;', '= を1つだけ'],
+  ['SELECT name + 1 FROM items;', 'character varying + integer'],
+  ['SELECT * FROM item;', '「item」という表はありません'],
+  ['CREATE TABLE items (id integer);', 'すでに使われています'],
+  ['SELECT nam FROM items;', '「nam」という列はありません'],
+  ['SELECT * FROM items WHERE name = "あ";', "'あ' のように"],
+  ['SELECT id AS number FROM items WHERE number = 1;', 'SELECT で付けた別名'],
+  ['UPDATE items SET foo = 1;', '表「items」に「foo」という列はありません'],
+  ['SELECT id FROM items JOIN parts ON parts.item_id = items.id;', '表名.id'],
+  ['SELECT * FROM items WHERE x.id = 1;', '「x」が FROM にも JOIN にもありません'],
+  ['SELECT items.id FROM items i;', '別名で書きます'],
+  ['SELECT * FROM items JOIN items ON true;', 'それぞれに別名'],
+  ['SELECT id, count(*) FROM items;', '「items.id」は集計していない列'],
+  ['SELECT * FROM items WHERE count(*) > 1;', 'HAVING'],
+  ['SELECT max(count(*)) FROM items;', '別の集約関数は書けません'],
+  ['SELECT * FROM items WHERE rank() OVER (ORDER BY id) = 1;', 'ウィンドウ関数は WHERE に書けません'],
+  ['SELECT row_number() FROM items;', 'OVER (...)'],
+  ['SELECT DISTINCT name FROM items ORDER BY id;', 'SELECT にも書く'],
+  ["INSERT INTO items VALUES (1, 'x', 1);", 'すでにある値'],
+  ["INSERT INTO items VALUES (NULL, 'x', 1);", '「id」は NOT NULL'],
+  ['INSERT INTO parts VALUES (1, 99);', '先に参照先の行を追加'],
+  ['DELETE FROM items WHERE id = 1;', '参照されている行'],
+  ["INSERT INTO items VALUES (9, 'x', 0);", 'CHECK'],
+  ['DROP TABLE items;', 'CASCADE'],
+  ['INSERT INTO numbered VALUES (1);', '自動で入る列'],
+  ['INSERT INTO parts VALUES (1, 1, 1);', '列の数より多く'],
+  ['INSERT INTO parts (id, item_id) VALUES (1);', '列の数より少なく'],
+  ["SELECT 'abc'::integer;", '「abc」は integer 型'],
+  ["SELECT '2026-02-30'::date;", '存在しない日付'],
+  ["INSERT INTO items VALUES (9, '123456', 1);", '5 文字まで'],
+  ['SELECT 2147483647 + 1;', '範囲を超えた'],
+  ['SELECT 1 / 0;', 'NULLIF'],
+  ['SELECT (SELECT id FROM items);', '2行以上を返しました'],
+  ['SELECT * FROM items WHERE id IN (SELECT id, n FROM items);', '列を1つだけ'],
+  ['SELECT id, name FROM items UNION SELECT id FROM items;', 'UNION でつなぐ SELECT は、列の数'],
+  ['SELECT id FROM items UNION SELECT name FROM items;', 'integer と character varying'],
+  ['SELECT　* FROM items;', '全角の空白'],
+  ['SELECT * FROM items；', '全角の「；」'],
+  ['SELECT id、name FROM items;', '全角の「、」'],
+  ['SELECT * FROM items WHERE name = ’あ’;', '全角の「’」'],
+];
+
+describe('explainSqlError', () => {
+  let db: PGlite;
+  beforeAll(async () => {
+    db = await createDatabase();
+    await db.exec(`
+      CREATE TABLE items (id integer PRIMARY KEY, name varchar(5), n integer CHECK (n > 0));
+      CREATE TABLE parts (id integer, item_id integer REFERENCES items (id));
+      CREATE TABLE numbered (id integer GENERATED ALWAYS AS IDENTITY);
+      INSERT INTO items VALUES (1, 'あ', 1), (2, 'い', 2);
+      INSERT INTO parts VALUES (1, 1);
+    `);
+  });
+  afterAll(async () => { await db.close(); });
+
+  const errorOf = async (sql: string) => {
+    try { await db.exec(sql); } catch (error) { return (error as Error).message; }
+    throw new Error(`エラーになりませんでした: ${sql}`);
+  };
+
+  it.each(cases)('%s', async (sql, expected) => {
+    expect(explainSqlError(await errorOf(sql), sql)).toContain(expected);
+  });
+
+  it('explains how to leave an aborted transaction', async () => {
+    await errorOf('BEGIN; SELECT 1 / 0;');
+    const message = await errorOf('SELECT 1;');
+    await db.exec('ROLLBACK;');
+    expect(explainSqlError(message, 'SELECT 1;')).toContain('ROLLBACK;');
+  });
+
+  it('does not blame full-width characters or backticks inside strings, names and comments', async () => {
+    const sql = "SELECT '全角　、`' AS \"値（円）\" -- 、\nFROM nothing;";
+    expect(explainSqlError(await errorOf(sql), sql)).toContain('「nothing」という表はありません');
+  });
+
+  it('tells the reader to run again when the database itself has stopped', () => {
+    // Chrome、Safari、Firefoxで文が違う。
+    for (const message of ['unreachable', 'Unreachable code should not be executed (evaluating \'...\')', 'unreachable executed', 'memory access out of bounds', 'Maximum call stack size exceeded'])
+      expect(explainSqlError(message, 'COPY items FROM STDIN;')).toContain('もう一度「実行」');
+  });
+
+  it('returns nothing for messages it does not know', () => {
+    expect(explainSqlError('something unexpected', 'SELECT 1')).toBeUndefined();
+  });
+});
+
+describe('codeOnly', () => {
+  it('drops strings, quoted names, comments and dollar quotes, even when left open', () => {
+    expect(codeOnly("a 'b''c' d").replace(/\s+/g, ' ')).toBe('a d');
+    expect(codeOnly('a "b" c -- d\ne /* f\ng */ h').replace(/\s+/g, ' ')).toBe('a c e h');
+    expect(codeOnly('a $x$ b $$ c $x$ d').replace(/\s+/g, ' ')).toBe('a d');
+    expect(codeOnly("a 'b c").replace(/\s+/g, ' ')).toBe('a ');
+  });
+});

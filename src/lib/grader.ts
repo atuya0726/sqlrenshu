@@ -1,5 +1,5 @@
 import type { ExpectedResult, Grading } from './types';
-import type { SqlResult } from './pglite';
+import type { SqlResult } from './queryResult';
 
 export type GradeResult = {
   correct: boolean;

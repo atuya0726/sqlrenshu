@@ -1,5 +1,6 @@
-import { resetScripts } from './resetScripts';
 import { dateTimeParsers } from './dateTimeParsers';
+import { toSqlResult, type SqlResult } from './queryResult';
+import { resetScripts } from './resetScripts';
 import { PGliteWorker } from '@electric-sql/pglite/worker';
 import PGliteWorkerModule from '@/workers/pglite.worker?worker';
 
@@ -9,12 +10,6 @@ function createDatabaseId(): string {
   const suffix = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
   return `sqlrenshu-${suffix}`;
 }
-
-export type SqlResult = {
-  columns: string[];
-  rows: Record<string, unknown>[];
-  affectedRows?: number;
-};
 
 export type TableColumn = {
   name: string;
@@ -49,59 +44,66 @@ export class QuestionDatabase {
     return this.enqueue(async () => {
       if (this.terminated) throw new Error('データベースは終了しています。');
       this.setupSql = setupSql;
-      if (!this.db) {
-        const worker = new PGliteWorkerModule();
-        const db = new PGliteWorker(worker, { id: createDatabaseId() });
-        this.worker = worker;
-        this.db = db;
-        let timeoutId: ReturnType<typeof setTimeout> | undefined;
-        try {
-          await Promise.race([
-            db.waitReady,
-            new Promise<never>((_, reject) => {
-              timeoutId = setTimeout(
-                () => reject(new Error('データベースの初期化がタイムアウトしました。')),
-                INITIALIZATION_TIMEOUT_MS,
-              );
-            }),
-          ]);
-        } catch (error) {
-          void db.close();
-          worker.terminate();
-          if (this.worker === worker) this.worker = null;
-          if (this.db === db) this.db = null;
-          throw error;
-        } finally {
-          if (timeoutId !== undefined) clearTimeout(timeoutId);
-        }
-        if (this.terminated) {
-          void db.close();
-          if (this.db === db) this.db = null;
-          throw new Error('データベースは終了しています。');
-        }
-      }
+      if (!this.db) await this.start();
       await this.resetDatabase();
     });
   }
 
+  private async start(): Promise<void> {
+    const worker = new PGliteWorkerModule();
+    const db = new PGliteWorker(worker, { id: createDatabaseId() });
+    this.worker = worker;
+    this.db = db;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        db.waitReady,
+        new Promise<never>((_, reject) => {
+          timeoutId = setTimeout(
+            () => reject(new Error('データベースの初期化がタイムアウトしました。')),
+            INITIALIZATION_TIMEOUT_MS,
+          );
+        }),
+      ]);
+    } catch (error) {
+      if (this.db === db) this.stop();
+      throw error;
+    } finally {
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
+    }
+    if (this.terminated) {
+      if (this.db === db) this.stop();
+      throw new Error('データベースは終了しています。');
+    }
+  }
+
+  private stop(): void {
+    void this.db?.close();
+    this.worker?.terminate();
+    this.db = null;
+    this.worker = null;
+  }
+
   async reset(): Promise<void> {
-    return this.enqueue(() => this.resetDatabase());
+    return this.enqueue(async () => {
+      try {
+        await this.resetDatabase();
+      } catch {
+        // COPY ... FROM STDIN などで処理系ごと止まると、以後は何を実行しても失敗する。作り直してからやり直す。
+        this.stop();
+        if (this.terminated) throw new Error('データベースは終了しています。');
+        await this.start();
+        await this.resetDatabase();
+      }
+    });
   }
 
   async execute(sql: string): Promise<SqlResult> {
     return this.enqueue(async () => {
       if (!this.db) throw new Error('データベースが初期化されていません。');
-      const results = await this.db.exec(sql, { parsers: dateTimeParsers });
+      const results = await this.db.exec(sql, { parsers: dateTimeParsers, rowMode: 'array' });
       const last = results.at(-1);
-      if (!last) return { columns: [], rows: [] };
-      const rows = (last.rows ?? []) as Record<string, unknown>[];
-      const fields = 'fields' in last && Array.isArray(last.fields) ? last.fields : [];
-      const columns = fields.length
-        ? fields.map((field: { name: string }) => field.name)
-        : rows[0]
-          ? Object.keys(rows[0])
-          : [];
-      return { columns, rows, affectedRows: 'affectedRows' in last ? Number(last.affectedRows) : undefined };
+      return last ? toSqlResult(last) : { columns: [], rows: [] };
     });
   }
 
@@ -133,12 +135,7 @@ export class QuestionDatabase {
   terminate(): void {
     if (this.terminated) return;
     this.terminated = true;
-    const db = this.db;
-    const worker = this.worker;
-    this.db = null;
-    this.worker = null;
-    void db?.close();
-    worker?.terminate();
+    this.stop();
   }
 }
 
