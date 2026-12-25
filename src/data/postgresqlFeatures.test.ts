@@ -78,7 +78,7 @@ for (const feature of postgresqlFeatures) {
     it('links to existing guides, exercises and official docs', () => {
       for (const slug of feature.related) expect(sqlTopics.some((topic) => topic.slug === slug)).toBe(true);
       for (const item of feature.practice) expect(questions.some((question) => question.category === item.category)).toBe(true);
-      for (const reference of feature.references) expect(reference.url).toMatch(/^https:\/\/www\.postgresql\.org\/docs\/current\//);
+      for (const reference of feature.references) expect(reference.url).toMatch(/^https:\/\/www\.postgresql\.org\/docs\/(current|release)\//);
       expect(feature.faqs.length).toBeGreaterThanOrEqual(2);
       expect(feature.examples.length).toBeGreaterThanOrEqual(2);
     });

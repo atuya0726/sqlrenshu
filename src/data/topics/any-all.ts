@@ -112,6 +112,7 @@ export const topic: SqlTopic = {
     {
       title: '<> ALLはNOT INと同じ',
       body: 'NOT INは<> ALLと同等です。そのため、サブクエリにNULLがあると、NOT INと同じ理由で、等しい値が見つからない行の結果がNULLになり、行が残りません。NULLと三値論理の詳細は、NOT INとNULLのガイドで確認できます。',
+      links: [{ label: 'NOT INで、結果が0行になる理由', href: '/sql/not-in/' }],
       code: "SELECT *\nFROM employees\nWHERE dept <> ALL (\n  SELECT dept\n  FROM employees\n  WHERE salary >= 400000\n)\nORDER BY id;",
     },
   ],

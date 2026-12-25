@@ -245,6 +245,7 @@ export const unionTopic: SqlTopic = {
     {
       "heading": "UNION ALLでつないだ結果をGROUP BYで集計する",
       "body": "つないだ結果をさらに集計したいときは、UNION ALLの部分を括弧で囲んでFROMに置き、外側でGROUP BYします。括弧の後ろのAS all_resultsは、つないだ結果に付ける名前です。ここでは名前ごとに、測定の回数と点数の合計を出しています。青木さんは午前2回と午後1回の3回で合計30点です。UNIONでつなぐと青木さん10点が1行にまとまり、回数も合計も変わってしまうので、集計の前はUNION ALLを使います。",
+      "links": [{ "label": "総計の行を、UNION ALLを使わずに足す（ROLLUP）", "href": "/sql/rollup/#vs-union-all" }],
       "code": "SELECT name, COUNT(*) AS records, SUM(score) AS total_score\nFROM (\n  SELECT *\n  FROM morning_results\n  UNION ALL\n  SELECT *\n  FROM evening_results\n) AS all_results\nGROUP BY name\nORDER BY name;",
       "resultTable": {
         "headers": [
@@ -312,6 +313,7 @@ export const unionTopic: SqlTopic = {
     {
       "title": "片方だけにLIMITを適用するならカッコで囲む",
       "body": "末尾のLIMITは、つないだ結果全体に適用されます。午前の最高点1件だけと午後の全件をつなぐなら、午前のORDER BY・LIMITを含むSELECTをカッコで囲みます。",
+      "links": [{ "label": "LIMITの使い方と、同じ値があるときの順番の決め方", "href": "/sql/limit-offset/" }],
       "code": "(SELECT *\nFROM morning_results\nORDER BY score DESC, name\nLIMIT 1)\nUNION ALL\nSELECT *\nFROM evening_results;"
     },
     {

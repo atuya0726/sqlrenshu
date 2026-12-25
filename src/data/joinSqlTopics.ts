@@ -372,6 +372,7 @@ export const joinTopics: SqlTopic[] = [
       {
         "heading": "FROMにカンマで並べてWHEREでつなぐ古い書き方",
         "body": "古いSQLでは、FROMに表をカンマで並べ、つなぐ条件をWHEREに書く形をよく見かけます。下のSQLはINNER JOINで書いた最初のSQLと同じ3行を返します。ただし、この書き方ではWHEREの条件を書き忘れてもエラーになりません。条件が無いと、顧客3件と注文3件のすべての組み合わせである9行が返ります。JOIN … ON の形なら、つなぐ条件と絞り込みの条件が別の場所に分かれるので、書き忘れに気づきやすくなります。新しく書くSQLではJOINを使うのがおすすめです。",
+        "links": [{ "label": "すべての組み合わせを、意図して作る（CROSS JOIN）", "href": "/sql/cross-join/" }],
         "code": "SELECT customers.name, orders.id, orders.amount\nFROM customers, orders\nWHERE customers.id = orders.customer_id\nORDER BY orders.id;",
         "resultTable": {
           "headers": [
@@ -511,6 +512,7 @@ export const joinTopics: SqlTopic[] = [
       {
         "heading": "LEFT JOINで注文のない顧客も残す",
         "body": "FROM customersの顧客をすべて残し、条件に合う注文を結びます。中央商事には注文がないので、注文IDと金額はNULLになります。NULLはここでは「対応する注文の値がない」ことを表します。青木商店には2件の注文があるため、結果も2行です。",
+        "links": [{ "label": "両方の表の行をすべて残す（FULL OUTER JOIN）", "href": "/sql/full-outer-join/" }, { "label": "顧客ごとに、最新の1件だけを結び付ける（LATERAL）", "href": "/postgresql/lateral/" }],
         "code": "SELECT customers.name, orders.id, orders.amount\nFROM customers\nLEFT JOIN orders\n  ON customers.id = orders.customer_id\nORDER BY customers.id, orders.id;",
         "resultTable": {
           "headers": [
@@ -627,6 +629,7 @@ export const joinTopics: SqlTopic[] = [
       {
         "heading": "IS NULLで注文のない顧客を探す",
         "body": "LEFT JOINの後でorders.id IS NULLを指定すると、注文と結び付かなかった顧客だけを取り出せます。判定には注文IDのように、元の表でNULLにならない列を使います。ここではorders.idを主キーとしています。",
+        "links": [{ "label": "NOT EXISTS・NOT INで書くときとの違い", "href": "/sql/exists/#vs-not-in" }],
         "code": "SELECT customers.id, customers.name\nFROM customers\nLEFT JOIN orders\n  ON customers.id = orders.customer_id\nWHERE orders.id IS NULL\nORDER BY customers.id;",
         "resultTable": {
           "headers": [
@@ -679,7 +682,9 @@ export const joinTopics: SqlTopic[] = [
     "related": [
       "inner-join",
       "where",
-      "group-by"
+      "group-by",
+      "full-outer-join",
+      "exists"
     ],
     "practiceCategory": "join",
     "practiceQuestionId": "join-03"

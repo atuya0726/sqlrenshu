@@ -44,6 +44,7 @@ export const topic: SqlTopic = {
     },
     {
       heading: 'どちらか一方にしかない行を1回で取り出す',
+      id: 'one-side-only',
       body: '4月だけと5月だけを一度に調べるには、WHEREでa.id IS NULL OR m.id IS NULLと書きます。両方にいる北野と中央は除かれ、青木、大和、村上、白石の4人が残ります。CASEで、どちらにいたかの区分を付けると、結果が読みやすくなります。FULL OUTER JOINだけで、2つの表の差分を両方向で検出できます。',
       code: 'SELECT COALESCE(a.id, m.id) AS id,\n       COALESCE(a.name, m.name) AS name,\n       CASE WHEN m.id IS NULL THEN \'4月のみ\' ELSE \'5月のみ\' END AS status\nFROM april_members AS a\nFULL OUTER JOIN may_members AS m\n  ON a.id = m.id\nWHERE a.id IS NULL OR m.id IS NULL\nORDER BY id;',
       resultTable: { headers: ['id', 'name', 'status'], rows: [['1', '青木', '4月のみ'], ['4', '大和', '4月のみ'], ['5', '村上', '5月のみ'], ['6', '白石', '5月のみ']] },

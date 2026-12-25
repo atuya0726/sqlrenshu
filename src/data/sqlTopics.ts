@@ -17,13 +17,13 @@ export type SqlTopic = {
   sections: {
     heading: string; body: string; code: string; resultTable?: GuideTable;
     table?: GuideTable & { caption?: string }; // SQLより前に置く表。その節だけで使うデータの表には、captionで表の名前を付ける
-    id?: string; // ほかのページからこの節へリンクするときの名前（#の後ろ）。省略時は section-番号
+    id?: string; // ほかのページからこの節へリンクするときの名前（#の後ろ）。省略時は section-番号。名前を付けても #section-番号 で開ける
     links?: GuideLink[]; // 節の最後に置く、続きを読むためのリンク
     failing?: { code: string; error: string }; // 節のSQLに続けて実行するとエラーになる例（制約違反など）。エラー文はテストで照合する
   }[];
   mistakes: { title: string; body: string; code?: string; error?: string }[]; // errorがあるときは、codeがそのエラーになることをテストで照合する
-  notes: { title: string; body: string; code?: string }[];
-  faqs: { question: string; answer: string }[];
+  notes: { title: string; body: string; code?: string; links?: GuideLink[] }[];
+  faqs: { question: string; answer: string; links?: GuideLink[] }[];
   references: { label: string; url: string; description: string }[];
   related: string[];
   seeAlso?: GuideLink[]; // /sql/ 以外の関連ページ（/postgresql/ など）。関連構文の並びに足す
@@ -124,6 +124,7 @@ export const sqlTopics: SqlTopic[] = [
       {
         "heading": "SELECT *で全列を表示する",
         "body": "列を1つずつ書く代わりに*を書くと、表の全列を表示できます。この表ではid・name・department・salaryの4列です。まず表にどんなデータがあるかを確認するときに使えます。",
+        "links": [{ "label": "行の多い表で、先頭の数行だけを見る（LIMIT）", "href": "/sql/limit-offset/" }],
         "code": "SELECT *\nFROM employees;",
         "resultTable": {
           "headers": [
@@ -284,7 +285,8 @@ export const sqlTopics: SqlTopic[] = [
       "where",
       "order-by",
       "inner-join",
-      "distinct"
+      "distinct",
+      "limit-offset"
     ],
     "practiceCategory": "select"
   },

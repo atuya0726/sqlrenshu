@@ -92,7 +92,9 @@ const rules: [pattern: RegExp, explain: (match: RegExpMatchArray, sql: string) =
     return `「${name}」という列はありません。「テーブル」の欄にある名前と、つづりが合っているか見直してください。`;
   }],
   [/^column reference "(.+)" is ambiguous/, ([, name]) => `「${name}」という列が、2つ以上の表にあります。表名.${name} のように、どの表の列かを書きます。`],
-  [/^missing FROM-clause entry for table "(.+)"/, ([, name]) => `「${name}」が FROM にも JOIN にもありません。表を足すか、名前を見直してください。`],
+  [/^missing FROM-clause entry for table "(.+)"/, ([, name], sql) => (/^(old|new)$/.test(name) && /\breturning\b/i.test(codeOnly(sql))
+    ? 'RETURNING で old や new を使えるのは、PostgreSQL 18 からです。ここで動いているのは 17 なので、更新前の値は、先に SELECT で取り出しておきます。'
+    : `「${name}」が FROM にも JOIN にもありません。表を足すか、名前を見直してください。`)],
   [/^invalid reference to FROM-clause entry for table "(.+)"/, ([, name], sql) => (hasAlias(name, codeOnly(sql))
     ? `表に別名を付けたときは、「${name}」ではなく別名で書きます。`
     : `この場所からは「${name}」の列を使えません。FROM や JOIN に書いたサブクエリの中で、横に並べた表の列を使うときは、サブクエリの前に LATERAL を付けます。`)],

@@ -172,6 +172,7 @@ export const orderByTopic: SqlTopic = {
     {
       "heading": "NULLS LASTで未入力を末尾に置く",
       "body": "月給の高い順でも未入力の人を最後にしたい場合は、salary DESC NULLS LASTと書きます。PostgreSQLではDESCだけだとNULLが先頭になるため、この指定が必要です。ここでも同額ならidの小さい順にしています。",
+      "links": [{ "label": "開発、営業、それ以外のように、決めた順番に並べる（CASE）", "href": "/sql/case/#custom-order" }],
       "code": "SELECT id, name, salary\nFROM employees\nORDER BY salary DESC NULLS LAST, id ASC;",
       "resultTable": {
         "headers": [
@@ -211,6 +212,7 @@ export const orderByTopic: SqlTopic = {
     {
       "heading": "LIMITで月給の上位2人を取り出す",
       "body": "前のSQLの末尾にLIMIT 2を足すと、並べた結果の先頭2行だけを取り出せます。この表では北野さんと大和さんです。同額でもidで順番を決めてあるので、上位の行を選ぶ基準が明確です。",
+      "links": [{ "label": "途中の行から取り出す、ページに分けて表示する（LIMITとOFFSET）", "href": "/sql/limit-offset/" }],
       "code": "SELECT id, name, salary\nFROM employees\nORDER BY salary DESC NULLS LAST, id ASC\nLIMIT 2;",
       "resultTable": {
         "headers": [
@@ -265,7 +267,8 @@ export const orderByTopic: SqlTopic = {
   "related": [
     "select",
     "where",
-    "window-functions"
+    "window-functions",
+    "limit-offset"
   ],
   "practiceCategory": "order-by"
 };
@@ -461,6 +464,7 @@ export const whereTopic: SqlTopic = {
     {
       "heading": "LIKEで名前の一部を使って探す",
       "body": "北で始まる名前はLIKE '北%'で探せます。%は0文字以上の任意の文字列を表すため、北野さんが一致します。完全に同じ名前を探す=と、パターンを指定するLIKEを使い分けます。",
+      "links": [{ "label": "途中に含む、大文字と小文字を区別しないなどの探し方（LIKE）", "href": "/sql/like/" }],
       "code": "SELECT name\nFROM employees\nWHERE name LIKE '北%';",
       "resultTable": {
         "headers": [
@@ -476,6 +480,7 @@ export const whereTopic: SqlTopic = {
     {
       "heading": "IS NULLで月給が未入力の人を探す",
       "body": "NULLは通常の値と同じようには比較できないため、salary = NULLとは書きません。未入力かどうかはIS NULLで判定します。今回の表では恵比寿さんだけが残ります。入力済みの人はIS NOT NULLで選べます。",
+      "links": [{ "label": "NULLを0や別の値に置き換える（COALESCE）", "href": "/sql/coalesce/" }],
       "code": "SELECT name, salary\nFROM employees\nWHERE salary IS NULL;",
       "resultTable": {
         "headers": [
@@ -534,7 +539,8 @@ export const whereTopic: SqlTopic = {
     "like",
     "select",
     "order-by",
-    "having"
+    "having",
+    "coalesce"
   ],
   "practiceCategory": "where"
 };
@@ -594,6 +600,7 @@ export const groupByTopic: SqlTopic = {
     {
       "heading": "部署ごとにまとめてCOUNTで人数を数える",
       "body": "GROUP BY departmentで部署が同じ社員をまとめ、COUNT(*)でその人数を数えます。営業は青木さんと中央さんの2人、開発も2人、サポートは1人です。元の5行が部署ごとの3行になります。AS peopleは人数の結果列に付けた名前です。",
+      "links": [{ "label": "グループの中の値を、1つの文字列にまとめる（STRING_AGG）", "href": "/sql/string-agg/#by-group" }],
       "code": "SELECT department, COUNT(*) AS people\nFROM employees\nGROUP BY department;",
       "resultTable": {
         "headers": [
@@ -644,6 +651,7 @@ export const groupByTopic: SqlTopic = {
     {
       "heading": "AVGで部署ごとの平均月給を求める",
       "body": "AVG(salary)は、入力されている月給の合計をその件数で割ります。営業の平均は650000 ÷ 2で325000円、開発は400000円です。NULLを0円として計算するわけではなく、入力値のないサポートは平均もNULLです。",
+      "links": [{ "label": "平均ではなく、部署ごとの中央値を求める（PERCENTILE_CONT）", "href": "/sql/percentile-cont/#by-group" }],
       "code": "SELECT department, AVG(salary) AS average_salary\nFROM employees\nGROUP BY department;",
       "resultTable": {
         "headers": [
@@ -669,6 +677,7 @@ export const groupByTopic: SqlTopic = {
     {
       "heading": "MIN・MAXで部署の月給の幅を見る",
       "body": "MINは最小値、MAXは最大値です。営業では300000円と350000円、開発では全員が同額なので両方とも400000円になります。表示されるのは金額であり、その金額を受け取る社員名ではありません。",
+      "links": [{ "label": "最大の値を持つ行を、ほかの列も付けて取り出す（DISTINCT ON）", "href": "/postgresql/distinct-on/" }],
       "code": "SELECT department,\n  MIN(salary) AS lowest_salary,\n  MAX(salary) AS highest_salary\nFROM employees\nGROUP BY department;",
       "resultTable": {
         "headers": [
@@ -753,6 +762,7 @@ export const groupByTopic: SqlTopic = {
     {
       "heading": "複数列で「部署と月給」の組み合わせ別にまとめる",
       "body": "GROUP BY department, salaryとすると、部署だけでなく月給も同じ社員をまとめます。営業は月給が違うので2グループに分かれ、開発の2人は同じグループです。部署だけの3行から、結果が4行へ増える点に注目してください。",
+      "links": [{ "label": "小計と総計の行も、1回のSELECTで出す（ROLLUP）", "href": "/sql/rollup/" }],
       "code": "SELECT department, salary, COUNT(*) AS people\nFROM employees\nGROUP BY department, salary;",
       "resultTable": {
         "headers": [
@@ -787,6 +797,7 @@ export const groupByTopic: SqlTopic = {
     {
       "heading": "WHEREで集計する社員を先に絞る",
       "body": "月給35万円以上の社員だけを数えるなら、GROUP BYの前にWHEREを書きます。営業の青木さんと、月給が未入力の恵比寿さんが集計対象から外れます。その結果、営業は1人、開発は2人になり、サポートの行はなくなります。",
+      "links": [{ "label": "全体の件数と、条件に合う件数を並べる（FILTER）", "href": "/postgresql/filter/" }],
       "code": "SELECT department, COUNT(*) AS people\nFROM employees\nWHERE salary >= 350000\nGROUP BY department;",
       "resultTable": {
         "headers": [
@@ -816,7 +827,8 @@ export const groupByTopic: SqlTopic = {
   "faqs": [
     {
       "question": "社員名もSELECTに書いてよいですか？",
-      "answer": "部署だけでまとめると、営業の名前を青木と中央のどちらにするか決まりません。この例でnameをそのままSELECTに加えるとエラーになります。社員ごとの行を残したい場合は、ウィンドウ関数のガイドを参照してください。"
+      "answer": "部署だけでまとめると、営業の名前を青木と中央のどちらにするか決まりません。この例でnameをそのままSELECTに加えるとエラーになります。社員ごとの行を残したい場合は、ウィンドウ関数のガイドを参照してください。",
+      "links": [{ "label": "ウィンドウ関数の使い方", "href": "/sql/window-functions/" }]
     },
     {
       "question": "0人の部署も表示できますか？",
@@ -849,8 +861,12 @@ export const groupByTopic: SqlTopic = {
     "having",
     "left-join",
     "window-functions",
-    "distinct"
+    "distinct",
+    "rollup",
+    "string-agg",
+    "percentile-cont"
   ],
+  "seeAlso": [{ "label": "FILTER（PostgreSQL）", "href": "/postgresql/filter/" }],
   "practiceCategory": "group-by"
 };
 
@@ -973,6 +989,7 @@ export const havingTopic: SqlTopic = {
     {
       "heading": "WHEREで月給35万円以上の社員だけを集計する",
       "body": "WHEREとHAVINGの違いを見るため、まずWHEREだけを使います。集計前に社員を絞るので、営業の青木さんは外れます。残った中央さんで営業1人、北野さんと大和さんで開発2人になります。",
+      "links": [{ "label": "1つの集計だけに条件を付ける（FILTER）", "href": "/postgresql/filter/" }],
       "code": "SELECT department, COUNT(*) AS people\nFROM employees\nWHERE salary >= 350000\nGROUP BY department;",
       "resultTable": {
         "headers": [
@@ -1180,6 +1197,7 @@ export const subqueryTopic: SqlTopic = {
     {
       "heading": "INで複数行の候補を条件にする",
       "body": "注文した顧客のIDを内側で取り出すと、1、1、2になります。INはその候補にcustomers.idが含まれるかを調べます。青木商店と北野物産が残り、中央商事は外れます。候補に1が2回あっても、青木商店の結果は1行です。",
+      "links": [{ "label": "候補のどれかより大きい、すべてより大きい行を選ぶ（ANY・ALL）", "href": "/sql/any-all/" }],
       "code": "SELECT id, name\nFROM customers\nWHERE id IN (\n  SELECT customer_id\n  FROM orders\n);",
       "resultTable": {
         "headers": [
@@ -1201,6 +1219,7 @@ export const subqueryTopic: SqlTopic = {
     {
       "heading": "FROMにサブクエリを置いて集計表として使う",
       "body": "内側では注文を顧客IDごとに数えます。顧客1が2件、顧客2が1件の集計表です。この表にtotalsという別名を付け、外側のWHEREで2件以上を選びます。結果は顧客1の1行です。今回はHAVINGでも書けますが、検索結果を表として使う形を確認しましょう。",
+      "links": [{ "label": "集計表に名前を付けて、SELECTの前に出す（WITH）", "href": "/sql/with/" }, { "label": "FROMのサブクエリの中で、前に書いた表の列を使う（LATERAL）", "href": "/postgresql/lateral/" }],
       "code": "SELECT customer_id, order_count\nFROM (\n  SELECT customer_id, COUNT(*) AS order_count\n  FROM orders\n  GROUP BY customer_id\n) AS totals\nWHERE order_count >= 2;",
       "resultTable": {
         "headers": [
@@ -1217,7 +1236,8 @@ export const subqueryTopic: SqlTopic = {
     },
     {
       "heading": "EXISTSの導入：相関で注文の有無を調べる",
-      "body": "内側のWHEREが外側のcustomers.idを参照する相関サブクエリです。注文がある顧客1と2がそれぞれ1行ずつ残ります。条件付きの存在確認やJOINとの使い分けは、関連構文のEXISTS・NOT EXISTSガイドで詳しく学べます。",
+      "body": "内側のWHEREが外側のcustomers.idを参照する相関サブクエリです。注文がある顧客1と2がそれぞれ1行ずつ残ります。条件付きの存在確認やJOINとの使い分けは、EXISTS・NOT EXISTSのガイドで詳しく学べます。",
+      "links": [{ "label": "EXISTSの使い方（条件付きの存在確認、INとの使い分け）", "href": "/sql/exists/" }, { "label": "外側の行ごとに結果が変わるサブクエリ（相関サブクエリ）", "href": "/sql/correlated-subquery/" }],
       "code": "SELECT customers.id, customers.name\nFROM customers\nWHERE EXISTS (\n  SELECT 1\n  FROM orders\n  WHERE orders.customer_id = customers.id\n);",
       "resultTable": {
         "headers": [
@@ -1238,7 +1258,8 @@ export const subqueryTopic: SqlTopic = {
     },
     {
       "heading": "NOT EXISTSの導入：対応する行の不在を調べる",
-      "body": "同じ相関条件にNOT EXISTSを使うと、注文のない顧客3だけが残ります。存在と不在の条件を組み合わせる方法は、関連構文のEXISTS・NOT EXISTSガイドで扱います。",
+      "body": "同じ相関条件にNOT EXISTSを使うと、注文のない顧客3だけが残ります。存在と不在の条件を組み合わせる方法は、EXISTS・NOT EXISTSのガイドで扱います。",
+      "links": [{ "label": "NOT EXISTSで「すべての注文が支払済み」を表す", "href": "/sql/exists/#for-all" }],
       "code": "SELECT customers.id, customers.name\nFROM customers\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM orders\n  WHERE orders.customer_id = customers.id\n);",
       "resultTable": {
         "headers": [
@@ -1258,7 +1279,8 @@ export const subqueryTopic: SqlTopic = {
   "notes": [
     {
       "title": "存在確認の詳しい使い分けは専用ガイドへ",
-      "body": "このページでは、EXISTSを相関サブクエリの入口として扱います。条件付きEXISTS、NOT EXISTSとNOT INのNULLの違い、注文が複数ある場合のJOINとの比較は、関連構文のEXISTS・NOT EXISTSガイドで確認できます。"
+      "body": "このページでは、EXISTSを相関サブクエリの入口として扱います。条件付きEXISTS、NOT EXISTSとNOT INのNULLの違い、注文が複数ある場合のJOINとの比較は、EXISTS・NOT EXISTSのガイドで確認できます。",
+      "links": [{ "label": "NOT EXISTS・NOT IN・LEFT JOINの違い", "href": "/sql/exists/#vs-not-in" }]
     }
   ],
   "faqs": [
@@ -1293,7 +1315,11 @@ export const subqueryTopic: SqlTopic = {
     "select",
     "where",
     "group-by",
-    "inner-join"
+    "inner-join",
+    "with",
+    "correlated-subquery",
+    "any-all",
+    "not-in"
   ],
   "practiceCategory": "subquery"
 };
@@ -1557,6 +1583,7 @@ export const windowFunctionsTopic: SqlTopic = {
     {
       "heading": "DENSE_RANKで次の順位を飛ばさずに付ける",
       "body": "RANKをDENSE_RANKに変えると、同じ売上に同順位を付けつつ、その次を飛ばしません。20万円の2行が3位なのは同じですが、10万円は4位になります。前のRANKの結果と、最後の行の番号を比べてください。",
+      "links": [{ "label": "上位25%を取り出す、4つのグループに分ける（PERCENT_RANK・NTILE）", "href": "/sql/ntile/" }],
       "code": "SELECT id, salesperson, month_no, amount,\n  DENSE_RANK() OVER (ORDER BY amount DESC) AS position\nFROM sales\nORDER BY amount DESC, id;",
       "resultTable": {
         "headers": [
@@ -1608,6 +1635,7 @@ export const windowFunctionsTopic: SqlTopic = {
     {
       "heading": "LAGで前の月の売上を隣に表示する",
       "body": "LAG(amount)は指定順で1行前の売上を返します。担当者ごとに分け、month_no順で計算すると、青木さんの2月には1月の10万円が付きます。各担当者の先頭月は前の行がないのでNULLです。この表は月が連続していますが、欠けた月があると「前の行」は前月とは限りません。",
+      "links": [{ "label": "前月との差を求める、次の月の値を並べる（LAG・LEAD）", "href": "/sql/lag-lead/" }],
       "code": "SELECT id, salesperson, month_no, amount,\n  LAG(amount) OVER (\n    PARTITION BY salesperson ORDER BY month_no\n  ) AS previous_amount\nFROM sales\nORDER BY id;",
       "resultTable": {
         "headers": [
@@ -1659,6 +1687,7 @@ export const windowFunctionsTopic: SqlTopic = {
     {
       "heading": "SUMとROWSで月ごとの累計を求める",
       "body": "担当者ごとに月順で足し上げます。ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROWは「先頭行から今の行まで」という計算範囲です。青木さんは10、30、50万円、北野さんは30、70万円となり、担当者が変わると累計も別になります。",
+      "links": [{ "label": "計算する範囲の決め方（ROWSとRANGEの違い、移動平均）", "href": "/sql/window-frame/" }],
       "code": "SELECT id, salesperson, month_no, amount,\n  SUM(amount) OVER (\n    PARTITION BY salesperson ORDER BY month_no\n    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n  ) AS running_total\nFROM sales\nORDER BY id;",
       "resultTable": {
         "headers": [
@@ -1760,8 +1789,9 @@ export const windowFunctionsTopic: SqlTopic = {
     },
     {
       "heading": "順位を条件にするには外側のWHEREで絞る",
+      "id": "top-n",
       "body": "ウィンドウ関数の結果は、同じSELECTのWHEREでは条件にできません。まず内側で売上順のpositionを付け、その結果にrankedという名前を付けます。外側でposition <= 2とすると、40万円と30万円の2行が残ります。",
-      "links": [{ "label": "ROW_NUMBERで、重複した行を1件だけ残して削除する", "href": "/sql/distinct/#delete-duplicates" }],
+      "links": [{ "label": "ROW_NUMBERで、重複した行を1件だけ残して削除する", "href": "/sql/distinct/#delete-duplicates" }, { "label": "グループごとに、1位の行だけを取り出す（DISTINCT ON）", "href": "/postgresql/distinct-on/" }, { "label": "グループごとに、上位2件を取り出す（LATERAL）", "href": "/postgresql/lateral/" }],
       "code": "SELECT id, salesperson, month_no, amount, position\nFROM (\n  SELECT id, salesperson, month_no, amount,\n    ROW_NUMBER() OVER (ORDER BY amount DESC, id) AS position\n  FROM sales\n) AS ranked\nWHERE position <= 2\nORDER BY position;",
       "resultTable": {
         "headers": [
@@ -1831,7 +1861,11 @@ export const windowFunctionsTopic: SqlTopic = {
   "related": [
     "group-by",
     "order-by",
-    "subquery"
+    "subquery",
+    "lag-lead",
+    "window-frame",
+    "ntile"
   ],
+  "seeAlso": [{ "label": "DISTINCT ON（PostgreSQL）", "href": "/postgresql/distinct-on/" }],
   "practiceCategory": "window-functions"
 };

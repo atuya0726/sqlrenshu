@@ -53,6 +53,7 @@ export const topic: SqlTopic = {
     },
     {
       heading: 'GROUP BYで部署ごとの中央値を求める',
+      id: 'by-group',
       body: "GROUP BYと組み合わせると、グループごとの中央値が出ます。営業は5件の3番目の300000円、開発は435000円です。1文で複数グループの中央値を比べられます。",
       code: 'SELECT dept, percentile_cont(0.5) WITHIN GROUP (ORDER BY salary)\nFROM staff\nGROUP BY dept\nORDER BY min(id);',
       resultTable: { headers: ['dept', 'percentile_cont'], rows: [['営業', '300000'], ['開発', '435000']] },

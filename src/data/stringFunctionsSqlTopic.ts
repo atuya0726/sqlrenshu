@@ -55,6 +55,7 @@ export const stringFunctionsTopic: SqlTopic = {
     {
       "heading": "||とCONCATで姓と名をつなぐ：NULLの扱いを比較する",
       "body": "||は左右の文字列を連結します。青木さんの姓と名は青木太郎になります。ただし、片方がNULLなら結果もNULLです。PostgreSQLのCONCATはNULLの引数を読み飛ばすため、名がNULLの北野さんは北野になります。空文字の名を持つ中央さんはどちらも中央です。両方NULLのID5は||ならNULL、CONCATなら空文字です。区切り文字は自動では入らず、必要なら引数に書きます。",
+      "links": [{ "label": "複数の行の値を、1つの文字列につなぐ（STRING_AGG）", "href": "/sql/string-agg/" }],
       "code": "SELECT *, last_name || first_name, CONCAT(last_name, first_name)\nFROM registrations;",
       "resultTable": {
         "headers": [
@@ -112,6 +113,7 @@ export const stringFunctionsTopic: SqlTopic = {
     {
       "heading": "SUBSTRINGで指定位置から文字を切り出す",
       "body": "SUBSTRING(product_code FROM 1 FOR 2)は、1文字目から2文字を取り出します。先頭は0ではなく1です。AB-001はAB、日本語の日用品-004は日用になります。位置と長さはバイト数ではなく文字数です。ID2は先頭に空白があるので、結果は空白とCの2文字です。この段階では前後の空白を削っていません。NULLのコードは結果もNULLです。",
+      "links": [{ "label": "位置ではなく、パターンに合う部分を取り出す（正規表現）", "href": "/sql/regexp/#extract" }],
       "code": "SELECT *, SUBSTRING(product_code FROM 1 FOR 2)\nFROM registrations;",
       "resultTable": {
         "headers": [
@@ -163,6 +165,7 @@ export const stringFunctionsTopic: SqlTopic = {
     {
       "heading": "TRIMで前後の空白を取り除く",
       "body": "TRIM(product_code)は、既定では前後の半角スペースを取り除きます。ID2の「 CD-002 」はCD-002になります。中央のハイフンや文字を削る処理ではありません。内部の空白も残ります。元のproduct_codeは変わらず、加工した値だけが追加されます。NULLを渡すと結果もNULLです。",
+      "links": [{ "label": "空文字をNULLに変える（NULLIF）", "href": "/sql/nullif/" }],
       "code": "SELECT *, TRIM(product_code)\nFROM registrations;",
       "resultTable": {
         "headers": [
@@ -214,6 +217,7 @@ export const stringFunctionsTopic: SqlTopic = {
     {
       "heading": "REPLACEで指定した文字列をすべて置き換える",
       "body": "REPLACE(product_code, '-', '')は、コード中のハイフンをすべて空文字に置き換えます。AB-001はAB001、ハイフンが2つあるAB --003もAB 003になります。ID2はハイフンだけが消え、前後の空白は残ります。置換先に空文字を指定すると、対象の部分文字列を削除できます。NULLのコードは結果もNULLです。",
+      "links": [{ "label": "数字以外をすべて消すなど、パターンで置き換える（regexp_replace）", "href": "/sql/regexp/#replace" }],
       "code": "SELECT *, REPLACE(product_code, '-', '')\nFROM registrations;",
       "resultTable": {
         "headers": [
@@ -305,7 +309,9 @@ export const stringFunctionsTopic: SqlTopic = {
     "select",
     "coalesce",
     "where",
-    "group-by"
+    "group-by",
+    "regexp",
+    "string-agg"
   ],
   "practiceCategory": "string-functions"
 };

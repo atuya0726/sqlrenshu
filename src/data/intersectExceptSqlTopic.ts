@@ -81,6 +81,7 @@ export const intersectExceptTopic: SqlTopic = {
     {
       "heading": "EXCEPTで左側だけにある行を選ぶ",
       "body": "EXCEPTは、左側の結果から右側にもある行を除き、残った行の重複も除きます。店舗から通販の行を除くと、店舗だけにある顧客2と3が残ります。顧客1とNULLは右にもあるので残りません。左右を逆にすれば通販だけの顧客4となり、結果が変わります。",
+      "links": [{ "label": "どちらか一方にしかない行を、1回で取り出す（FULL OUTER JOIN）", "href": "/sql/full-outer-join/#one-side-only" }],
       "code": "SELECT *\nFROM store_purchases\nEXCEPT\nSELECT *\nFROM online_purchases;",
       "resultTable": {
         "headers": [

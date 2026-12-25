@@ -39,6 +39,7 @@ export const topic: SqlTopic = {
     },
     {
       heading: '->>の結果は数値にキャストして比べる',
+      id: 'cast',
       body: "->>で取り出した値は、元が数値でもtextです。価格を数値として比べるには、(attrs ->> 'price')::integerのようにキャストします。5000円以上の商品は、ノートPC、モニター、キーボードの3件です。マウス（2500円）は除かれます。キャストを忘れて文字列のまま比べると、辞書順の比較になり結果が変わります（よくある間違いで確認します）。",
       code: "SELECT id, name\nFROM products\nWHERE (attrs ->> 'price')::integer >= 5000\nORDER BY id;",
       resultTable: { headers: ["id","name"], rows: [["1","ノートPC"],["3","モニター"],["4","キーボード"]] },

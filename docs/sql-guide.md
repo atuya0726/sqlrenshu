@@ -81,8 +81,8 @@ type SqlTopic = {
     code: string;            // bodyと一対一になるコード例
     table?: GuideTable & { caption?: string }; // SQLより前に置く表。演算子一覧など。その節だけで使うデータの表には、captionで表の名前を付ける
     resultTable?: GuideTable; // SQLの直後に表示する実行結果
-    id?: string;             // ほかのページからこの節へリンクするときの名前（/sql/distinct/#join の join）。公開後は変えない
-    links?: { label: string; href: string }[]; // 節の最後に置く、続きを読むためのリンク。labelには行き先で何が分かるかを書く
+    id?: string;             // ほかのページからこの節へリンクするときの名前（/sql/distinct/#join の join）。公開後は変えない。付けても #section-番号 で開ける
+    links?: { label: string; href: string }[]; // 節の最後に置く、続きを読むためのリンク。labelには行き先で何が分かるかを書く。notes、faqs、/postgresql/ の examples・alternatives・faqs にも置ける
   }[];
   mistakes: { title: string; body: string; code?: string; error?: string }[]; // 実害のある間違いだけ。codeがエラーになる例はerrorにエラー文を書く（テストで照合）
   notes: {
@@ -150,7 +150,11 @@ SELECTを参考にした最小形は次のとおり。
 
 2026-11-13以降に追加する構文は、1構文1ファイルで置く。`src/data/topics/{slug}.ts`が`topic`（SqlTopic）と`fixture`（元の表を作るSQLと表示確認用のSELECT）を、`src/questions/topics/{slug}.ts`が`entries`（`buildExerciseEntries`の結果）をexportすれば、ガイド・演習・テストへ自動で登録される。掲載順とカテゴリ名は`src/lib/categories.ts`の`categoryLabels`・`practiceOrder`・`extraTopicSlugs`に追加し、`src/lib/types.ts`の`QuestionCategory`にもslugを足す。更新系の構文は`extraDmlSlugs`にも加える。一覧ページの見出しは`practiceGroups`で決まるので、新しいslugはどれかの見出しの`slugs`にも加える（`practiceOrder`と同じ順。`src/lib/categories.test.ts`が漏れを検出する）。
 
-新しいガイドには、関係の深いガイド3本以上の節からも`links`でリンクする。一覧ページからしかリンクの無いガイドは、読む人にも検索エンジンにも見つけてもらいにくい。行き先のページと節があるかは`src/data/guideLinks.test.ts`が検査する。
+新しいガイドには、関係の深いガイド3本以上からリンクする（節やTipsの`links`か、`related`）。一覧ページからしかリンクの無いガイドは、読む人にも検索エンジンにも見つけてもらいにくい。行き先のページと節があること、どのガイドも3本以上からリンクされていることは、`src/data/guideLinks.test.ts`が検査する。本文で「〜のガイドで説明しています」と書いたら、その場所に`links`を置く。
+
+節は、できるだけ最後に足す。途中に足すと、後ろの節の`#section-番号`がずれる。Googleの検索結果には`/sql/full-outer-join/#section-3`のような節への直接のリンクが出ている（2026-12-25の時点で full-outer-join、date-arithmetic、like、union）。
+
+リンクを足しただけのページは、`src/pages/sitemap.xml.ts`の`linkedPaths`にパスと日付を足す。sitemapの更新日だけが進み、画面の「最終更新日」は変わらない。本文を変えたときは`updatedPaths`に足す。
 
 `sqlTopics`へ追加すると、詳細ページ、SQLガイド一覧、トップページ、サイトマップ、パンくず、TechArticle・FAQ構造化データへ自動的に反映される。
 

@@ -57,6 +57,8 @@ const cases: [sql: string, expected: string][] = [
   ['SELECT * FROM items WHERE name = "あ";', "'あ' のように"],
   ['SELECT id AS number FROM items WHERE number = 1;', 'SELECT で付けた別名'],
   ['UPDATE items SET foo = 1;', '表「items」に「foo」という列はありません'],
+  ["UPDATE items SET name = 'x' RETURNING old.name, new.name;", 'PostgreSQL 18 からです'],
+  ['SELECT old.name FROM items;', '「old」が FROM にも JOIN にもありません'],
   ['ALTER TABLE items ADD COLUMN name text;', '「name」という列がすでにあります'],
   ['DROP TABLE nothing;', 'DROP TABLE IF EXISTS nothing'],
   ['DROP INDEX nothing;', '「nothing」というインデックスはありません'],

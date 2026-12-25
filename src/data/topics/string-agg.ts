@@ -38,6 +38,7 @@ export const topic: SqlTopic = {
     },
     {
       heading: 'GROUP BYで商品ごとにまとめる',
+      id: 'by-group',
       body: "GROUP BYと組み合わせると、グループごとに1つの文字列ができます。りんごは3件、みかんは1件、バナナは1件が連結されます。みかんは2行ありますが、1行はタグがNULLなので連結に入らず「果物」だけになります。ぶどうはNULLしかないので、結果もNULLです。",
       code: "SELECT product, string_agg(tag, ', ' ORDER BY id)\nFROM product_tags\nGROUP BY product\nORDER BY min(id);",
       resultTable: {

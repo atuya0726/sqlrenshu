@@ -4,6 +4,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import SqlPlayground from '@/components/SqlPlayground.astro';
 import AdSlot from '@/components/AdSlot.astro';
 import CodeBlock from '@/components/CodeBlock.astro';
+import GuideLinks from '@/components/GuideLinks.astro';
 import GuideTable from '@/components/GuideTable.astro';
 import SqlTerms from '@/components/SqlTerms.astro';
 import { guideSandboxHref } from '@/data/guideSamples';
@@ -51,7 +52,7 @@ const jsonLd = [
         <h2 id="syntax">{syntaxHeading}</h2>
         {topic.syntaxGuide && <><div class="not-prose mt-4"><CodeBlock code={topic.syntaxGuide.form} /></div><p>{topic.syntaxGuide.body}</p></>}
         <div class="not-prose mt-4"><CodeBlock code={topic.syntax} sandboxHref={sandboxHref(topic.syntax)} /></div>
-        {topic.sections.map((section, index) => <><h2 id={guideSectionId(section, index)}>{section.heading}</h2><p><SqlTerms text={section.body} /></p>
+        {topic.sections.map((section, index) => <><h2 id={guideSectionId(section, index)}>{section.id && <span id={`section-${index + 1}`}></span>}{section.heading}</h2><p><SqlTerms text={section.body} /></p>
           {section.table?.caption && <GuideTable table={section.table} caption={section.table.caption} />}
           {section.table && !section.table.caption && <div class="not-prose mt-5 overflow-x-auto rounded-xl border border-line">
             <table class="w-full border-collapse text-sm">
@@ -66,7 +67,7 @@ const jsonLd = [
             <div class="mt-3"><CodeBlock code={section.failing.code} /></div>
             <p class="mt-3 text-sm text-muted">エラー：<code>{section.failing.error}</code></p>
           </div>}
-          {section.links && <div class="not-prose mt-5 space-y-2 text-sm">{section.links.map((link) => <p><a class="link" href={link.href}>{link.label} →</a></p>)}</div>}
+          <GuideLinks links={section.links} />
         </>)}
         {topic.notes.map((note, index) => <aside id={index === 0 ? 'tips' : undefined} class="not-prose mt-8 border-l-4 border-brand py-1 pl-5">
           <p class="flex items-center gap-2 font-mono text-sm font-semibold text-brand">
@@ -75,6 +76,7 @@ const jsonLd = [
           </p>
           <p class="mt-2 leading-7 text-muted"><SqlTerms text={note.body} /></p>
           {note.code && <div class="mt-4"><CodeBlock code={note.code} sandboxHref={sandboxHref(note.code)} /></div>}
+          <GuideLinks links={note.links} class="mt-3" />
         </aside>)}
         {topic.mistakes.length > 0 && <><h2 id="mistakes">{topic.label}でよくある間違い</h2>
           <div class="not-prose space-y-5">{topic.mistakes.map((mistake) => <div class="rounded-xl border border-line p-5">
@@ -95,7 +97,7 @@ const jsonLd = [
         <h2>関連構文</h2><div class="not-prose mt-3 flex flex-wrap gap-2">{topic.related.map((slug) => <a class="chip focus-ring" href={`/sql/${slug}/`}>{sqlTopicBySlug[slug]?.label ?? slug}</a>)}{topic.seeAlso?.map((link) => <a class="chip focus-ring" href={link.href}>{link.label}</a>)}</div>
         <h2>{topic.label}についてよくある質問</h2>
         <dl class="not-prose mt-4 divide-y divide-line border-y border-line">
-          {topic.faqs.map((faq) => <div class="py-5"><dt class="font-medium">{faq.question}</dt><dd class="mt-2 text-sm leading-7 text-muted">{faq.answer}</dd></div>)}
+          {topic.faqs.map((faq) => <div class="py-5"><dt class="font-medium">{faq.question}</dt><dd class="mt-2 text-sm leading-7 text-muted">{faq.answer}<GuideLinks links={faq.links} class="mt-2" /></dd></div>)}
         </dl>
         <h2>参考文献</h2>
         <ul>{topic.references.map((reference) => <li><a class="link" href={reference.url} rel="noreferrer">{reference.label}</a> — {reference.description}</li>)}</ul>

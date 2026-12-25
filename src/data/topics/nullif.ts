@@ -37,12 +37,14 @@ export const topic: SqlTopic = {
     },
     {
       heading: 'NULLIFで0除算のエラーを避ける',
+      id: 'division-by-zero',
       body: '整数や数値を0で割ると、PostgreSQLはエラーを返して問い合わせ全体を止めます。分母をNULLIF(visitors, 0)にすると、visitorsが0の行だけ分母がNULLになり、結果もNULLになります。来店者1人あたりの売上は、青木店3000、北野店NULL、中央店3529、大和店2500、富士店0です。中央店の60000÷17は、整数どうしの割り算なので小数点以下が切り捨てられます。',
       code: 'SELECT name, sales / NULLIF(visitors, 0) AS per_visitor\nFROM shops\nORDER BY id;',
       resultTable: { headers: ['name', 'per_visitor'], rows: [['青木店', '3000'], ['北野店', 'NULL'], ['中央店', '3529'], ['大和店', '2500'], ['富士店', '0']] },
     },
     {
       heading: 'COALESCEと組み合わせて空文字を既定値に置き換える',
+      id: 'with-coalesce',
       body: "COALESCEはNULLを別の値に置き換えますが、空文字はNULLではないため置き換わりません。先にNULLIFで空文字をNULLにしてから、COALESCEで「未登録」に置き換えます。北野（空文字）と中央（NULL）は未登録になり、青木の電話番号と大和の「不明」はそのまま残ります。NULLIFが「値をNULLにする」側、COALESCEが「NULLを値にする」側です。",
       code: "SELECT id, name, COALESCE(NULLIF(phone, ''), '未登録') AS phone\nFROM contacts\nORDER BY id;",
       resultTable: { headers: ['id', 'name', 'phone'], rows: [['1', '青木', '090-1111-2222'], ['2', '北野', '未登録'], ['3', '中央', '未登録'], ['4', '大和', '不明']] },

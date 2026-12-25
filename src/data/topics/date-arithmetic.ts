@@ -94,7 +94,9 @@ export const topic: SqlTopic = {
     },
     {
       heading: '月初と月末を求める',
+      id: 'month-end',
       body: '月初は DATE_TRUNC(\'month\', 日付) で求めます。月末は、月初に1か月を足して1日を引きます。2月の契約は2月28日、1月と3月は31日になり、月ごとの日数を自分で判定せずに済みます。DATE_TRUNCはtimestampを返すので ::date で日付に戻しています。月ごとの集計での使い方は、月別集計・DATE_TRUNCのガイドで扱います。',
+      links: [{ label: '月ごとに件数や売上を集計する（DATE_TRUNC）', href: '/sql/date-trunc/' }],
       code: "SELECT id, DATE_TRUNC('month', start_date)::date AS month_start,\n  (DATE_TRUNC('month', start_date) + INTERVAL '1 month' - INTERVAL '1 day')::date AS month_end\nFROM contracts\nORDER BY id;",
       resultTable: {
         headers: ['id', 'month_start', 'month_end'],
@@ -142,6 +144,7 @@ export const topic: SqlTopic = {
     {
       question: '日付で絞り込む方法と何が違いますか？',
       answer: 'このページは日付を計算して値を作る方法です。日付で行を選ぶ条件の書き方は、日付で絞り込むガイドで扱います。',
+      links: [{ label: '日付で絞り込む書き方', href: '/sql/date-filter/' }],
     },
   ],
   references: [

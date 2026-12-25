@@ -48,6 +48,7 @@ export const topic: SqlTopic = {
     },
     {
       heading: '枠を作ってLEFT JOINで売上0の日も表示する',
+      id: 'zero-rows',
       body: '売上表だけをGROUP BYすると、売上がない日は行そのものがなく、結果に現れません。そこで、店舗×日付の枠をCROSS JOINで作り、その枠にsalesをLEFT JOINします。ONには店舗と日付の両方の対応を書きます。売上がない組み合わせはamountがNULLなので、SUMの結果をCOALESCEで0にします。新宿の4月1日は2件の売上の合計18,000円で、4月2日は両店舗とも0円です。',
       code: 'SELECT s.name, d.day, COALESCE(SUM(x.amount), 0) AS total\nFROM stores AS s\nCROSS JOIN days AS d\nLEFT JOIN sales AS x\n  ON x.store_id = s.id\n AND x.sold_on = d.day\nGROUP BY s.id, s.name, d.day\nORDER BY s.id, d.day;',
       resultTable: { headers: ['name', 'day', 'total'], rows: [['渋谷', '2026-04-01', '12000'], ['渋谷', '2026-04-02', '0'], ['渋谷', '2026-04-03', '8000'], ['新宿', '2026-04-01', '18000'], ['新宿', '2026-04-02', '0'], ['新宿', '2026-04-03', '0']] },

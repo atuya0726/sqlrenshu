@@ -41,6 +41,7 @@ export const topic: SqlTopic = {
     {
       heading: "= ANY(配列)でタグを1つ指定して検索する",
       body: "'join' = ANY(tags)は、tagsのどれかの要素がjoinと等しいときにtrueになります。左辺に探したい値、右辺に配列を置く形です。JOIN解説とウィンドウ関数の2件が一致します。1つのタグで絞り込む場面では、この書き方が最も読みやすくなります。逆にANY(tags) = 'join'のように左右を入れ替えることはできません。",
+      links: [{ label: '配列ではなく、サブクエリの結果と比べる（ANY・ALL）', href: '/sql/any-all/' }],
       code: "SELECT id, title\nFROM articles\nWHERE 'join' = ANY(tags)\nORDER BY id;",
       resultTable: { headers: ["id","title"], rows: [["2","JOIN解説"],["4","ウィンドウ関数"]] },
     },
@@ -74,6 +75,7 @@ export const topic: SqlTopic = {
     {
       title: 'array_aggで行を配列に戻す',
       body: 'unnestの反対がarray_aggです。展開して加工した行を、GROUP BYの単位ごとに配列へまとめ直せます。ORDER BYを付けると要素の順序も決められます。下のSQLは、各記事のタグを辞書順に並べ替えて配列に戻します。tagsが空の下書きは展開で0行になるため、結果に現れません。',
+      links: [{ label: '行をまとめるときの、並び順・重複・NULLの扱い（ARRAY_AGG）', href: '/sql/string-agg/' }],
       code: "SELECT a.id, array_agg(tag ORDER BY tag) AS sorted_tags\nFROM articles AS a, unnest(a.tags) AS tag\nGROUP BY a.id\nORDER BY a.id;",
     },
     {

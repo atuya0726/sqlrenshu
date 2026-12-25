@@ -164,6 +164,7 @@ export const existsTopic: SqlTopic = {
     },
     {
       "heading": "NOT EXISTS・NOT IN・LEFT JOIN ... IS NULLの違い",
+      "id": "vs-not-in",
       "body": "未注文の中央商事は、NOT EXISTSとLEFT JOINで注文の主キーo.idがNULLになる行を残す方法で求められます。NOT INでも候補からNULLを除けば同じ顧客が残ります。このデータのようにcustomer_idにNULLがあると、除かないNOT INは中央商事に対して不明になり、WHEREを通る行は0件です。",
       "code": "SELECT\n  ARRAY(SELECT c.name FROM customers c\n        WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)) AS not_exists,\n  ARRAY(SELECT c.name FROM customers c LEFT JOIN orders o ON o.customer_id = c.id\n        WHERE o.id IS NULL) AS left_join,\n  ARRAY(SELECT c.name FROM customers c\n        WHERE c.id NOT IN (SELECT customer_id FROM orders WHERE customer_id IS NOT NULL)) AS not_in_fixed,\n  ARRAY(SELECT c.name FROM customers c\n        WHERE c.id NOT IN (SELECT customer_id FROM orders)) AS not_in_with_null;",
       "resultTable": {
@@ -280,6 +281,7 @@ export const existsTopic: SqlTopic = {
     },
     {
       "heading": "NOT EXISTSで「すべての注文が支払済み」を表す",
+      "id": "for-all",
       "body": "支払済み以外の注文が1件もない顧客を選びます。statusのNULLも未払いとして扱います。青木商店に加え、反例自体がない未注文の中央商事も残ります。注文した顧客だけに限定するなら、注文の存在を調べるEXISTSもANDで加えます。",
       "code": "SELECT c.id, c.name\nFROM customers c\nWHERE NOT EXISTS (\n  SELECT 1 FROM orders o\n  WHERE o.customer_id = c.id\n    AND o.status IS DISTINCT FROM 'paid'\n)\nORDER BY c.id;",
       "resultTable": {

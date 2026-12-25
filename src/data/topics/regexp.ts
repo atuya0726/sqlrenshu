@@ -47,18 +47,21 @@ export const topic: SqlTopic = {
     },
     {
       heading: 'LIKEでは書けない形式チェックは正規表現を使う',
+      id: 'format-check',
       body: "「0で始まり、数字が1〜3桁、ハイフン、3〜4桁、ハイフン、4桁」のような桁数と文字種の指定は、LIKEでは書けません。正規表現なら[0-9]{3,4}のように繰り返し回数を指定できます。青木商店、北野物産、大和食品は形式に合いますが、中央商事の0120-333-444は最後が3桁なのでfalseです。単純な前方一致や部分一致ならLIKEのほうが短く読みやすいので、パターンが%と_で足りるかを先に考えます。",
       code: "SELECT\n  id,\n  phone,\n  phone ~ '^0[0-9]{1,3}-[0-9]{3,4}-[0-9]{4}$' AS valid_format\nFROM customers\nORDER BY id;",
       resultTable: { headers: ["id","phone","valid_format"], rows: [["1","03-1234-5678","true"],["2","090-1111-2222","true"],["3","0120-333-444","false"],["4","06-9876-5432","true"],["5","不明","false"],["6","NULL","NULL"]] },
     },
     {
       heading: "regexp_replaceで一致した部分を置き換える（gフラグ）",
+      id: 'replace',
       body: "regexp_replace(phone, '[^0-9]', '', 'g')は、数字以外（[^0-9]）の文字を空文字に置き換え、数字だけにします。第4引数のgは、一致した部分をすべて置き換えるフラグです。gがないと最初の1か所だけが置き換わり、03-1234-5678なら最初のハイフンだけが消えて031234-5678になります。「不明」は数字を含まないので空文字になり、NULLの電話番号は置換してもNULLです。",
       code: "SELECT id, regexp_replace(phone, '[^0-9]', '', 'g') AS digits\nFROM customers\nORDER BY id;",
       resultTable: { headers: ["id","digits"], rows: [["1","0312345678"],["2","09011112222"],["3","0120333444"],["4","0698765432"],["5",""],["6","NULL"]] },
     },
     {
       heading: "substring(文字列 from パターン)で一部を取り出す",
+      id: 'extract',
       body: "substring(email from '@(.+)$')は、パターンに一致した部分を取り出します。カッコ（）がある場合は、カッコの中に一致した部分だけが返り、ここでは@より後ろのドメインです。aoki@Example.comならExample.comが取り出せます。パターンに一致しない行はNULLになります。複数のカッコの部分をまとめて取り出したいときは、regexp_matchが配列で返します。",
       code: "SELECT id, substring(email from '@(.+)$') AS domain\nFROM customers\nORDER BY id;",
       resultTable: { headers: ["id","domain"], rows: [["1","Example.com"],["2","example.co.jp"],["3","example.com"],["4","EXAMPLE.COM"],["5","sample.org"],["6","example.com"]] },

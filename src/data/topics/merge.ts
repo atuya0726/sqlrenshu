@@ -66,6 +66,7 @@ export const topic: SqlTopic = {
     {
       heading: 'INSERT ... ON CONFLICTとの使い分け',
       body: '追加と更新だけで済み、一意な列（主キーなど）の重複で判定できるなら、INSERT ... ON CONFLICT DO UPDATE でも同じ結果になります。この例では1つ目の節と同じ表になります。MERGEはON条件を自由に書け、DELETEや条件つきのWHENも使えますが、ON CONFLICTは一意制約・一意インデックスが前提です。公式ドキュメントでは、ON CONFLICT DO UPDATEは同時実行でも「追加か更新のどちらか」を保証すると説明されています。MERGEはこの保証を持たないため、同時に実行される追加が多い処理ではON CONFLICTを検討します。',
+      links: [{ label: 'ON CONFLICTの使い方（DO NOTHING、DO UPDATE、EXCLUDED）', href: '/postgresql/on-conflict/' }],
       code: "INSERT INTO products (id, name, stock)\nSELECT id, name, qty FROM arrivals\nON CONFLICT (id) DO UPDATE\n  SET stock = products.stock + EXCLUDED.stock;\n\n" + select,
       resultTable: { headers, rows: [['1', 'ノート', '50'], ['2', 'ペン', '120'], ['3', '消しゴム', '40'], ['4', '定規', '30'], ['5', '付箋', '60']] },
     },
@@ -122,5 +123,6 @@ export const topic: SqlTopic = {
     },
   ],
   related: ['insert', 'update', 'delete', 'insert-select', 'update-from', 'delete-using'],
+  seeAlso: [{ label: 'ON CONFLICT（PostgreSQL）', href: '/postgresql/on-conflict/' }],
   practiceCategory: 'merge',
 };

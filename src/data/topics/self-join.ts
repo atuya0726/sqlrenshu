@@ -61,6 +61,7 @@ export const topic: SqlTopic = {
     {
       heading: '上司の上司まで2段階でたどる',
       body: '上司の上司を知るには、同じ表をもう1回結合して、e、m、gの3役にします。mは直属の上司、gはその上司です。大和は北野の部下で、北野の上司は青木なので、2段階上は青木です。青木と、青木の直属の部下である北野と中央は、2段階上がいないのでNULLになります。段階が増えるたびに結合を足すため、深さが決まっていない階層は再帰CTEが向きます。',
+      links: [{ label: '何段階あるか分からない階層を、最後までたどる（WITH RECURSIVE）', href: '/sql/with-recursive/#hierarchy' }],
       code: 'SELECT e.name, m.name AS manager, g.name AS grand_manager\nFROM employees AS e\nLEFT JOIN employees AS m\n  ON e.manager_id = m.id\nLEFT JOIN employees AS g\n  ON m.manager_id = g.id\nORDER BY e.id;',
       resultTable: { headers: ['name', 'manager', 'grand_manager'], rows: [['青木', 'NULL', 'NULL'], ['北野', '青木', 'NULL'], ['中央', '青木', 'NULL'], ['大和', '北野', '青木'], ['村上', '中央', '青木']] },
     },

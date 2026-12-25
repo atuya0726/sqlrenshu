@@ -40,12 +40,14 @@ export const topic: SqlTopic = {
     {
       heading: 'OFFSETで先頭の行を飛ばしてページングする',
       body: 'OFFSETは、返す前に飛ばす行数です。1ページ3件とすると、1ページ目はOFFSET 0、2ページ目はOFFSET 3、3ページ目はOFFSET 6です。ここではLIMIT 3 OFFSET 3で、idが4・5・6の行を取り出します。OFFSETで飛ばした行はLIMITの件数に含まれません。ページ番号pのOFFSETは（p - 1）× 件数で求められます。',
+      links: [{ label: '並べたときに真ん中へ来る値（中央値）を求める（PERCENTILE_CONT）', href: '/sql/percentile-cont/' }],
       code: 'SELECT *\nFROM items\nORDER BY id\nLIMIT 3 OFFSET 3;',
       resultTable: { headers: ['id', 'name', 'price'], rows: [['4', '消しゴム', '100'], ['5', '付箋', '200'], ['6', '鉛筆', '150']] },
     },
     {
       heading: '価格の高い上位3件を取り出し、同額はidで順序を決める',
       body: '上位N件は、ORDER BYで並べ替えてからLIMITで切ります。ところがpriceの降順だけだと、300円の3件（ノート・定規・ハサミ）の順序が決まりません。400円のファイルの次に、この3件のうちどれが2位と3位に入るかが実行ごとに変わる可能性があります。ORDER BY price DESC, idのように重複しない列を最後に足すと、順序が一意になります。結果はファイル、ノート、定規です。',
+      links: [{ label: '件数ではなく、上位25%を取り出す（PERCENT_RANK）', href: '/sql/ntile/#top-percent' }, { label: 'グループごとに、上位2件を取り出す（LATERAL）', href: '/postgresql/lateral/' }],
       code: 'SELECT *\nFROM items\nORDER BY price DESC, id\nLIMIT 3;',
       resultTable: { headers: ['id', 'name', 'price'], rows: [['7', 'ファイル', '400'], ['1', 'ノート', '300'], ['3', '定規', '300']] },
     },

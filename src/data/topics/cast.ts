@@ -38,6 +38,7 @@ export const topic: SqlTopic = {
     {
       heading: '::演算子でnumericに変換する',
       body: '値::型は、PostgreSQL独自の短い書き方で、CASTと同じ変換をします。単価のtextを小数が扱えるnumericに変換すると、1200.50は1200.5、80.25は80.25の数値になります（numericの値は末尾の0を省いて表示しています）。::はPostgreSQLの書き方なので、他のDBでも動かしたいSQLにはCASTを使います。',
+      links: [{ label: '表の列の型そのものを変える（ALTER TABLE）', href: '/sql/alter-table/#change-type' }],
       code: 'SELECT id, price::numeric AS price_num\nFROM raw_orders\nORDER BY id;',
       resultTable: { headers: ['id', 'price_num'], rows: [['1', '1200.5'], ['2', '300'], ['3', '80.25']] },
     },
@@ -50,6 +51,7 @@ export const topic: SqlTopic = {
     {
       heading: '整数どうしの割り算は小数点以下が切り捨てになる',
       body: '正解数÷問題数の割合を求めるときに、integerどうしの割り算は整数の結果になり、小数点以下が切り捨てられます。7÷10も8÷9も1÷3も0になり、10÷10だけが1です。エラーにはならないため、気付かずに間違った割合を使いがちです。',
+      links: [{ label: '0で割るとエラーになるのを防ぐ（NULLIF）', href: '/sql/nullif/#division-by-zero' }],
       code: 'SELECT name, correct / total AS ratio\nFROM exam\nORDER BY id;',
       resultTable: { headers: ['name', 'ratio'], rows: [['青木', '0'], ['北野', '0'], ['中央', '0'], ['大和', '1']] },
     },
@@ -62,6 +64,7 @@ export const topic: SqlTopic = {
     {
       heading: '文字列のまま並べ替えると順序が変わる',
       body: 'textは辞書順で比較されるため、数量を文字列のまま降順にすると、先頭の文字が大きい7が先になり、7、12、100の順になります。CASTで整数にしてから並べると、数としての100、12、7の順です。ORDER BYに式を書けるので、表示は元の列のまま、並べ替えだけを変換した値で行えます。',
+      links: [{ label: 'JSONBから取り出した値を、数値として比べる', href: '/sql/jsonb/#cast' }],
       code: 'SELECT id, qty\nFROM raw_orders\nORDER BY CAST(qty AS integer) DESC;',
       resultTable: { headers: ['id', 'qty'], rows: [['3', '100'], ['1', '12'], ['2', '7']] },
     },

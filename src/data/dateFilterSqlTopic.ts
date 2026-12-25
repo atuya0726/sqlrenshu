@@ -88,6 +88,7 @@ export const dateFilterTopic: SqlTopic = {
     {
       "heading": "指定日以降・以前は>=と<=で選ぶ",
       "body": "配送予定日が9月2日以降、9月30日以前の注文を選びます。>=と<=は指定した日を含むので、9月2日のID3と9月30日のID4が残ります。>や<に変えると、その日ちょうどのデータは入りません。ここは時刻を持たないDATE列なので、9月30日を上限にしてその日を含められます。未入力のNULLはこれらの比較条件を満たさないため入りません。",
+      "links": [{ "label": "30日後、1か月後、月末の日付を計算する（INTERVAL）", "href": "/sql/date-arithmetic/" }],
       "code": "SELECT *\nFROM orders\nWHERE delivery_on >= DATE '2026-09-02'\n  AND delivery_on <= DATE '2026-09-30';",
       "resultTable": {
         "headers": [
@@ -216,7 +217,8 @@ export const dateFilterTopic: SqlTopic = {
     "where",
     "order-by",
     "group-by",
-    "with"
+    "with",
+    "date-arithmetic"
   ],
   "practiceCategory": "date-filter"
 };

@@ -148,6 +148,7 @@ export const withTopic: SqlTopic = {
     {
       "heading": "前のCTEを次のCTEから参照する",
       "body": "known_salaryで給与入力済みの4人を選び、次のdepartment_totalsで部署別に集計します。後ろのCTEは、前に定義したCTEをFROMに書いて使えます。サポートの恵比寿さんは集計前に除くので、この結果にはサポートの行自体がありません。前の例ではNULLの合計に条件を付けましたが、ここでは集計する前の行を選んでいます。書いた段階に沿って読むと、どこで行が変わるかを追えます。",
+      "links": [{ "label": "自分自身を参照して、階層や連番を作る（WITH RECURSIVE）", "href": "/sql/with-recursive/" }],
       "code": "WITH known_salary AS (\n  SELECT *\n  FROM employees\n  WHERE salary IS NOT NULL\n), department_totals AS (\n  SELECT department, SUM(salary)\n  FROM known_salary\n  GROUP BY department\n)\nSELECT *\nFROM department_totals;",
       "resultTable": {
         "headers": [
@@ -209,7 +210,8 @@ export const withTopic: SqlTopic = {
     "subquery",
     "group-by",
     "where",
-    "window-functions"
+    "window-functions",
+    "with-recursive"
   ],
   "practiceCategory": "with"
 };

@@ -115,6 +115,7 @@ export const coalesceTopic: SqlTopic = {
     {
       "heading": "空文字はNULLではない",
       "body": "空文字は文字が0個の文字列で、SQLではシングルクォート2つの''と書きます。PostgreSQLではNULLと別の値です。nickname = ''で検索すると中央さんだけが残り、nicknameがNULLの北野さんと社員ID4は入りません。表の「''（空文字）」は空文字の表示用の表記です。",
+      "links": [{ "label": "空文字も、NULLと同じように別の値へ置き換える（NULLIF）", "href": "/sql/nullif/#with-coalesce" }],
       "code": "SELECT *\nFROM employees\nWHERE nickname = '';",
       "resultTable": {
         "headers": [
@@ -305,7 +306,8 @@ export const coalesceTopic: SqlTopic = {
     "case",
     "where",
     "group-by",
-    "left-join"
+    "left-join",
+    "nullif"
   ],
   "practiceCategory": "coalesce"
 };

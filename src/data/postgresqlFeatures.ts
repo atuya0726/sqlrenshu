@@ -1,6 +1,8 @@
 // PostgreSQL固有機能ページ（/postgresql/{slug}/）のデータ。
 // 掲載する実行結果は postgresqlFeatures.test.ts がPGliteで実行して照合する。
 
+import type { GuideLink } from './sqlTopics';
+
 export type PgTable = { headers: string[]; rows: string[][] };
 
 export type PgFeature = {
@@ -15,10 +17,10 @@ export type PgFeature = {
   sampleTables: (PgTable & { caption: string; source: string })[];
   syntax: string;
   syntaxNote: string;
-  examples: { heading: string; body: string; code: string; resultTable: PgTable; resultNote: string }[];
+  examples: { heading: string; body: string; code: string; resultTable: PgTable; resultNote: string; links?: GuideLink[] }[]; // linksは、続きを読むためのリンク
   mistakes: { title: string; body: string; code: string; error?: string }[];
-  alternatives: { heading: string; body: string; code?: string; resultTable?: PgTable }[];
-  faqs: { question: string; answer: string }[];
+  alternatives: { heading: string; body: string; code?: string; resultTable?: PgTable; links?: GuideLink[] }[];
+  faqs: { question: string; answer: string; links?: GuideLink[] }[];
   references: { label: string; url: string; description: string }[];
   related: string[]; // /sql/{slug}/
   practice: { category: string; label: string }[]; // /practice/{category}/
@@ -58,6 +60,7 @@ const distinctOn: PgFeature = {
     {
       heading: '顧客ごとの最新の注文を1行ずつ取る',
       body: 'customerをグループにして、注文日が新しい順に並べます。各顧客の先頭、つまり最新の1件だけが残るので、5行が3行になります。取り出した行のordered_onとamountは、同じ1件の注文の値です。',
+      links: [{ label: 'グループごとに2件以上を取り出す（LATERAL）', href: '/postgresql/lateral/' }],
       code: 'SELECT DISTINCT ON (customer)\n  customer, ordered_on, amount\nFROM orders\nORDER BY customer, ordered_on DESC;',
       resultTable: { headers: ['customer', 'ordered_on', 'amount'], rows: [['佐藤', '2025-03-01', '2000'], ['鈴木', '2025-02-15', '6000'], ['青木', '2025-02-10', '5000']] },
       resultNote: '行の順番はORDER BYの先頭にあるcustomerの並びです。この環境では文字コード順になるため、佐藤、鈴木、青木の順に表示されます。',
@@ -94,6 +97,7 @@ const distinctOn: PgFeature = {
     {
       heading: '標準SQLのROW_NUMBER()で書く',
       body: 'DISTINCT ONはPostgreSQL固有で、MySQLなど他のデータベースでは使えません。代わりに、ウィンドウ関数のROW_NUMBER()でグループ内の順位をつけ、1位の行だけを残す書き方が広く使えます（MySQLはバージョン8.0以降でウィンドウ関数に対応しています）。1つ目の例と同じ3行が得られます。ただし、このコードはPostgreSQLで確認したものです。',
+      links: [{ label: '順位を付けて、上位の行だけを残す（ウィンドウ関数）', href: '/sql/window-functions/#top-n' }],
       code: 'SELECT customer, ordered_on, amount\nFROM (\n  SELECT customer, ordered_on, amount,\n    ROW_NUMBER() OVER (\n      PARTITION BY customer\n      ORDER BY ordered_on DESC\n    ) AS rn\n  FROM orders\n) AS t\nWHERE rn = 1\nORDER BY customer;',
       resultTable: { headers: ['customer', 'ordered_on', 'amount'], rows: [['佐藤', '2025-03-01', '2000'], ['鈴木', '2025-02-15', '6000'], ['青木', '2025-02-10', '5000']] },
     },
@@ -107,7 +111,7 @@ const distinctOn: PgFeature = {
     { label: 'PostgreSQL公式：SELECTのDISTINCT句', url: 'https://www.postgresql.org/docs/current/sql-select.html#SQL-DISTINCT', description: 'DISTINCT ONの仕様と、ORDER BYとの関係' },
     { label: 'PostgreSQL公式：ウィンドウ関数のチュートリアル', url: 'https://www.postgresql.org/docs/current/tutorial-window.html', description: 'ROW_NUMBER()などウィンドウ関数の基本' },
   ],
-  related: ['order-by', 'group-by', 'window-functions'],
+  related: ['distinct', 'order-by', 'group-by', 'window-functions'],
   practice: [{ category: 'order-by', label: 'ORDER BY' }, { category: 'window-functions', label: 'ウィンドウ関数' }],
 };
 
@@ -161,6 +165,7 @@ const filter: PgFeature = {
     {
       heading: 'SUMの結果がNULLになるときはCOALESCEで0にする',
       body: '支払い済みの注文がない顧客の合計を0として表示したいときは、FILTER付きのSUMをCOALESCEで包みます。これで田中さんの金額が0になります。',
+      links: [{ label: 'COALESCEの使い方', href: '/sql/coalesce/' }],
       code: "SELECT\n  customer,\n  COALESCE(SUM(amount) FILTER (WHERE status = 'paid'), 0) AS paid_amount\nFROM orders\nGROUP BY customer\nORDER BY customer;",
       resultTable: { headers: ['customer', 'paid_amount'], rows: [['佐藤', '6000'], ['田中', '0'], ['鈴木', '1000'], ['青木', '3000']] },
       resultNote: 'NULLを別の値に置き換える方法は、COALESCEのガイドで詳しく解説しています。',
@@ -184,6 +189,7 @@ const filter: PgFeature = {
     {
       heading: 'CASE式で条件付き集計を書く',
       body: 'MySQLなどFILTER句を使えないデータベースでは、集約関数の中にCASE式を入れて同じ集計を行います。CASEはWHENに合わない行でNULLを返し、COUNTやSUMはNULLを無視するので、条件に合う行だけが集計されます。次のSQLはPostgreSQLで確認したものです。',
+      links: [{ label: 'SUMとCASEで、条件に合う人数を集計する', href: '/sql/case/#conditional-count' }],
       code: "SELECT\n  COUNT(CASE WHEN status = 'paid' THEN 1 END) AS paid_count,\n  SUM(CASE WHEN status = 'paid' THEN amount END) AS paid_amount\nFROM orders;",
       resultTable: { headers: ['paid_count', 'paid_amount'], rows: [['4', '10000']] },
     },
@@ -233,13 +239,14 @@ const returning: PgFeature = {
     {
       heading: 'INSERTした行の自動採番idを受け取る',
       body: 'idを指定せずに商品を追加すると、PostgreSQLがidを自動で決めます。RETURNING id, name を付けると、決まったidをその場で受け取れます。元の3点にid 1〜3があるので、新しい行のidは4です。',
+      links: [{ label: 'IDENTITY・SERIALの列に、連番を自動で入れる', href: '/sql/insert/#auto-number' }],
       code: "INSERT INTO products (name, price, stock)\nVALUES ('消しゴム', 80, 20)\nRETURNING id, name;",
       resultTable: { headers: ['id', 'name'], rows: [['4', '消しゴム']] },
       resultNote: '追加した1行だけが返ります。表全体が返るわけではありません。',
     },
     {
       heading: 'UPDATEした行の更新後の値を受け取る',
-      body: 'ペンの在庫を3つ減らし、更新後の在庫を返します。30から3を引いた27が返ります。RETURNINGが返すのは、更新される前ではなく更新後の値です。',
+      body: 'ペンの在庫を3つ減らし、更新後の在庫を返します。30から3を引いた27が返ります。列名をそのまま書いたときに返るのは、更新される前ではなく更新後の値です。',
       code: "UPDATE products\nSET stock = stock - 3\nWHERE name = 'ペン'\nRETURNING id, name, stock;",
       resultTable: { headers: ['id', 'name', 'stock'], rows: [['2', 'ペン', '27']] },
       resultNote: 'WHEREに合った行だけが返ります。複数行を更新すれば、その行数分が返ります。',
@@ -255,7 +262,7 @@ const returning: PgFeature = {
   mistakes: [
     {
       title: 'RETURNINGが更新前の値を返すと思い込む',
-      body: 'UPDATEのRETURNINGは更新後の値を返します。更新前の値がほしいときは、UPDATEの前にSELECTで取得しておく必要があります。',
+      body: 'UPDATEのRETURNINGに列名をそのまま書くと、更新後の値が返ります。更新前の値も受け取れるのは、PostgreSQL 18からです（下の「よくある質問」）。17までは、UPDATEの前にSELECTで取得しておきます。',
       code: "UPDATE products\nSET stock = 0\nWHERE name = 'ノート'\nRETURNING stock;",
     },
     {
@@ -273,15 +280,17 @@ const returning: PgFeature = {
     },
   ],
   faqs: [
+    { question: '更新前の値も受け取れますか？', answer: 'PostgreSQL 18からは、RETURNING old.stock, new.stock のように、列名の前にoldかnewを付けて、更新前と更新後の値を並べて受け取れます。17までは使えません。このサイトの実行環境は17なので、oldを付けるとエラーになります。18での動作は公式ドキュメントで確認したもので、実行はしていません。' },
     { question: 'RETURNINGでは複数の行を返せますか？', answer: '返せます。複数行をVALUESで追加したり、WHEREに合う複数行を更新・削除したりすれば、変更した行の数だけ結果が返ります。' },
     { question: 'RETURNING * と列名を指定するのはどちらがよいですか？', answer: '必要な列だけを書くのがおすすめです。*だと、あとで表に列が増えたときに返る内容が変わります。' },
     { question: 'RETURNINGはSELECTと同じ式を書けますか？', answer: 'PostgreSQL公式ドキュメントでは、SELECTの出力リストと同じ形式で書けると説明されています。列名のほか、計算式にも対応しています。この記事では列名で動作を確認しました。' },
   ],
   references: [
-    { label: 'PostgreSQL公式：変更した行からデータを返す（RETURNING）', url: 'https://www.postgresql.org/docs/current/dml-returning.html', description: 'INSERT・UPDATE・DELETEのRETURNING句の概要' },
+    { label: 'PostgreSQL公式：変更した行からデータを返す（RETURNING）', url: 'https://www.postgresql.org/docs/current/dml-returning.html', description: 'INSERT・UPDATE・DELETEのRETURNING句の概要。oldとnewで更新前と更新後の値を返す例' },
+    { label: 'PostgreSQL公式：バージョン18のリリースノート', url: 'https://www.postgresql.org/docs/release/18.0/', description: 'RETURNINGにoldとnewが加わったこと' },
     { label: 'PostgreSQL公式：INSERT', url: 'https://www.postgresql.org/docs/current/sql-insert.html', description: 'INSERT文の構文とRETURNING句' },
   ],
-  related: ['select', 'where'],
+  related: ['insert', 'update', 'delete', 'update-from'],
   practice: [{ category: 'insert', label: 'INSERT' }, { category: 'update', label: 'UPDATE' }, { category: 'delete', label: 'DELETE' }],
 };
 
@@ -315,6 +324,7 @@ const onConflict: PgFeature = {
     {
       heading: '重複した行を無視する（DO NOTHING）',
       body: "A001（ノート）はすでにあるので、追加は行われず、在庫は10のままです。A003（定規）は新しいコードなので、そのまま追加されます。重複した行があってもエラーにならず、残りの行は追加されます。",
+      links: [{ label: '同じ値の重複を禁止する（UNIQUE）', href: '/sql/create-table/#unique' }],
       code: "INSERT INTO inventory (sku, name, qty)\nVALUES\n  ('A001', 'ノート', 99),\n  ('A003', '定規', 5)\nON CONFLICT (sku) DO NOTHING;\n\nSELECT sku, name, qty\nFROM inventory\nORDER BY sku;",
       resultTable: { headers: ['sku', 'name', 'qty'], rows: [['A001', 'ノート', '10'], ['A002', 'ペン', '30'], ['A003', '定規', '5']] },
       resultNote: 'A001のqtyは99ではなく10のままです。',
@@ -352,6 +362,7 @@ const onConflict: PgFeature = {
     {
       heading: '標準SQLのMERGEで書く',
       body: 'MySQLでは INSERT ... ON DUPLICATE KEY UPDATE という別の書き方でUPSERTを行います。標準SQLにはMERGE文があり、PostgreSQLでも使えます（この記事のPGliteで動作を確認しました）。2つ目の例と同じ結果になります。ただしMERGEの細かな挙動は、ON CONFLICTと完全に同じではありません。',
+      links: [{ label: 'MERGEの使い方と、ON CONFLICTとの使い分け', href: '/sql/merge/' }],
       code: "MERGE INTO inventory AS t\nUSING (VALUES\n  ('A001', 'ノート', 99),\n  ('A003', '定規', 5)\n) AS s(sku, name, qty)\nON t.sku = s.sku\nWHEN MATCHED THEN\n  UPDATE SET qty = s.qty\nWHEN NOT MATCHED THEN\n  INSERT (sku, name, qty)\n  VALUES (s.sku, s.name, s.qty);\n\nSELECT sku, name, qty\nFROM inventory\nORDER BY sku;",
       resultTable: { headers: ['sku', 'name', 'qty'], rows: [['A001', 'ノート', '99'], ['A002', 'ペン', '30'], ['A003', '定規', '5']] },
     },
@@ -359,13 +370,13 @@ const onConflict: PgFeature = {
   faqs: [
     { question: 'ON CONFLICTだけで列を省略できますか？', answer: 'DO NOTHINGでは、(sku) のような対象列を省略できます。この場合、どの一意制約に違反した場合も無視されます。DO UPDATEでは対象列の指定が必要です。' },
     { question: 'DO NOTHINGのとき、無視された行は何件か分かりますか？', answer: 'INSERTの結果として返る処理件数には、実際に追加された行だけが含まれます。無視された行は数えられません。' },
-    { question: 'UPSERTの結果を受け取れますか？', answer: 'RETURNING句を付けると、追加または更新された行を受け取れます。DO NOTHINGで無視された行は返りません。RETURNINGの詳しい使い方は専用ページを参照してください。' },
+    { question: 'UPSERTの結果を受け取れますか？', answer: 'RETURNING句を付けると、追加または更新された行を受け取れます。DO NOTHINGで無視された行は返りません。RETURNINGの詳しい使い方は、専用のページで説明しています。', links: [{ label: 'RETURNINGの使い方', href: '/postgresql/returning/' }] },
   ],
   references: [
     { label: 'PostgreSQL公式：INSERTのON CONFLICT句', url: 'https://www.postgresql.org/docs/current/sql-insert.html#SQL-ON-CONFLICT', description: 'DO NOTHING・DO UPDATE・EXCLUDEDの仕様' },
     { label: 'PostgreSQL公式：MERGE', url: 'https://www.postgresql.org/docs/current/sql-merge.html', description: 'MERGE文の構文' },
   ],
-  related: ['select', 'where'],
+  related: ['insert', 'merge', 'insert-select', 'create-table'],
   practice: [{ category: 'insert', label: 'INSERT' }, { category: 'update', label: 'UPDATE' }],
 };
 
@@ -426,6 +437,7 @@ const lateral: PgFeature = {
     {
       heading: '注文のない顧客も残して、最新1件を取る',
       body: '注文のない顧客も一覧に残したいときは、LEFT JOIN LATERAL ... ON true を使います。サブクエリが0行でも左側の行が残るため、鈴木さんの注文日と金額はNULLになります。ON trueは「条件なしで結合する」という意味の決まり文句です。',
+      links: [{ label: 'グループごとに1行だけなら、DISTINCT ONでも書ける', href: '/postgresql/distinct-on/' }],
       code: 'SELECT c.name, o.ordered_on, o.amount\nFROM customers AS c\nLEFT JOIN LATERAL (\n  SELECT ordered_on, amount\n  FROM orders\n  WHERE customer_id = c.id\n  ORDER BY ordered_on DESC\n  LIMIT 1\n) AS o ON true\nORDER BY c.id;',
       resultTable: { headers: ['name', 'ordered_on', 'amount'], rows: [['青木', '2025-03-15', '2000'], ['佐藤', '2025-03-01', '2500'], ['鈴木', 'NULL', 'NULL']] },
       resultNote: '3人全員が出て、注文のない鈴木さんだけNULLになります。',
@@ -449,6 +461,7 @@ const lateral: PgFeature = {
     {
       heading: 'ROW_NUMBER()で書く',
       body: 'LATERALを使えないデータベースでは、ウィンドウ関数のROW_NUMBER()で顧客ごとの順位をつけ、2位までに絞る書き方で同じ結果を得られます。MySQLもバージョン8.0.14以降でLATERAL派生テーブルに対応しているため、新しい版ならLATERALも使えます。次のSQLはPostgreSQLで確認しており、1つ目の例と同じ4行が得られます。',
+      links: [{ label: '順位を付けて、上位の行だけを残す（ウィンドウ関数）', href: '/sql/window-functions/#top-n' }],
       code: 'SELECT name, ordered_on, amount\nFROM (\n  SELECT c.id AS customer_id, c.name,\n    o.ordered_on, o.amount,\n    ROW_NUMBER() OVER (\n      PARTITION BY c.id\n      ORDER BY o.ordered_on DESC\n    ) AS rn\n  FROM customers AS c\n  JOIN orders AS o ON o.customer_id = c.id\n) AS t\nWHERE rn <= 2\nORDER BY customer_id, ordered_on DESC;',
       resultTable: { headers: ['name', 'ordered_on', 'amount'], rows: [['青木', '2025-03-15', '2000'], ['青木', '2025-02-10', '5000'], ['佐藤', '2025-03-01', '2500'], ['佐藤', '2025-01-20', '4000']] },
     },
@@ -462,7 +475,7 @@ const lateral: PgFeature = {
     { label: 'PostgreSQL公式：LATERALサブクエリ', url: 'https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-LATERAL', description: 'LATERALの仕様と使い方' },
     { label: 'PostgreSQL公式：ウィンドウ関数のチュートリアル', url: 'https://www.postgresql.org/docs/current/tutorial-window.html', description: 'ROW_NUMBER()などウィンドウ関数の基本' },
   ],
-  related: ['inner-join', 'left-join', 'subquery', 'window-functions'],
+  related: ['inner-join', 'left-join', 'subquery', 'correlated-subquery', 'limit-offset', 'window-functions'],
   practice: [{ category: 'lateral', label: 'LATERAL' }, { category: 'window-functions', label: 'ウィンドウ関数' }, { category: 'join', label: 'JOIN' }],
 };
 

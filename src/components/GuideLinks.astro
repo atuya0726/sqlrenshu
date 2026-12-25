@@ -1,0 +1,8 @@
+---
+// ガイドの節、Tips、FAQ の最後に置く、続きを読むためのリンク。
+import type { GuideLink } from '@/data/sqlTopics';
+
+interface Props { links?: GuideLink[]; class?: string }
+const { links, class: className = 'mt-5' } = Astro.props;
+---
+{links && <div class:list={['not-prose space-y-2 text-sm', className]}>{links.map((link) => <p><a class="link" href={link.href}>{link.label} →</a></p>)}</div>}

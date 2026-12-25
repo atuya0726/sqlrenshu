@@ -65,6 +65,7 @@ ORDER BY region, GROUPING(category), category;`,
     },
     {
       heading: 'UNION ALLで書いた場合と比べる',
+      id: 'vs-union-all',
       body: 'ROLLUP (region)と同じ結果は、地域別の集計と総計を別々のSELECTで作ってUNION ALLでつないでも得られます。UNION ALLの2つ目のSELECTでは、regionの位置にNULLを書きます。結果は同じ3行ですが、salesを2回読み、集計の条件を2か所に書く必要があります。条件を変えるときに片方を直し忘れると、小計と総計の合わせ方がずれます。ROLLUPなら、表を読むのは1回で、書く集計条件も1つで済みます。',
       code: `SELECT region, SUM(amount)
 FROM sales

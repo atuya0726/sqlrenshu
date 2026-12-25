@@ -69,6 +69,7 @@ export const deleteTopic: SqlTopic = {
     {
       "heading": "DELETE FROM ... WHEREでidを指定して1行を削除する",
       "body": "DELETE FROMの後に表名、WHEREの後に削除する行の条件を書きます。idは主キーなので、WHERE id = 3は消しゴムの1行だけを選びます。実行後のproductsは4行になり、ほかの行は変わりません。DELETE自体は結果表を返さないため、確認はSELECTで行います。",
+      "links": [{ "label": "行ではなく、列を削除する（ALTER TABLE … DROP COLUMN）", "href": "/sql/alter-table/#drop-column" }],
       "code": "DELETE FROM products\nWHERE id = 3;\n\nSELECT * FROM products ORDER BY id;",
       "resultTable": {
         "headers": [
@@ -168,7 +169,7 @@ export const deleteTopic: SqlTopic = {
     {
       "heading": "別の表を使ったサブクエリで削除する",
       "body": "WHEREにINとサブクエリを使うと、別の表にある値を基準に削除できます。discontinuedにはid 2と5があるため、productsのペンと付箋が削除されます。サブクエリ側の表は変更されません。",
-      "links": [{ "label": "重複した行を、1件だけ残して削除する", "href": "/sql/distinct/#delete-duplicates" }],
+      "links": [{ "label": "重複した行を、1件だけ残して削除する", "href": "/sql/distinct/#delete-duplicates" }, { "label": "別の表と結び付けて削除する（DELETE … USING）", "href": "/sql/delete-using/" }],
       "code": "DELETE FROM products\nWHERE id IN (SELECT product_id FROM discontinued);\n\nSELECT * FROM products ORDER BY id;",
       "resultTable": {
         "headers": [
@@ -202,6 +203,7 @@ export const deleteTopic: SqlTopic = {
     {
       "heading": "RETURNINGで削除した行を受け取る",
       "body": "RETURNINGを付けると、削除した行の値を受け取れます。在庫0の行を削除しつつ、何を消したかを同時に確認できます。結果に出るのは削除した消しゴムと付箋の2行です。",
+      "links": [{ "label": "RETURNINGの使い方（INSERT・UPDATEでの例）", "href": "/postgresql/returning/" }],
       "code": "DELETE FROM products\nWHERE stock = 0\nRETURNING id, name;",
       "resultTable": {
         "headers": [
@@ -279,7 +281,9 @@ export const deleteTopic: SqlTopic = {
     "insert",
     "update",
     "where",
-    "exists"
+    "exists",
+    "delete-using"
   ],
+  "seeAlso": [{ "label": "RETURNING（PostgreSQL）", "href": "/postgresql/returning/" }],
   "practiceCategory": "delete"
 };

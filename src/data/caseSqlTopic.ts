@@ -534,7 +534,9 @@ export const caseTopic: SqlTopic = {
     },
     {
       "heading": "SUMとCASEで条件に合う人数を集計する",
+      "id": "conditional-count",
       "body": "前の1と0を部署ごとにSUMで足します。営業は青木さんの0と中央さんの1で1人、開発は1 + 1で2人、サポートは0人です。WHEREで対象者だけに絞っていないので、対象者が0人のサポートも結果に残ります。GROUP BYを学んでから、この組み合わせを試してみましょう。",
+      "links": [{ "label": "CASEを使わずに、条件付きの集計を書く（PostgreSQLのFILTER）", "href": "/postgresql/filter/" }],
       "code": "SELECT department,\n  SUM(CASE\n    WHEN salary >= 350000 THEN 1\n    ELSE 0\n  END) AS eligible_people\nFROM employees\nGROUP BY department;",
       "resultTable": {
         "headers": [
@@ -588,6 +590,7 @@ export const caseTopic: SqlTopic = {
     },
     {
       "heading": "ORDER BYの中でCASEを使い、決めた順番に並べる",
+      "id": "custom-order",
       "body": "部署を「開発、営業、それ以外」の順に並べたいとき、部署名の文字の順ではこの並びになりません。ORDER BYにCASEを書いて、開発に1、営業に2、それ以外に3を割り当てると、その数の小さい順に並びます。同じ部署の中はidの順にしています。CASEが返す1・2・3は並べ替えにだけ使われ、結果の列には出ません。",
       "code": "SELECT name, department\nFROM employees\nORDER BY\n  CASE department\n    WHEN '開発' THEN 1\n    WHEN '営業' THEN 2\n    ELSE 3\n  END,\n  id;",
       "resultTable": {
@@ -724,5 +727,6 @@ export const caseTopic: SqlTopic = {
     "update",
     "order-by"
   ],
+  "seeAlso": [{ "label": "FILTER（PostgreSQL）", "href": "/postgresql/filter/" }],
   "practiceCategory": "case"
 };

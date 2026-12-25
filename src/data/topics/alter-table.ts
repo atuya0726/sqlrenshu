@@ -197,6 +197,7 @@ export const topic: SqlTopic = {
     },
     {
       "heading": "DROP COLUMNで列を削除する",
+      "id": "drop-column",
       "body": "不要になった列は、ALTER TABLE 表名 DROP COLUMN 列名で削除します。列に入っていた値も一緒に消えます。下の例はjoined_yearを削除していて、結果の表は4列になります。続けて同じ列をもう一度削除しようとすると、列がないのでエラーになります。削除した列の値は元に戻せないので、実行する前に列名を確かめます。",
       "code": "ALTER TABLE members\n  DROP COLUMN joined_year;\n\nSELECT *\nFROM members\nORDER BY id;",
       "failing": {
@@ -234,6 +235,7 @@ export const topic: SqlTopic = {
     },
     {
       "heading": "ALTER COLUMN … TYPEで桁数（文字数の上限）を変更する",
+      "id": "change-length",
       "body": "列のデータ型や桁数を変えるときは、ALTER COLUMN 列名 TYPE 新しい型と書きます。下の例は、varchar(10)だったplanをvarchar(20)に広げ、information_schema.columnsで上限が20になったことを確かめています。上限を広げる変更は、入っている値がそのまま収まるので失敗しません。逆に狭めるときは、収まらない値が1つでもあるとエラーになります。続けてvarchar(3)に変えようとすると、4文字のfreeが入らないので失敗し、型は変わりません。",
       "code": "ALTER TABLE members\n  ALTER COLUMN plan TYPE varchar(20);\n\nSELECT column_name, data_type, character_maximum_length\nFROM information_schema.columns\nWHERE table_name = 'members'\n  AND column_name = 'plan';",
       "failing": {
@@ -257,6 +259,7 @@ export const topic: SqlTopic = {
     },
     {
       "heading": "文字列の列を数値に変える型変更にはUSINGを書く",
+      "id": "change-type",
       "body": "textからintegerのように、自動では変換されない型へ変えるときは、USINGの後ろに「いまの値を新しい型へ変換する式」を書きます。下の例は、文字列で入っていたjoined_yearを、USING joined_year::integerで整数に変えています。変更後は数として計算できるので、joined_year + 1が2024・2025・2026になります。続けて、planをUSINGなしでintegerに変えようとすると、自動では変換できないというエラーになります。USINGを書いても、freeのように数にできない値が入っている列は変換できません。",
       "code": "ALTER TABLE members\n  ALTER COLUMN joined_year TYPE integer\n  USING joined_year::integer;\n\nSELECT id, name, joined_year, joined_year + 1 AS next_year\nFROM members\nORDER BY id;",
       "failing": {
@@ -364,6 +367,7 @@ export const topic: SqlTopic = {
     },
     {
       "heading": "SET DEFAULTで既定値を決め、DROP DEFAULTで外す",
+      "id": "default",
       "body": "すでにある列の既定値は、ALTER COLUMN 列名 SET DEFAULT 値で決めます。変わるのは、これから追加する行の扱いだけです。すでに入っている行の値は書き換わりません。下の例では、planの既定値をfreeにしてから、planを省略して大和を追加しています。大和のplanはfreeになり、中央のtrialはtrialのままです。既定値を外すときはALTER COLUMN 列名 DROP DEFAULTで、外したあとに省略した列はNULLになります。",
       "code": "ALTER TABLE members\n  ALTER COLUMN plan SET DEFAULT 'free';\n\nINSERT INTO members (id, name)\nVALUES (4, '大和');\n\nSELECT id, name, plan\nFROM members\nORDER BY id;",
       "resultTable": {

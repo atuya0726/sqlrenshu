@@ -141,6 +141,7 @@ export const topic: SqlTopic = {
     },
     {
       "heading": "LAGと引き算で前月との差分を求める",
+      "id": "difference",
       "body": "前月比の差は、amount - LAG(amount) OVER (...)と書きます。銀座は2月が+20、3月が-30、4月が0です。1月は前月がNULLなので、引き算の結果もNULLになります。NULLを0扱いにして差を出すのは、比較できない月を「変化した」と誤読させるので、先頭行はNULLのまま残すのが基本です。",
       "code": "SELECT month_no, amount,\n  amount - LAG(amount) OVER (ORDER BY month_no) AS diff\nFROM store_sales\nWHERE store = '銀座'\nORDER BY month_no;",
       "resultTable": {
@@ -275,6 +276,7 @@ export const topic: SqlTopic = {
     {
       "heading": "前月から変化があった行だけを抜き出す",
       "body": "LAGの結果はWHEREに直接書けません。ウィンドウ関数はWHEREより後に計算されるためです。サブクエリで前月の値を列として作り、外側のWHEREでamountと比べます。amount <> prev_amountなら、同額の銀座4月・渋谷2月と、前月がNULLの各店1月は残りません。NULLとの比較は真にならないためです。先頭行も残したいときは、IS DISTINCT FROMで比べます。",
+      "links": [{ "label": "NULLも含めて「異なる」を判定する（IS DISTINCT FROM）", "href": "/sql/is-distinct-from/" }],
       "code": "SELECT id, store, month_no, amount, prev_amount\nFROM (\n  SELECT id, store, month_no, amount,\n    LAG(amount) OVER (PARTITION BY store ORDER BY month_no) AS prev_amount\n  FROM store_sales\n) t\nWHERE amount <> prev_amount\nORDER BY id;",
       "resultTable": {
         "headers": [

@@ -127,6 +127,7 @@ export const likeTopic: SqlTopic = {
     {
       "heading": "_で任意の1文字を表して文字数をそろえる",
       "body": "パターンの_は、任意の1文字ちょうどを表します。%が0文字以上なのに対し、_は文字数を固定できます。'NOTE-__'は「NOTE-」の後ろがちょうど2文字のコードなので、NOTE-A5とNOTE-B5が一致します。1文字だけの'NOTE-_'は、この表では0行です。",
+      "links": [{ "label": "数字だけ、3〜4桁のように、文字の種類と桁数を指定する（正規表現）", "href": "/sql/regexp/#format-check" }],
       "code": "SELECT *\nFROM products\nWHERE code LIKE 'NOTE-__';",
       "resultTable": {
         "headers": [
@@ -302,7 +303,8 @@ export const likeTopic: SqlTopic = {
     "where",
     "order-by",
     "string-functions",
-    "coalesce"
+    "coalesce",
+    "regexp"
   ],
   "practiceCategory": "like"
 };

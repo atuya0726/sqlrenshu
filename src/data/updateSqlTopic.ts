@@ -255,7 +255,8 @@ export const updateTopic: SqlTopic = {
     },
     {
       "heading": "CASEで行ごとに違う値に書き換える",
-      "body": "SETの右辺にCASEを書くと、1回のUPDATEで行ごとに違う値を入れられます。ここでは150円以上の商品を20円値下げし、100円未満の商品を10円値上げします。ノートは180、定規は130、消しゴムは90になります。ELSE priceは「どの条件にも合わない行は今の値のまま」という意味で、ペンと付箋の価格は変わりません。CASEそのものの書き方は、関連構文にあるCASEのガイドで説明しています。",
+      "body": "SETの右辺にCASEを書くと、1回のUPDATEで行ごとに違う値を入れられます。ここでは150円以上の商品を20円値下げし、100円未満の商品を10円値上げします。ノートは180、定規は130、消しゴムは90になります。ELSE priceは「どの条件にも合わない行は今の値のまま」という意味で、ペンと付箋の価格は変わりません。CASEそのものの書き方は、CASEのガイドで説明しています。",
+      "links": [{ "label": "CASEの書き方", "href": "/sql/case/" }],
       "code": "UPDATE products\nSET price = CASE\n  WHEN price >= 150 THEN price - 20\n  WHEN price < 100 THEN price + 10\n  ELSE price\nEND;\n\nSELECT * FROM products ORDER BY id;",
       "resultTable": {
         "headers": [
@@ -529,7 +530,8 @@ export const updateTopic: SqlTopic = {
     },
     {
       "heading": "別の表の値で書き換える（UPDATE … FROM）",
-      "body": "別の表の値をSETで使うときは、FROMにその表を書き、WHEREで行の対応を指定します。ここでは入荷の数量を在庫に足します。ノートは60、消しゴムは40、付箋は25になり、arrivalsに無いペンと定規は変わりません。FROMはPostgreSQLの拡張です。UPDATEの直後にJOINを書く形は、PostgreSQLでは構文エラーになります。1つの商品に相手の行が2行以上あるときの注意や、集計してから更新する書き方は、関連構文にあるUPDATE … FROMのガイドで説明しています。",
+      "body": "別の表の値をSETで使うときは、FROMにその表を書き、WHEREで行の対応を指定します。ここでは入荷の数量を在庫に足します。ノートは60、消しゴムは40、付箋は25になり、arrivalsに無いペンと定規は変わりません。FROMはPostgreSQLの拡張です。UPDATEの直後にJOINを書く形は、PostgreSQLでは構文エラーになります。1つの商品に相手の行が2行以上あるときの注意や、集計してから更新する書き方は、UPDATE … FROMのガイドで説明しています。",
+      "links": [{ "label": "相手の行が複数あるとき、集計してから更新するとき（UPDATE … FROM）", "href": "/sql/update-from/" }, { "label": "あれば更新、なければ追加を、1つの文で書く（MERGE）", "href": "/sql/merge/" }],
       "code": "UPDATE products\nSET stock = products.stock + arrivals.quantity\nFROM arrivals\nWHERE products.id = arrivals.product_id;\n\nSELECT * FROM products ORDER BY id;",
       "resultTable": {
         "headers": [
@@ -575,6 +577,7 @@ export const updateTopic: SqlTopic = {
     {
       "heading": "RETURNINGで更新した行を受け取る",
       "body": "RETURNINGを付けると、更新後の値を受け取れます。在庫のある3行（ノート、ペン、定規）の価格を10円上げ、更新された行のidと新しい価格を確認します。更新されなかった行は結果に出ません。",
+      "links": [{ "label": "RETURNINGの使い方と、更新前の値を受け取る方法", "href": "/postgresql/returning/" }],
       "code": "UPDATE products\nSET price = price + 10\nWHERE stock > 0\nRETURNING id, price;",
       "resultTable": {
         "headers": [
@@ -752,7 +755,9 @@ export const updateTopic: SqlTopic = {
     "case",
     "update-from",
     "subquery",
-    "exists"
+    "exists",
+    "merge"
   ],
+  "seeAlso": [{ "label": "RETURNING（PostgreSQL）", "href": "/postgresql/returning/" }],
   "practiceCategory": "update"
 };

@@ -2,6 +2,7 @@
 import { lastModified } from '../sitemap.xml';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import CodeBlock from '@/components/CodeBlock.astro';
+import GuideLinks from '@/components/GuideLinks.astro';
 import GuideTable from '@/components/GuideTable.astro';
 import { guideSandboxHref } from '@/data/guideSamples';
 import { postgresqlFeatures, postgresqlFeatureBySlug } from '@/data/postgresqlFeatures';
@@ -57,6 +58,7 @@ const jsonLd = [
           <div class="not-prose mt-5"><CodeBlock code={example.code} sandboxHref={sandboxHref(example.code)} /></div>
           <GuideTable table={example.resultTable} caption="実行結果" />
           <p>{example.resultNote}</p>
+          <GuideLinks links={example.links} />
         </>)}
         <h2 id="mistakes">{feature.label}でよくある間違い</h2>
         <div class="not-prose space-y-5">{feature.mistakes.map((mistake) => <div class="rounded-xl border border-line p-5">
@@ -71,6 +73,7 @@ const jsonLd = [
           <p>{alternative.body}</p>
           {alternative.code && <div class="not-prose mt-5"><CodeBlock code={alternative.code} sandboxHref={sandboxHref(alternative.code)} /></div>}
           {alternative.resultTable && <GuideTable table={alternative.resultTable} caption="実行結果" />}
+          <GuideLinks links={alternative.links} />
         </>)}
         <h2>関連するSQLガイドと演習</h2>
         <div class="not-prose mt-3 flex flex-wrap gap-2">
@@ -79,7 +82,7 @@ const jsonLd = [
         </div>
         <h2>{feature.label}についてよくある質問</h2>
         <dl class="not-prose mt-4 divide-y divide-line border-y border-line">
-          {feature.faqs.map((faq) => <div class="py-5"><dt class="font-medium">{faq.question}</dt><dd class="mt-2 text-sm leading-7 text-muted">{faq.answer}</dd></div>)}
+          {feature.faqs.map((faq) => <div class="py-5"><dt class="font-medium">{faq.question}</dt><dd class="mt-2 text-sm leading-7 text-muted">{faq.answer}<GuideLinks links={faq.links} class="mt-2" /></dd></div>)}
         </dl>
         <h2>参考文献</h2>
         <ul>{feature.references.map((reference) => <li><a class="link" href={reference.url} rel="noreferrer">{reference.label}</a> — {reference.description}</li>)}</ul>

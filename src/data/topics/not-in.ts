@@ -82,6 +82,7 @@ export const topic: SqlTopic = {
     {
       title: 'NOT INは<> ALLと同じ意味',
       body: 'PostgreSQLの公式ドキュメントでは、NOT INは<> ALLと同等と説明されています。ALLの空集合やNULLの扱いはANY・ALLのガイドで詳しく見られます。',
+      links: [{ label: 'ANY・ALLの使い方', href: '/sql/any-all/' }],
       code: 'SELECT *\nFROM teams\nWHERE id <> ALL (\n  SELECT team_id\n  FROM employees\n  WHERE team_id IS NOT NULL\n)\nORDER BY id;',
     },
     {

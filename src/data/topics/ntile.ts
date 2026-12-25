@@ -305,7 +305,9 @@ export const topic: SqlTopic = {
     },
     {
       "heading": "PERCENT_RANKで上位25%を抽出する",
+      "id": "top-percent",
       "body": "相対位置をWHEREで絞るには、サブクエリで列にしてから条件を書きます。降順のPERCENT_RANKが0.25以下の行は、青木（0）、伊藤と上田（0.125）の3人です。同点の伊藤と上田を同時に残せます。同じ条件をCUME_DISTで書くと、0.25以下は青木（1÷9=0.111）だけです。「何人目までか」「同点を含めるか」で、使う関数と不等号を選びます。",
+      "links": [{ "label": "割合ではなく、件数を決めて上位を取り出す（LIMIT）", "href": "/sql/limit-offset/" }],
       "code": "SELECT student, score\nFROM (\n  SELECT id, student, score,\n    PERCENT_RANK() OVER (ORDER BY score DESC) AS pct_rank\n  FROM exam_scores\n) t\nWHERE pct_rank <= 0.25\nORDER BY score DESC, id;",
       "resultTable": {
         "headers": [
@@ -344,7 +346,8 @@ export const topic: SqlTopic = {
     },
     {
       "title": "中央値などの値そのものを求めるときは別の関数",
-      "body": "NTILEやPERCENT_RANKは、行がどの位置にあるかを返します。「全体の25%点にあたる点数」のような値を求めるには、順序集合集計のPERCENTILE_CONTを使います。"
+      "body": "NTILEやPERCENT_RANKは、行がどの位置にあるかを返します。「全体の25%点にあたる点数」のような値を求めるには、順序集合集計のPERCENTILE_CONTを使います。",
+      "links": [{ "label": "中央値の求め方（PERCENTILE_CONT）", "href": "/sql/percentile-cont/" }]
     }
   ],
   "faqs": [

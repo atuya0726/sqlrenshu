@@ -47,6 +47,7 @@ ORDER BY id;`,
     {
       heading: 'IS DISTINCT FROMで旧値と新値が変わった行を拾う（変更検知）',
       body: '同じ条件を<>の代わりにIS DISTINCT FROMにすると、価格が変わった行がすべて残ります。ノート、付箋（新たに設定）、のり（設定を取り消し）、クリップ（0円から未設定）の4行です。ペンと、両方NULLの定規は変わっていないので入りません。旧値と新値を比べる変更検知や差分チェックで、NULLが入りうる列を比べるときの基本形です。',
+      links: [{ label: '2つの表を突き合わせて、片方にしかない行も拾う（FULL OUTER JOIN）', href: '/sql/full-outer-join/#one-side-only' }],
       code: `SELECT *
 FROM product_prices
 WHERE old_price IS DISTINCT FROM new_price

@@ -430,6 +430,7 @@ WHERE id = 42;`,
     {
       question: 'インデックスを作ったのにSeq Scanのままなのはなぜですか？',
       answer: '条件に合う行が多い、表が小さい、列に関数や型変換をかけている、統計が古い、といった場合にSeq Scanが選ばれます。EXPLAINでrowsの見積もりを確かめ、ずれていればANALYZEで統計を更新します。条件の書き方による違いは、CREATE INDEXのガイドで例を示しています。',
+      links: [{ label: 'インデックスが使われない条件の書き方（CREATE INDEX）', href: '/sql/create-index/' }],
     },
     {
       question: 'BUFFERSオプションでは何が分かりますか？',

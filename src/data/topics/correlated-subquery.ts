@@ -70,6 +70,7 @@ export const topic: SqlTopic = {
     {
       heading: 'グループ内で給与が最大の行を取る',
       body: 'GROUP BYで部署ごとの最大値は求められますが、最大の社員の名前は同じSELECTに出せません。相関サブクエリで部署の最大給与を求め、salary = (...)と比べると、その行全体が取れます。営業は中央、総務は森です。開発は最大が同額の大和と石井の2人とも残ります。渡辺はNULLなのでどの最大とも等しくなりません。',
+      links: [{ label: '同額の人がいても、グループごとに1行だけにする（DISTINCT ON）', href: '/postgresql/distinct-on/' }],
       code: 'SELECT id, name, dept, salary\nFROM employees AS e1\nWHERE salary = (\n  SELECT MAX(salary)\n  FROM employees AS e2\n  WHERE e2.dept = e1.dept\n)\nORDER BY id;',
       resultTable: {
         headers: ['id', 'name', 'dept', 'salary'],
@@ -110,6 +111,7 @@ export const topic: SqlTopic = {
     {
       title: 'グループごとに上位1件を取るならLATERAL',
       body: 'FROM句でも、LATERALを付けたサブクエリは、前に書いた表の列を参照できます。部署ごとに給与が最も高い1人を取るとき、同額なら小さいidを選ぶように並べてLIMIT 1とすれば、同額の複数行ではなく1行に絞れます。',
+      links: [{ label: 'LATERALの使い方（顧客ごとの最新2件を取る例）', href: '/postgresql/lateral/' }],
       code: 'SELECT d.dept, t.name, t.salary\nFROM (SELECT DISTINCT dept FROM employees) AS d\nCROSS JOIN LATERAL (\n  SELECT name, salary\n  FROM employees AS e\n  WHERE e.dept = d.dept\n  ORDER BY salary DESC NULLS LAST, id\n  LIMIT 1\n) AS t\nORDER BY d.dept;',
     },
     {
@@ -158,5 +160,6 @@ export const topic: SqlTopic = {
     },
   ],
   related: ['subquery', 'exists', 'group-by', 'window-functions', 'inner-join', 'any-all', 'not-in'],
+  seeAlso: [{ label: 'LATERAL（PostgreSQL）', href: '/postgresql/lateral/' }],
   practiceCategory: 'correlated-subquery',
 };

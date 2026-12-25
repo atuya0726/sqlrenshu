@@ -105,6 +105,7 @@ export const insertTopic: SqlTopic = {
     {
       "heading": "列を省略してDEFAULTの値に任せる",
       "body": "列名のリストに書かなかった列には、その列のDEFAULT、なければNULLが入ります。stockにはDEFAULT 0があるので、定規の在庫は0になります。NOT NULLでDEFAULTもない列を省略するとエラーになるため、nameやpriceは省略できません。",
+      "links": [{ "label": "すでにある列に、既定値を付ける（ALTER TABLE）", "href": "/sql/alter-table/#default" }],
       "code": "INSERT INTO products (id, name, price)\nVALUES (4, '定規', 150);\n\nSELECT * FROM products ORDER BY id;",
       "resultTable": {
         "headers": [
@@ -213,6 +214,7 @@ export const insertTopic: SqlTopic = {
     },
     {
       "heading": "IDENTITY・SERIALで連番を自動採番する",
+      "id": "auto-number",
       "body": "連番の列はINSERTの列名から外すか、値にDEFAULTを指定します。IDENTITY列と、既存の定義でよく見かけるPostgreSQLのSERIAL列の両方で、自動採番によって1、2が入ります。",
       "code": "CREATE TABLE receiving_log (\n  id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  legacy_no serial,\n  product_name text NOT NULL\n);\nINSERT INTO receiving_log (product_name) VALUES ('定規');\nINSERT INTO receiving_log (id, legacy_no, product_name)\nVALUES (DEFAULT, DEFAULT, '付箋');\n\nSELECT * FROM receiving_log ORDER BY id;",
       "resultTable": {
@@ -302,6 +304,7 @@ export const insertTopic: SqlTopic = {
     {
       "heading": "INSERT ... SELECTで別の表の行を追加する",
       "body": "VALUESの代わりにSELECTを書くと、別の表の検索結果をそのまま追加できます。arrivalsの2行をproductsへコピーするため、列名リストとSELECTの列は同じ数・同じ順番にします。入荷予定の表は変わらず、productsだけが5行になります。",
+      "links": [{ "label": "集計した結果を保存する、登録済みの行を除いて追加する（INSERT … SELECT）", "href": "/sql/insert-select/" }],
       "code": "INSERT INTO products (id, name, price, stock)\nSELECT id, name, price, stock\nFROM arrivals;\n\nSELECT * FROM products ORDER BY id;",
       "resultTable": {
         "headers": [
@@ -347,6 +350,7 @@ export const insertTopic: SqlTopic = {
     {
       "heading": "RETURNINGで追加した行をその場で受け取る",
       "body": "RETURNINGを付けると、追加した行の値をINSERTの結果として受け取れます。stockを省略した行にはDEFAULTの0が入っていることを、別のSELECTなしで確認できます。結果には追加した1行だけが出ます。",
+      "links": [{ "label": "RETURNINGの使い方（自動採番のid、UPDATE・DELETEでの例）", "href": "/postgresql/returning/" }],
       "code": "INSERT INTO products (id, name, price)\nVALUES (4, '定規', 150)\nRETURNING *;",
       "resultTable": {
         "headers": [
@@ -368,6 +372,7 @@ export const insertTopic: SqlTopic = {
     {
       "heading": "複数行INSERTで主キーが重複すると、その文の追加は取り消される",
       "body": "下の失敗例では先頭行のid 4は空いていますが、2行目のid 3は既存の商品と重複します。1つのINSERTが失敗するため、定規も追加されません。",
+      "links": [{ "label": "エラーにせず、重複した行を飛ばす・上書きする（ON CONFLICT）", "href": "/postgresql/on-conflict/" }],
       "code": "SELECT id, name FROM products ORDER BY id;",
       "resultTable": {
         "headers": [
@@ -462,6 +467,7 @@ export const insertTopic: SqlTopic = {
     {
       "title": "ON CONFLICT DO NOTHINGで重複をエラーにしない",
       "body": "PostgreSQLのON CONFLICTを使うと、主キーなどの重複があるときの動作を指定できます。DO NOTHINGなら、重複した行だけを追加せずにスキップします。次の例はid 3がすでにあるので、0行の追加になります。",
+      "links": [{ "label": "重複した行を、新しい値で更新する（ON CONFLICT DO UPDATE）", "href": "/postgresql/on-conflict/" }],
       "code": "INSERT INTO products (id, name, price, stock)\nVALUES (3, '消しゴム', 80, 0)\nON CONFLICT (id) DO NOTHING;"
     }
   ],
@@ -504,7 +510,10 @@ export const insertTopic: SqlTopic = {
     "update",
     "delete",
     "select",
-    "where"
+    "where",
+    "insert-select",
+    "create-table"
   ],
+  "seeAlso": [{ "label": "ON CONFLICT（PostgreSQL）", "href": "/postgresql/on-conflict/" }, { "label": "RETURNING（PostgreSQL）", "href": "/postgresql/returning/" }],
   "practiceCategory": "insert"
 };

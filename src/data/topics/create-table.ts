@@ -66,6 +66,7 @@ export const topic: SqlTopic = {
     {
       "heading": "よく使うデータ型を選ぶ（integer・text・varchar・numeric・date・boolean）",
       "body": "データ型は、その列に入れられる値の種類を決めます。整数はinteger、文字列はtextか文字数の上限を付けたvarchar(n)、金額のように小数を正確に扱う数はnumeric、日付はdate、はい・いいえはbooleanが基本です。下の例ではeventsを作り、information_schema.columnsで列名と型を確かめています。varchar(20)はcharacter varyingと表示されます。続けて、titleに20文字を超える文字列を入れようとするとエラーになります。",
+      "links": [{ "label": "項目が行ごとに違うデータを、1つの列に入れる（JSONB）", "href": "/sql/jsonb/" }, { "label": "文字数の上限を、あとから変える（ALTER TABLE）", "href": "/sql/alter-table/#change-length" }],
       "table": {
         "headers": [
           "データ型",
@@ -205,7 +206,9 @@ export const topic: SqlTopic = {
     },
     {
       "heading": "UNIQUEで同じ値の重複を防ぐ",
+      "id": "unique",
       "body": "UNIQUEを付けた列には、ほかの行と同じ値を入れられません。メールアドレスや商品コードのように、主キーではないけれど重複しては困る列に付けます。主キーと違い、NOT NULLを付けなければNULLが入り、NULLの行が複数あっても重複とは見なされません。下の例ではemailがNULLの行が2つ入っています。続けて、登録済みのメールアドレスをもう一度追加するとエラーになります。",
+      "links": [{ "label": "重複した行を、エラーにせず飛ばす・上書きする（ON CONFLICT）", "href": "/postgresql/on-conflict/" }],
       "code": "CREATE TABLE members (\n  id integer PRIMARY KEY,\n  name text NOT NULL,\n  email text UNIQUE\n);\n\nINSERT INTO members (id, name, email)\nVALUES\n  (1, '青木', 'aoki@example.com'),\n  (2, '北野', NULL),\n  (3, '中央', NULL);\n\nSELECT *\nFROM members\nORDER BY id;",
       "failing": {
         "code": "INSERT INTO members (id, name, email)\nVALUES (4, '大和', 'aoki@example.com');",
@@ -239,6 +242,7 @@ export const topic: SqlTopic = {
     {
       "heading": "CHECKで入れられる値の範囲を決める",
       "body": "CHECKは、括弧の中の条件を満たす値だけを受け付ける制約です。下の例では、priceに「0以上」という条件を付けています。続けてpriceに-100を入れようとすると、条件を満たさないのでエラーになります。CHECKは、条件の結果がNULLになる行も通します。NULLを防ぎたい列には、この例のようにNOT NULLも付けます。",
+      "links": [{ "label": "電話番号の形が正しいかを調べる条件（正規表現）", "href": "/sql/regexp/#format-check" }],
       "code": "CREATE TABLE products (\n  id integer PRIMARY KEY,\n  name text NOT NULL,\n  price integer NOT NULL CHECK (price >= 0)\n);\n\nINSERT INTO products (id, name, price)\nVALUES (1, 'ノート', 200), (2, '試供品', 0);\n\nSELECT *\nFROM products\nORDER BY id;",
       "failing": {
         "code": "INSERT INTO products (id, name, price)\nVALUES (3, '消しゴム', -100);",
@@ -436,7 +440,8 @@ export const topic: SqlTopic = {
     },
     {
       "question": "作った表に、あとから列を足したり制約を付けたりできる？",
-      "answer": "できます。表を作り直さずに、ALTER TABLE products ADD COLUMN stock integerのようにALTER TABLEで列や制約を追加・変更します。書き方は、関連構文のALTER TABLEのガイドにまとめています。"
+      "answer": "できます。表を作り直さずに、ALTER TABLE products ADD COLUMN stock integerのようにALTER TABLEで列や制約を追加・変更します。書き方は、ALTER TABLEのガイドにまとめています。",
+      "links": [{ "label": "ALTER TABLEの使い方", "href": "/sql/alter-table/" }]
     },
     {
       "question": "外部キーで参照されている行を削除するとどうなる？",

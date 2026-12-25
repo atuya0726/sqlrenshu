@@ -8,7 +8,7 @@ export const prerender = true;
 
 // lastmod は内容を実際に変えた日だけを書く。ビルド日を入れると、検索エンジンに信用されなくなる。
 // 2026-11-13 に全ページを新版へ入れ替えたので、これを既定にする。
-// それ以降に内容を変えたページは、パスと日付をここへ足す。
+// それ以降に内容を変えたページは、パスと日付を updatedPaths へ足す。リンクを足しただけのページは linkedPaths へ足す。
 const DEFAULT_LASTMOD = '2026-11-13';
 // 11/26 に静的な表を追加した問題の範囲を固定し、将来追加するページに過去の日付を付けない。
 const practiceAtRevision: [number, string[]][] = [
@@ -59,12 +59,28 @@ const updatedPaths: Record<string, string> = {
   ].map((path) => [path, '2026-12-10'])),
   '/sql/inner-join/': '2026-12-17',
   '/sql/update/': '2026-12-24',
-  ...Object.fromEntries(['/', '/practice/', knockHref, '/playground/', '/sql/', '/sql/distinct/', '/sql/jsonb/', '/about/', '/privacy/'].map((path) => [path, '2026-12-25'])),
+  ...Object.fromEntries(['/', '/practice/', knockHref, '/playground/', '/sql/', '/sql/distinct/', '/sql/jsonb/', '/postgresql/returning/', '/about/', '/privacy/'].map((path) => [path, '2026-12-25'])),
   ...Object.fromEntries(difficulties.map(({ slug }) => [difficultyHref(slug), '2026-12-25'])),
 };
 
+/** 内容を最後に変えた日。画面の「最終更新日」と構造化データにも使う。 */
 export function lastModified(path: string) {
   return updatedPaths[path] ?? DEFAULT_LASTMOD;
+}
+
+// 本文は変えず、ほかのページへのリンクを足した日。Google の sitemap の説明では、リンクの変更も lastmod に反映する更新に入る。
+// 読む人にとっての更新ではないので、画面の「最終更新日」には使わない。
+const linkedPaths: Record<string, string> = Object.fromEntries([
+  'alter-table', 'any-all', 'array', 'case', 'cast', 'coalesce', 'correlated-subquery', 'create-index', 'create-table', 'date-arithmetic',
+  'date-filter', 'date-trunc', 'delete', 'exists', 'explain', 'generate-series', 'group-by', 'having', 'inner-join', 'insert',
+  'insert-select', 'intersect-except', 'is-distinct-from', 'lag-lead', 'left-join', 'like', 'limit-offset', 'merge', 'not-in', 'ntile',
+  'order-by', 'select', 'self-join', 'string-agg', 'string-functions', 'subquery', 'union', 'update', 'update-from', 'where',
+  'window-functions', 'with',
+].map((slug) => `/sql/${slug}/`).concat(['distinct-on', 'filter', 'lateral', 'on-conflict'].map((slug) => `/postgresql/${slug}/`)).map((path) => [path, '2026-12-25']));
+
+function sitemapLastModified(path: string) {
+  const [content, links] = [lastModified(path), linkedPaths[path] ?? ''];
+  return links > content ? links : content;
 }
 
 export function GET({ site }: { site?: URL }) {
@@ -78,6 +94,6 @@ export function GET({ site }: { site?: URL }) {
     ...questions.map((question) => `/practice/${question.category}/${question.id}/`),
     ...postgresqlFeatures.map((feature) => `/postgresql/${feature.slug}/`),
   ];
-  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((path) => `  <url><loc>${new URL(path, origin)}</loc><lastmod>${lastModified(path)}</lastmod></url>`).join('\n')}\n</urlset>`;
+  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((path) => `  <url><loc>${new URL(path, origin)}</loc><lastmod>${sitemapLastModified(path)}</lastmod></url>`).join('\n')}\n</urlset>`;
   return new Response(body, { headers:{ 'Content-Type':'application/xml; charset=utf-8' } });
 }

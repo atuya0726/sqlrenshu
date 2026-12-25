@@ -64,6 +64,7 @@ ORDER BY n;`,
     },
     {
       heading: '上司から部下へたどり、階層の深さ（level）を付ける',
+      id: 'hierarchy',
       body: '組織図は、非再帰項で最上位（manager_idがNULLの山本）を取り、再帰項でemployeesをtreeにJOINして「直前の行の部下」を取り出します。JOINのON条件は、部下のmanager_idが直前の行のidに等しいことです。levelは非再帰項で1とし、再帰項でtree.level + 1とすると深さになります。山本が1、田中と佐藤が2、鈴木と高橋が3、伊藤が4で、6人全員が出ます。何段あるか分からなくても、部下が見つからなくなるまで自動で続きます。',
       code: `WITH RECURSIVE tree AS (
   SELECT id, name, 1 AS level

@@ -54,6 +54,7 @@ export const dateTruncTopic: SqlTopic = {
     {
       "heading": "DATE_TRUNCで注文日時を月初にそろえる",
       "body": "DATE_TRUNC('month', ordered_at)は、注文日時をその月の1日0時にそろえます。'month'は月単位の指定です。ID2の9月1日0時とID3の9月30日の夜は、ともに2026年9月1日0時になります。元のordered_atを書き換えず、結果の末尾に月を表す列を追加しています。timestamp without time zoneを渡しているので、返る値も同じ型の日時です。2025年9月は2026年9月と別の値になります。",
+      "links": [{ "label": "月末の日付も求める", "href": "/sql/date-arithmetic/#month-end" }],
       "code": "SELECT *, DATE_TRUNC('month', ordered_at)\nFROM orders;",
       "resultTable": {
         "headers": [
@@ -134,6 +135,7 @@ export const dateTruncTopic: SqlTopic = {
     {
       "heading": "SUMで月別の売上を合計する",
       "body": "件数の代わりにSUM(amount)を使うと、月別の金額合計になります。2026年9月は2000 + 3000で5000円、11月は4000 + 5000で9000円です。月のグループを作る式は同じDATE_TRUNCのままで、求める指標だけを変えています。ここではすべての注文金額を売上として扱います。",
+      "links": [{ "label": "前の月との差を、同じ行に出す（LAG）", "href": "/sql/lag-lead/#difference" }, { "label": "集計の最後に、総計の行を足す（ROLLUP）", "href": "/sql/rollup/" }],
       "code": "SELECT DATE_TRUNC('month', ordered_at), SUM(amount)\nFROM orders\nGROUP BY DATE_TRUNC('month', ordered_at);",
       "resultTable": {
         "headers": [
@@ -163,6 +165,7 @@ export const dateTruncTopic: SqlTopic = {
     {
       "heading": "WHEREで期間を絞り、月順に集計結果を表示する",
       "body": "2026年9月から11月までの注文を集計するには、注文日時を9月1日0時以上、12月1日0時未満で選んでから月別に集計します。2025年9月のID1と12月1日ちょうどのID6は入りません。最後のORDER BYに月初へそろえる式を書くと、9月5000円、11月9000円の順になります。10月には注文がないので、10月0円の行は自動では作られません。",
+      "links": [{ "label": "注文のない月も、0件の行として出す（generate_series）", "href": "/sql/generate-series/#zero-months" }],
       "code": "SELECT DATE_TRUNC('month', ordered_at), SUM(amount)\nFROM orders\nWHERE ordered_at >= TIMESTAMP '2026-09-01 00:00:00'\n  AND ordered_at < TIMESTAMP '2026-12-01 00:00:00'\nGROUP BY DATE_TRUNC('month', ordered_at)\nORDER BY DATE_TRUNC('month', ordered_at);",
       "resultTable": {
         "headers": [
@@ -235,7 +238,10 @@ export const dateTruncTopic: SqlTopic = {
     "group-by",
     "having",
     "order-by",
-    "left-join"
+    "left-join",
+    "date-arithmetic",
+    "generate-series",
+    "lag-lead"
   ],
   "practiceCategory": "date-trunc"
 };

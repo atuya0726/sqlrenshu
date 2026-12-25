@@ -312,6 +312,7 @@ export const topic: SqlTopic = {
     {
       "title": "ON CONFLICT DO NOTHINGでも重複を避けられる（PostgreSQL）",
       "body": "主キーや一意制約と衝突する行を、エラーにせず読み飛ばす書き方もあります。ON CONFLICT DO NOTHINGを付けると、既に登録済みの行は追加されません。標準SQLではなくPostgreSQLの拡張で、conflict_targetを省略すると使えるすべての制約・一意インデックスとの衝突が対象になります。主キー以外の条件で除きたいときは、NOT EXISTSを使います。",
+      "links": [{ "label": "重複した行を更新する場合も含めた、ON CONFLICTの使い方", "href": "/postgresql/on-conflict/" }],
       "code": "INSERT INTO customers (name)\nSELECT customer\nFROM orders\nON CONFLICT (name) DO NOTHING;\n\nSELECT * FROM customers ORDER BY name;"
     },
     {
@@ -322,6 +323,7 @@ export const topic: SqlTopic = {
     {
       "title": "RETURNINGで追加された行を受け取れる",
       "body": "INSERT … SELECTにもRETURNINGを付けられます。実際に追加された行の値を、その場で結果として受け取れます。条件に合って何件追加されたかを確認したいときに便利です。RETURNINGはPostgreSQLの拡張で、状態を確認するためのSELECTを別に書かずに済みます。",
+      "links": [{ "label": "RETURNINGの使い方", "href": "/postgresql/returning/" }],
       "code": "INSERT INTO order_archive (id, customer, amount, status)\nSELECT id, customer, amount, status\nFROM orders\nWHERE status = 'paid'\nRETURNING id, customer;"
     }
   ],

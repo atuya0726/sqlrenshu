@@ -365,6 +365,7 @@ export const topic: SqlTopic = {
     {
       "title": "RETURNINGでFROMの表の値も受け取れる",
       "body": "UPDATEにRETURNINGを付けると、更新された行ごとに、更新先の列だけでなくFROMの表の列も返せます。どの値で更新されたかを、その場で確認したいときに便利です。",
+      "links": [{ "label": "RETURNINGの使い方", "href": "/postgresql/returning/" }],
       "code": "UPDATE products\nSET price = u.new_price\nFROM price_updates AS u\nWHERE products.id = u.product_id\nRETURNING products.id, products.price, u.new_price;"
     }
   ],
