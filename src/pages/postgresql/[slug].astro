@@ -1,5 +1,6 @@
 ---
 import { lastModified } from '../sitemap.xml';
+import AdSlot from '@/components/AdSlot.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import CodeBlock from '@/components/CodeBlock.astro';
 import GuideLinks from '@/components/GuideLinks.astro';
@@ -60,6 +61,7 @@ const jsonLd = [
           <p>{example.resultNote}</p>
           <GuideLinks links={example.links} />
         </>)}
+        <AdSlot />
         <h2 id="mistakes">{feature.label}でよくある間違い</h2>
         <div class="not-prose space-y-5">{feature.mistakes.map((mistake) => <div class="rounded-xl border border-line p-5">
           <p class="font-medium">{mistake.title}</p>
