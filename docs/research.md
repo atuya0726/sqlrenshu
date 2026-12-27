@@ -6,7 +6,45 @@
 
 ## 仕様
 
-実装待ちは0件（2026-12-25）。12/25 にユーザーの指示でラルフループ（同じ指示を繰り返して自律的に進める方式）を回し、仕様3、4、6〜14 を実装した。次の仕様は、月曜の調査の回でここに書く。番号は付けた順で、優先の順ではない。次は 仕様15 から。
+実装待ちは2件（仕様15、16。2026-12-28）。12/25 にユーザーの指示でラルフループ（同じ指示を繰り返して自律的に進める方式）を回し、仕様3、4、6〜14 を実装した。次の仕様は、月曜の調査の回でここに書く。番号は付けた順で、優先の順ではない。次は 仕様17 から。
+
+### 仕様15: `/sql/is-distinct-from/` に、真偽の一覧表、UPDATE と ON CONFLICT での使い方、性能、製品ごとの書き方を足す
+
+- 優先度: 高（次の木曜 12/31 に実装する）
+- 種類: 既存ページの加筆。title と description は変えない
+- 対象の検索語（11/28〜12/25）: is distinct from（51、9.4）、postgresql is distinct from（21、8.4）、is distinct from postgresql（16、7.9）、sql is distinct from（13、9.0）、is not distinct from（10、9.1）、distinct from 意味（1、12.0）
+- 根拠: ページは表示235、順位7.9、クリック2。直近7日（12/19〜12/25）は92で、全ページの3番目に多い。競合7本のうち5本が真偽の一覧表、4本が製品ごとの対応を持ち、自分にはどちらも無い（製品は FAQ の1文だけ）。日本語の専用ページは2018年の Qiita と Snowflake の文書だけで、UPDATE、ON CONFLICT、性能を実物で示すものは無い。サジェストは「postgresql is distinct from」の performance、null、vs、true、「is distinct from」の とは、意味、oracle、sql server、mysql、snowflake、bigquery
+- 足すもの（公開済みの `#section-1`〜`#section-5` と `#join` の行き先を変えないよう、新しい節は後ろに足す。一覧表だけは基本構文の中か、名前つきの節にする）:
+  - h2「=、<>、IS DISTINCT FROM の結果の一覧」: 値と同じ値、値と違う値、値と NULL、NULL と NULL の4通りを、4つの書き方で並べた表。「distinct from は『〜と異なる』の意味」もここで書く
+  - h2「値が変わった行だけを UPDATE する」: `WHERE old_price IS DISTINCT FROM new_price` で更新される行が6行から4行に減る例
+  - h2「ON CONFLICT DO UPDATE で、変わった行だけを更新する」: `WHERE 表.price IS DISTINCT FROM EXCLUDED.price`。`/postgresql/on-conflict/` へリンク
+  - h2「OR と IS NULL で書く場合との比較」: `a <> b OR (a IS NULL) <> (b IS NULL)`。WHERE では同じ行が残るが、NULL どうしの値は false ではなく NULL になる
+  - h2「IS DISTINCT FROM NULL と IS DISTINCT FROM true」: 前者は IS NOT NULL と同じ、後者は NULL の行も残る（`<> true` は落とす）
+  - h2「インデックスとハッシュ結合が使われない」: EXPLAIN の実物。今の Tips「=ほど最適化されないことがある」をこの節に置き換える
+  - h2「ほかのデータベースでの書き方」: MySQL の `<=>`、SQL Server 2022、SQLite、Oracle、Snowflake の表。FAQ の同じ質問はこの節へリンクする
+- 確かめたこと（12/28、PGlite 17.5）: 一覧表の真偽、UPDATE が6行と4行、ON CONFLICT で値の同じ行（NULL どうしを含む）が更新されないこと、OR の形の結果。5万行の表では `code = 42` が Bitmap Index Scan、`code IS NOT DISTINCT FROM 42` は Seq Scan で Filter は `NOT (code IS DISTINCT FROM 42)`。結合は `=` が Hash Join、`IS NOT DISTINCT FROM` は Nested Loop。相手が NULL の定数のときだけは `IS NULL` に直されてインデックスが使われる
+- 確かめること: 製品ごとの対応と版を、各製品の公式ドキュメントで見る（SQLite は 3.39 から、という情報は未確認。Oracle は対応の有無から）。PostgreSQL 18、19 で性能の扱いが変わっていないかをリリースノートで見る
+- 評価: 実施の28日後に、ページの表示、順位、クリックと、「is distinct from」の順位を見る。「null」「mysql」「oracle」「update」を含む検索語が出るか
+
+### 仕様16: `/sql/nullif/` に、0にするか NULL のままにするか、集計での割り算、数値への変換、UPDATE、IFNULL・NVL との違いを足す
+
+- 優先度: 中（仕様15 の次）
+- 種類: 既存ページの加筆。title と description は変えない
+- 対象の検索語（11/28〜12/25。`http://` の分を含む）: postgresql nullif（33、8.7）、nullif（24、11.1）、sql nullif（20、7.7）、nullif sql（18、8.5）、nullif postgresql（14、7.2）、nullifとは（5、9.8）、sql nullif関数（3、9.0）
+- 根拠: 表示196、順位8.4、クリック3（ほかに `http://` で69、7.6）。直近7日は87で、全ページの5番目。競合7本のうち3本が集計との組み合わせ、3本が割合の計算、各2本が「結果を0にする」、第1引数が NULL のとき、IFNULL・NVL との違い、製品ごとの違いを扱う。自分は「結果を0にする」と「第1引数が NULL」が FAQ と Tips の1文だけで、ほかは無い。数値への変換の前の空文字、型違いのエラー、UPDATE は競合も0本。サジェストは「nullif」の oracle、mysql、sql server、isnull、ifnull、使い方、「postgresql nullif」の empty string、0、coalesce、multiple values、「sql ゼロ除算 回避」
+- 足すもの（`#division-by-zero`、`#with-coalesce` と番号の行き先を変えないよう、後ろに足す）:
+  - h2「割り算の結果を0にするか、NULL のままにするか」: `COALESCE(sales / NULLIF(visitors, 0), 0)`。0にすると AVG の分母に入り、平均が変わる例（10、0、20 の平均は10、0を NULL にすると15）
+  - h2「合計してから割る」: `SUM(sales) / NULLIF(SUM(visitors), 0)` と、行ごとの割り算の平均の違い（今の表では 3137.3 と 2257.4）
+  - h2「文字列を数値に変換する前に、空文字を NULL にする」: `''::integer` のエラー `invalid input syntax for type integer: ""` と、`NULLIF(btrim(qty), '')::integer`。btrim は半角の空白だけを取り、全角の空白は残る
+  - h2「引数に NULL を渡したとき」: `NULLIF(NULL, 0)` は NULL、`NULLIF(5, NULL)` は 5
+  - h2「UPDATE で空文字を NULL に直す」: `RETURNING` つき。SELECT では元の表は変わらないことも書く
+  - h2「IFNULL、ISNULL、NVL、COALESCE との違い」: 向きが逆であること、PostgreSQL に IFNULL と ISNULL の関数は無いこと（実行すると 42883）、製品ごとの対応の表
+  - よくある間違いに、型違いのエラー（`NULLIF(phone, 0)` は `operator does not exist: text = integer`）
+- 確かめたこと（12/28、PGlite 17.5）: 上の結果とエラー文はすべて実行した
+- 確かめること: Oracle（第1引数に NULL を書けない、空文字は NULL になる）、MySQL、SQL Server の関数を公式ドキュメントで見る。Oracle では `NULLIF(列, '')` の意味が変わる点を書くか決める
+- 評価: 実施の28日後に、ページの表示、順位、クリックと、「postgresql nullif」「nullif」の順位を見る。「ifnull」「isnull」「0」「empty」「ゼロ除算」を含む検索語が出るか
+
+### 実装済みの仕様の根拠
 
 実装済みの 仕様8、9、10、11、13 は「SQL を練習したい人」の受け皿づくりで、根拠は共通している（12/25 の調査）。効果を評価するときの比較に使うので、残しておく。
 
@@ -18,7 +56,9 @@
 - まとめ記事など14本を読み、自分のサイトを載せているものは0本。評価の軸は、無料、環境構築が要らない、日本語、難易度別、解答と解説つき。
 - サジェスト: 「sql 練習問題」上級、初心者、中級、ブラウザ、無料、サイト。「sql 練習」サイト、一覧 まとめ、環境、サンプル データ。「sql 100本ノック」解説、問題、環境構築、colab。「sql 実行環境」フリー、ブラウザ、おすすめ。「sql オンライン」実行環境、実行。「sql ブラウザ」練習、上 で 実行。「sql 試す サイト」「sql 実行 できる サイト」。
 
-仕様の候補（12/25）。調査の回で、根拠の数字を取り直してから仕様にする。上の2つは、12/25 に足した節にその検索語が出ているかを 2027-01-22 の評価で見てから決める。
+### 仕様の候補（12/25）
+
+調査の回で、根拠の数字を取り直してから仕様にする。上の2つは、12/25 に足した節にその検索語が出ているかを 2027-01-22 の評価で見てから決める。
 
 - 重複した行の抽出と削除だけを扱うページ。サジェストは「sql 重複」の抽出、削除 1件 残す、1つだけ 抽出、カウント、チェックと多い。今は `/sql/distinct/` の節にある。
 - マテリアライズドビューだけを扱うページ。サジェストは一覧、インデックス、リフレッシュ 遅い、concurrently、削除、確認。今は `/sql/create-view/` の2節にある。
@@ -48,7 +88,9 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 | WITH RECURSIVE | `/sql/with-recursive/` | 111、8.2（12/21） | with recursive（50、9.0）、sql with recursive（10、7.4） | 伸ばせる | 12/21 に競合9本を読んだ。半分以上が扱っていて自分に無い論点は無い。上向きの探索、循環の止め方、SEARCH 句、製品ごとの違いが無い | 候補（12/21） |
 | NULL | `/sql/null/`（12/25 に新規。それまでは問題 coalesce-03、not-in-02 と `/sql/nullif/` に出ていた） | —（12/14） | postgresql null 空文字（5、10.6）、sql null 以外（4、78.0）、sql notnull（2、40.0） | 受け皿が無い | 12/14 に競合10本を読んだ。NULL 全体を1本にまとめたページは2本で、結果表も実行環境も無い。真理値表、並び順、GROUP BY、UNIQUE、NOT NULL、IS DISTINCT FROM がほぼ空白 | 実装済み（12/25）。2027-01-22 に評価 |
 | UPDATE | `/sql/update/` | 74、8.4（12/14） | sql update文（17、9.5）、update文 sql（11、8.8）、postgresql update文（5、9.0） | 伸ばせる、派生の検索語 | 12/14 に競合8本を読んだ。CASE、NULL、サブクエリ、別の表の値、更新前の SELECT、BEGIN と ROLLBACK の節が無かったので 12/24 に9節を足した。1/21 に評価する | 実装済み（12/24） |
-| DELETE USING、IS DISTINCT FROM | `/sql/delete-using/`、`/sql/is-distinct-from/` | — | is distinct from（6、8.5）、sql delete using（2、3.5） | 伸ばせる | ガイドは両方ある（11/23 に確認）。検索に出ているのは一覧と問題ページで、ガイドはまだ出ていない。インデックス待ち | 様子見（11/23） |
+| IS DISTINCT FROM | `/sql/is-distinct-from/` | 235、7.9（12/28） | is distinct from（51、9.4）、postgresql is distinct from（21、8.4）、is not distinct from（10、9.1） | 伸ばせる、派生の検索語 | 12/28 に競合7本を読んだ。真偽の一覧表、UPDATE と ON CONFLICT、性能の実物、製品ごとの書き方が無い。日本語の専用ページは少なく、勝てる見込みが高い | 仕様15（12/28） |
+| NULLIF | `/sql/nullif/` | 196、8.4（12/28。ほかに `http://` で69） | postgresql nullif（33、8.7）、nullif（24、11.1）、sql nullif（20、7.7） | 伸ばせる、派生の検索語 | 12/28 に競合7本を読んだ。0にするかの判断、集計、数値への変換、UPDATE、IFNULL・NVL との違いの節が無い | 仕様16（12/28） |
+| DELETE USING | `/sql/delete-using/` | 60、6.6（12/28） | postgresql delete using（8、5.5）、postgresql using（7、8.0）、delete using（3、5.3） | 伸ばせる | ガイドが検索に出始めた。順位の推移を見る | 様子見（12/28） |
 | ウィンドウ関数 | `/sql/window-functions/` | 11、4.7 | 検索語は見えない | 伸ばせる | 前回の順位55〜65から上がった。表示が少ないので様子を見る | 様子見 |
 | SQL の練習（サイト全体） | `/`、`/practice/` | 31、1.7／22、5.4 | 見えない（トップのクリック25は指名検索と思われるが未確認） | 受け皿が無い | サジェストに「sql 練習サイト」「sql 練習問題 初心者／上級」「sql 練習 ブラウザ」がある。`/practice/` が順位5.4で出始めた | 未調査 |
 
@@ -90,7 +132,14 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 - （12/21）`http://` の URL は28行、表示278（12/14 は34行、226）。行は減り、表示は増えた。
 - （12/21）直近7日（12/14〜12/20 UTC）は PV 5410、訪問710。訪問は直接316、Bing 240、Google 62、classroom.google.com 40、Teams 25、chatgpt.com 6。入口は `/practice/` 207、トップ140、`/sql/case/` 69、`/practice/select/` 21。Google からの訪問は 12/14 の20から3倍。平日は810〜1300 PV、土日は100〜120 PV で、平日の利用（授業か研修と見るが未確認）に偏る。
 
-次の競合調査の候補（上から）: NULLIF、IS DISTINCT FROM、CAST、SQL の練習（トップと `/practice/`）、STRING_AGG、DISTINCT ON。
+- （12/28）検索（11/28〜12/25）は表示7325、クリック149、平均順位8.5。表示は 12/21 の5874から1.25倍。日別は 12/20〜12/24 が337〜447。検索語は595行（505行）、ページは218行。クリックの内訳はトップ56、ガイド81、問題と一覧11、運営者情報1。
+- （12/28）ページ別の上位は `/sql/insert/` 772、`/sql/union/` 737、`/sql/case/` 631、`/sql/inner-join/` 470、`/sql/exists/` 263、`/sql/alter-table/` 242、`/sql/is-distinct-from/` 235、`/sql/full-outer-join/` 206、`/sql/nullif/` 196、`/sql/date-arithmetic/` 194、`/postgresql/lateral/` 176。直近7日（12/19〜12/25）では insert 318、case 111、is-distinct-from 92、date-arithmetic 89、nullif 87、like 83 の順で、union（68）と inner-join（ほぼ0）は落ちた。
+- （12/28）「inner join」と「union all」の表示は、同じ時期に落ちていた。「inner join」は 12/5〜12/15 に1日1〜49、順位1.0〜2.6で、12/16 から0。「union all」は 11/29〜12/10 に1日11〜49（12/5 の3を除く）、多くの日で順位1.0〜3.5だった。12/13〜12/14 は27と23で順位8.2〜9.5に下がり、12/15 から1日0〜5。`/sql/union/` はこの時期に編集していないので、12/17 の INNER JOIN の加筆が原因とは考えにくい。どちらも順位1〜3でクリックがほぼ0だったことと合わせると、通常の検索結果とは別の枠（「AI による概要」の引用など）に出ていて、それが終わったと見る（枠の種類は Search Console から分からず、未確認）。URL 検査では両方とも登録済みで、`/sql/inner-join/` は 12/25 に再クロールされている。
+- （12/28）12/25 に作った10ページのうち、`/playground/`、`/practice/100-knock/`、`/practice/beginner/`、`/practice/intermediate/`、`/practice/sites/`、`/practice/null/`、`/practice/create-view/` の7ページが登録済み。`/sql/null/`、`/sql/create-view/`、`/practice/advanced/` は未認識。`/sql/left-join/` と `/sql/coalesce/` も未認識のまま。
+- （12/28）`http://` の URL は28日で26行、表示279。直近7日は3行、8まで減った。https への統合が進んでいる。
+- （12/28）直近7日（12/21〜12/27 UTC）は PV 4405、訪問432（日別の合計）。流入元別では直接210、Bing 165、Google 45、chatgpt.com 5。classroom.google.com と Teams はほぼ0になった。12/26〜27 は1日63〜95 PV で、年末の休みの影響と見る。
+
+次の競合調査の候補（上から）: 日付の計算（`/sql/date-arithmetic/`。表示194、順位6.9。サジェストは「sql interval」の 1 day、1 month、「postgresql 日付 加算」の 月、年、変数）、ANY と ALL（130、6.4。「postgresql any in 違い」10・6.9位。サジェストに 速度、array）、LIKE（108、10.5、クリック4）、CAST（105、8.5）、STRING_AGG（130、6.8）、DISTINCT ON。
 
 ## 競合
 
@@ -116,8 +165,10 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 | sql-learning のブログ、ANCHORED.TECH、クラスメソッド、コツコツ情報ラボ（SQL Server）、Zenn の2本、侍エンジニアブログ、SQLhub（MySQL）、Global Axis（Oracle）、Qiita の1本 | メディア、企業ブログ、個人 | NULL。ANCHORED.TECH が最も広い（3値論理、COALESCE と NULLIF、COUNT、NOT IN、JOIN）。sql-learning は「完全ガイド」の題で7論点 | 範囲が狭いページが多い。結果表があるのは4本。PostgreSQL 向けは0本。誤りがある（NULLIF の UPDATE 例、結果表の転記違い） | 2026-12-14 |
 | CodingLS、アナリティクス沖縄、sqlhiroba.dev、blastengine、itc.tokyo、侍エンジニアブログ、キノコード、yuuri-programming、ビズドットオンライン、akihisa-h.com | 個人、企業ブログ、メディア | DISTINCT。CodingLS が最も広い（ROW_NUMBER での DELETE、UNIQUE 制約、性能、製品別）。アナリティクス沖縄は複数列の COUNT、JOIN、DISTINCT ON まで | 短いページが5本。結果表が無いか机上のものが多い。製品が不明のものが6本。速度の話は計測なし。練習問題は1本（3問、解答なし）。sqlhiroba.dev は別ページの演習へ誘導する | 2026-12-21 |
 | Zenn の2本、RJC、sqlhub、豆蔵デベロッパーサイト、CodingLS、Qiita の2本、reontosanta（2014） | 個人、企業ブログ | WITH RECURSIVE。RJC が最も広い（上司と部下の両方向、パス、SEARCH、カレンダー、閉路、製品別、エラー原文）。豆蔵は CYCLE 句に特化 | 無限ループの例に誤りのあるものが1本、方言が混ざって動かない SQL が1本。練習問題は0本、その場で実行できるものは0本 | 2026-12-21 |
+| ROUTE ZERO（2026-06）、プログラミングのせせらぎ（Oracle、2026-08）、Coneta（2024-06）、さるまりんのガレージ（2026-09）、SQLガイド（sql.zenhp.co.jp）、RJC（NULL の落とし穴12選、2026-09）、Neon（英語、2026-06） | 企業、個人、ベンダー文書 | NULLIF。ゼロ除算の回避は7本すべて。ROUTE ZERO だけが「0にするか NULL のままか」を扱う。RJC は NULL 全般が主題で、製品別の対応表を持つ | 元の表と結果表の両方があるのは3本。誤りがある（SQLガイドの `COALESCE(NULLIF(数量, 0), 1)` は0の行を1で割る。Neon の比率は整数の割り算）。数値への変換、型違いのエラー、UPDATE は0本 | 2026-12-28 |
+| Qiita（gooddoog、2018）、Zenn（MySQL と PostgreSQL の NULL、2024）、MonPG（英語、2026-07）、Vincent Schmalbach（英語、2026-12）、PostgreSQL Wiki（2014）、Snowflake の文書、SQLAuthority（SQL Server、英語） | 個人、公式 Wiki、ベンダー文書 | IS DISTINCT FROM。真偽の一覧表は5本。Snowflake と PostgreSQL Wiki は9通りを載せる | 日本語の専用ページは Qiita と Snowflake だけ。UPDATE は1本で、そのままでは実行できない。ON CONFLICT、トリガー、行の比較は0本。Wiki の差分のクエリと MonPG の「インデックスが効く」は誤りと見る（後者は PGlite の EXPLAIN で Seq Scan を確かめた） | 2026-12-28 |
 
-11/21 に読んだ18ページのどれにも、その場で実行できる環境と練習問題は無かった。11/23 に INSERT と ALTER TABLE で各9本を読んだ（RJC と CodingLS は両方で最も広い）。実行環境は0本、練習問題は Qiita のドリル1本だけ。読み取りは Sonnet に任せ、WebFetch の要約越しなので、見出しの階層と「載っていない」という判定には漏れがありうる。11/30 に EXISTS で7本、インデックスで12本、実行計画で8本を読んだ（ほかに2本は 403 で取得できず）。実行環境は0本、PostgreSQL 向けの練習問題は0本。WebSearch は日本での順位を返さず、指定した検索語では日本語のページがあまり出なかったため、読んだ27本が実際の上位とは限らない。12/7 に INNER JOIN で8本、FULL OUTER JOIN で7本（ほかに2本は 403）、ビューで8本を読んだ。23本とも実行環境は無く、練習問題は1本（1問）だけ。読み取りは Sonnet に任せた WebFetch の要約越しで、「扱っていない」は取得した本文に見つからなかったという意味。@IT の1本は1ページ目だけを読んだ。12/14 に UPDATE で8本、NULL で10本（ほかに1本は 403）を読んだ。18本とも実行環境は無く、練習問題は sql-learning が外部の練習ページへ誘導するだけ。読み取りは Sonnet に任せた WebFetch の要約越しで、@IT の1本は本文が文字化けしていた。12/21 に DISTINCT で10本、WITH RECURSIVE で9本を読んだ。19本とも実行環境は無く、練習問題は1本（3問、解答なし）。読み取りは Sonnet に任せた WebFetch の要約越しで、WebSearch は米国向けの結果だったため、読んだ19本が日本での上位とは限らない。Qiita と Zenn の DISTINCT の記事は検索に出たが読んでいない。
+11/21 に読んだ18ページのどれにも、その場で実行できる環境と練習問題は無かった。11/23 に INSERT と ALTER TABLE で各9本を読んだ（RJC と CodingLS は両方で最も広い）。実行環境は0本、練習問題は Qiita のドリル1本だけ。読み取りは Sonnet に任せ、WebFetch の要約越しなので、見出しの階層と「載っていない」という判定には漏れがありうる。11/30 に EXISTS で7本、インデックスで12本、実行計画で8本を読んだ（ほかに2本は 403 で取得できず）。実行環境は0本、PostgreSQL 向けの練習問題は0本。WebSearch は日本での順位を返さず、指定した検索語では日本語のページがあまり出なかったため、読んだ27本が実際の上位とは限らない。12/7 に INNER JOIN で8本、FULL OUTER JOIN で7本（ほかに2本は 403）、ビューで8本を読んだ。23本とも実行環境は無く、練習問題は1本（1問）だけ。読み取りは Sonnet に任せた WebFetch の要約越しで、「扱っていない」は取得した本文に見つからなかったという意味。@IT の1本は1ページ目だけを読んだ。12/14 に UPDATE で8本、NULL で10本（ほかに1本は 403）を読んだ。18本とも実行環境は無く、練習問題は sql-learning が外部の練習ページへ誘導するだけ。読み取りは Sonnet に任せた WebFetch の要約越しで、@IT の1本は本文が文字化けしていた。12/21 に DISTINCT で10本、WITH RECURSIVE で9本を読んだ。19本とも実行環境は無く、練習問題は1本（3問、解答なし）。読み取りは Sonnet に任せた WebFetch の要約越しで、WebSearch は米国向けの結果だったため、読んだ19本が日本での上位とは限らない。Qiita と Zenn の DISTINCT の記事は検索に出たが読んでいない。12/28 に NULLIF で7本（ほかに1本は 404）、IS DISTINCT FROM で7本（ほかに1本は別ドメインへ転送され、読んでいない）を読んだ。14本とも練習問題は無い。読み取りは Sonnet に任せた WebFetch の要約越しで、WebSearch は米国向けの結果のため、日本での上位とは限らない。
 
 ### サイト全体の品ぞろえの差（2026-11-21）
 
@@ -443,3 +494,47 @@ title の比較: 競合は「DISTINCTの使い方」（3本）、「DISTINCTと�
 | その場で実行、練習問題 | 0本、0本 | あり（演習8問） |
 
 サジェスト: 「with recursive」sql、応用情報、とは、mysql、sqlserver、oracle、with 違い、union all。「sql with recursive」とは、使い方、postgresql、tree、cte。「postgresql with recursive」複数、無限 ループ、階層、cycle、update、tree。「sql 再帰」再帰クエリ、無限 ループ、oracle、再帰結合、再帰検索。「再帰クエリ」とは、postgresql、sqlserver、oracle、mysql、sqlite。
+
+### IS DISTINCT FROM（2026-12-28、競合7本）
+
+| 論点 | 競合 | 自分 |
+|---|---|---|
+| 基本構文 | 7本 | あり |
+| =、<> との真偽の一覧表 | 5本 | 無い → 仕様15 |
+| <> で NULL の行が落ちる | 4本 | あり |
+| 製品ごとの対応、代わりの書き方 | 4本 | FAQ に MySQL の `<=>` だけ → 仕様15 |
+| 変更検知 | 3本 | あり |
+| JOIN の条件 | 2本（1本は言及のみ） | あり |
+| OR と IS NULL で書いた場合との比較 | 2本 | 無い → 仕様15 |
+| WHERE で「〜以外」 | 1本 | あり |
+| 変わった行だけ UPDATE | 1本 | 無い → 仕様15 |
+| COALESCE などで代用する危険 | 1本 | あり |
+| インデックス、性能 | 1本（誤り） | Tips に2文だけ → 仕様15 |
+| ON CONFLICT、IS DISTINCT FROM NULL、true との比較 | 各0本 | 無い → 仕様15 |
+| 複数の列をまとめて比べる | 0本 | あり（Tips） |
+| トリガー、MERGE | 各0本 | 無い（入れない） |
+| 練習問題 | 0本 | あり（演習8問） |
+
+サジェストは「仕様」の15に書いた。
+
+### NULLIF（2026-12-28、競合7本）
+
+| 論点 | 競合 | 自分 |
+|---|---|---|
+| ゼロ除算の回避 | 7本 | あり |
+| 基本構文 | 6本 | あり |
+| 空文字を NULL に | 3本（言及だけが1本） | あり |
+| CASE への書き換え | 3本 | あり |
+| 集計との組み合わせ | 3本 | COUNT だけ → 仕様16 |
+| 割合の計算 | 3本 | 1人あたりの売上だけ → 仕様16 |
+| ゼロ除算の結果を0にする | 2本 | FAQ の1文だけ → 仕様16 |
+| COALESCE との違い | 2本 | あり |
+| IFNULL、ISNULL、NVL との違い、製品ごとの違い | 各2本 | 無い → 仕様16 |
+| 引数が NULL のとき | 2本 | Tips の1文だけ → 仕様16 |
+| 0か NULL かの判断 | 1本 | 無い → 仕様16 |
+| 空白だけの文字列 | 1本 | 無い → 仕様16 |
+| 複数の値を NULL に | 0本 | あり（Tips） |
+| 数値への変換の前の空文字、型違いのエラー、UPDATE | 各0本 | 無い（型は FAQ に文章だけ）→ 仕様16 |
+| 練習問題 | 0本 | あり（演習7問） |
+
+サジェストは「仕様」の16に書いた。
