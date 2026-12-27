@@ -37,6 +37,7 @@ const revisedOnNov26 = [
   ...['distinct-on', 'filter', 'lateral', 'on-conflict', 'returning'].map((slug) => `/postgresql/${slug}/`),
 ];
 const updatedPaths: Record<string, string> = {
+  '/privacy/': '2026-12-03',
   '/practice/create-table/': '2026-11-21',
   '/practice/distinct/': '2026-11-21',
   ...Object.fromEntries(revisedOnNov26.map((path) => [path, '2026-11-26'])),
@@ -62,7 +63,6 @@ const updatedPaths: Record<string, string> = {
   ...Object.fromEntries(['/', '/practice/', knockHref, practiceSitesHref, '/playground/', '/sql/', '/sql/distinct/', '/sql/full-outer-join/', '/sql/jsonb/', '/postgresql/returning/', '/about/', '/privacy/', '/practice/update/update-03/'].map((path) => [path, '2026-12-25'])),
   ...Object.fromEntries(difficulties.map(({ slug }) => [difficultyHref(slug), '2026-12-25'])),
   ...Object.fromEntries(['null', 'create-view'].flatMap((slug) => [`/sql/${slug}/`, `/practice/${slug}/`, ...Array.from({ length: 8 }, (_, index) => `/practice/${slug}/${slug}-0${index + 1}/`)]).map((path) => [path, '2026-12-25'])),
-  '/privacy/': '2026-12-27',
 };
 
 /** 内容を最後に変えた日。画面の「最終更新日」と構造化データにも使う。 */

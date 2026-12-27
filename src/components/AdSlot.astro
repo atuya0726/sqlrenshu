@@ -1,39 +1,7 @@
 ---
-import { adsenseClient } from '@/lib/adsense';
+interface Props { placement?: string; enabled?: boolean }
+const { placement = 'article-end', enabled = false } = Astro.props;
 ---
-{import.meta.env.PROD && (
-  <aside hidden aria-label="広告" class="not-prose mx-auto my-14 max-w-[970px] text-center text-xs text-muted">
-    <span class="mb-2 block">広告</span>
-    <ins class="adsbygoogle" style="display:block" data-ad-client={adsenseClient} data-ad-slot="7081893873"></ins>
-    <script is:inline>
-      // 1ページ1枠。プレビューでは広告をリクエストしない。
-      if (location.hostname === 'sqlrenshu.com') {
-        const area = document.currentScript.parentElement;
-        const unit = area.querySelector('ins');
-        area.hidden = false;
-
-        const observer = new IntersectionObserver((entries) => {
-          if (!entries.some(entry => entry.isIntersecting)) return;
-          observer.disconnect();
-          const script = document.createElement('script');
-          script.async = true;
-          script.crossOrigin = 'anonymous';
-          script.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + unit.dataset.adClient;
-          script.onerror = () => { area.hidden = true; };
-          document.head.append(script);
-          (window.adsbygoogle = window.adsbygoogle || []).push({});
-        }, { rootMargin: '400px 0px' });
-        observer.observe(area);
-      }
-    </script>
-  </aside>
-)}
-
-<style>
-  /* 読み込み中も高さを確保し、後続の本文や操作ボタンが動くのを防ぐ。 */
-  .adsbygoogle { width: 100%; height: 100px; }
-  @media (min-width: 768px) {
-    .adsbygoogle { height: 90px; }
-  }
-  aside:has([data-ad-status="unfilled"]) { display: none; }
-</style>
+{enabled && <aside data-ad-slot={placement} aria-label="広告枠" class="my-8 min-h-24 rounded-xl border border-dashed border-line bg-white p-4 text-center text-xs text-muted">
+  広告
+</aside>}
