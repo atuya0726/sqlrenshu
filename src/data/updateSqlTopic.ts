@@ -628,6 +628,7 @@ export const updateTopic: SqlTopic = {
     },
     {
       "heading": "BEGINとROLLBACKで、試してから確定する",
+      "links": [{ "label": "トランザクションの使い方（COMMIT、エラーの後の動き、SAVEPOINT）", "href": "/sql/transaction/" }],
       "body": "BEGINを実行してからUPDATEすると、確定する前に結果を確かめて、取り消すことができます。下のSQLは、WHEREを書き忘れて5行すべての在庫を0にした後、ROLLBACKで取り消しています。最後のSELECTでは、在庫が更新前の値に戻っています。ROLLBACKの前にSELECTを実行すれば、更新後の内容を確認できます。問題がなければ、ROLLBACKの代わりにCOMMITを実行して確定します。BEGINを付けずに実行したUPDATEは、成功した時点で確定するので、後からROLLBACKを実行しても戻りません。",
       "code": "BEGIN;\n\nUPDATE products\nSET stock = 0;\n\nROLLBACK;\n\nSELECT * FROM products ORDER BY id;",
       "resultTable": {
@@ -758,7 +759,8 @@ export const updateTopic: SqlTopic = {
     "update-from",
     "subquery",
     "exists",
-    "merge"
+    "merge",
+    "transaction"
   ],
   "seeAlso": [{ "label": "RETURNING（PostgreSQL）", "href": "/postgresql/returning/" }],
   "practiceCategory": "update"

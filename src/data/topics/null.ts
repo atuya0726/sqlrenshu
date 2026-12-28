@@ -322,6 +322,6 @@ export const topic: SqlTopic = {
     { label: 'MySQL公式：Working with NULL Values（英語）', url: 'https://dev.mysql.com/doc/refman/8.4/en/working-with-null.html', description: '空文字との違いと、ORDER BYでのNULLの位置' },
     { label: 'SQL Server公式：ORDER BY句（英語）', url: 'https://learn.microsoft.com/en-us/sql/t-sql/queries/select-order-by-clause-transact-sql', description: '並べ替えで、NULLをいちばん小さい値として扱うこと' },
   ],
-  related: ['coalesce', 'nullif', 'is-distinct-from', 'not-in', 'where', 'case', 'order-by', 'group-by', 'left-join', 'create-table'],
+  related: ['coalesce', 'nullif', 'is-distinct-from', 'not-in', 'where', 'case', 'order-by', 'group-by', 'left-join', 'create-table', 'count'],
   practiceCategory: 'null',
 };

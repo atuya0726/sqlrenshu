@@ -219,7 +219,8 @@ export const dateFilterTopic: SqlTopic = {
     "order-by",
     "group-by",
     "with",
-    "date-arithmetic"
+    "date-arithmetic",
+    "between"
   ],
   "practiceCategory": "date-filter"
 };

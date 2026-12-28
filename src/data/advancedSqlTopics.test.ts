@@ -10,16 +10,18 @@ import { extraSqlTopics } from './advancedSqlTopics';
 
 // INSERT・UPDATE・DELETEは表を書き換えるため、各テストの前に元の状態へ戻す。
 const dmlSlugs = ['insert', 'update', 'delete', ...extraDmlSlugs];
-const isolatedSlugs = [...dmlSlugs, 'exists', 'distinct', 'null'];
+const isolatedSlugs = [...dmlSlugs, 'exists', 'distinct', 'null', 'transaction'];
+// 小数点以下の桁数そのものを説明するガイド。終わりの0も、表示どおりに照合する。
+const exactNumericSlugs = ['round', 'count'];
 const extraSlugs = new Set([...extraTopicSlugs, ...extraSqlTopics.map((topic) => topic.slug)]);
 const unordered = (rows: string[][]) => rows.map((row) => JSON.stringify(row)).sort();
-const displayValue = (value: unknown, type: number) => {
+const displayValue = (value: unknown, type: number, keepZeros = false) => {
   if (value === null) return 'NULL';
   // 配列はPostgreSQLの表記（{a,b}）、json・jsonbはJSON文字列で表示する。
   if (Array.isArray(value)) return `{${value.map((item) => (item === null ? 'NULL' : String(item))).join(',')}}`;
   if (typeof value === 'object' && !(value instanceof Date)) return JSON.stringify(value);
   // Numeric aggregates may include insignificant fractional zeros in PostgreSQL.
-  if (type === 1700) return String(value).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+  if (type === 1700 && !keepZeros) return String(value).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
   return String(value);
 };
 
@@ -33,6 +35,7 @@ for (const topic of sqlTopics.filter((topic) => topic.slug !== 'select')) {
     afterAll(async () => { await db.close(); });
     beforeEach(async () => {
       if (!isolatedSlugs.includes(topic.slug)) return;
+      await db.exec('ROLLBACK;'); // エラーで止まったトランザクションが残っていると、次の文が実行できない
       await db.exec('DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;');
       await db.exec(guideFixtures[topic.slug].setup);
     });
@@ -42,7 +45,7 @@ for (const topic of sqlTopics.filter((topic) => topic.slug !== 'select')) {
       expect(topic.sampleTables).toHaveLength(sources.length);
       for (const [index, source] of sources.entries()) {
         const result = await db.query<Record<string, unknown>>(source);
-        const rows = result.rows.map((row) => result.fields.map((field) => displayValue(row[field.name], field.dataTypeID)));
+        const rows = result.rows.map((row) => result.fields.map((field) => displayValue(row[field.name], field.dataTypeID, exactNumericSlugs.includes(topic.slug))));
         expect(rows).toEqual(topic.sampleTables![index].rows);
         expect(result.fields).toHaveLength(topic.sampleTables![index].headers.length);
       }
@@ -50,8 +53,8 @@ for (const topic of sqlTopics.filter((topic) => topic.slug !== 'select')) {
 
     it('executes the basic syntax on the displayed tables', async () => {
       const result = await db.exec(topic.syntax);
-      expect(result).toHaveLength(1);
-      if (!dmlSlugs.includes(topic.slug)) expect(result[0].rows.length).toBeGreaterThan(0);
+      if (topic.slug !== 'transaction') expect(result).toHaveLength(1);
+      if (![...dmlSlugs, 'transaction'].includes(topic.slug)) expect(result[0].rows.length).toBeGreaterThan(0);
     });
 
     for (const section of topic.sections) {
@@ -60,7 +63,7 @@ for (const topic of sqlTopics.filter((topic) => topic.slug !== 'select')) {
         // 更新や分析をする節では、最後のSELECTやEXPLAINの結果を表示と比べる。
         const result = isolatedSlugs.includes(topic.slug) ? (await db.exec(section.code)).at(-1)! : await db.query<Record<string, unknown>>(section.code);
         expect(result.fields.map((field) => field.name)).toEqual(section.resultTable!.headers);
-        const rows = (result.rows as Record<string, unknown>[]).map((row) => result.fields.map((field) => displayValue(row[field.name], field.dataTypeID)));
+        const rows = (result.rows as Record<string, unknown>[]).map((row) => result.fields.map((field) => displayValue(row[field.name], field.dataTypeID, exactNumericSlugs.includes(topic.slug))));
         if (section.resultTable!.headers[0] === 'QUERY PLAN') {
           expect(rows).toEqual(section.resultTable!.rows);
         } else if (['where', 'like', 'group-by', 'having', 'subquery', 'case', 'coalesce', 'with', 'date-filter', 'string-functions', 'exists', 'intersect-except'].includes(topic.slug) || ((['union', 'date-trunc'].includes(topic.slug) || extraSlugs.has(topic.slug)) && !section.code.includes('ORDER BY'))) {
@@ -321,6 +324,84 @@ for (const topic of sqlTopics.filter((topic) => topic.slug !== 'select')) {
         await db.exec('CREATE TABLE products (id integer PRIMARY KEY, price integer NOT NULL CONSTRAINT price_not_negative CHECK (price >= 0));');
         await expect(db.exec('INSERT INTO products VALUES (1, -1);')).rejects.toThrow('"price_not_negative"');
         await expect(db.exec('DROP TABLE IF EXISTS no_such_table;')).resolves.toBeDefined();
+      });
+    }
+
+    if (topic.slug === 'count') {
+      it('matches the counts quoted in the text and the FAQs', async () => {
+        const one = async (sql: string) => Object.values((await db.query<Record<string, unknown>>(sql)).rows[0] ?? {})[0];
+        expect(await one("SELECT COUNT(*) FROM orders WHERE status = '発送済み' OR amount >= 2000")).toBe(5);
+        expect(await one("SELECT COUNT(CASE WHEN status = '発送済み' THEN 1 ELSE 0 END) FROM orders")).toBe(6);
+        expect(await one("SELECT COUNT(status = '準備中') FROM orders")).toBe(6);
+        expect(await one('SELECT SUM(amount) FROM orders')).toBe(16500);
+        expect(await one('SELECT COUNT(coupon) FROM orders WHERE coupon IS NULL')).toBe(0);
+        expect((await db.query('SELECT customer, COUNT(*) FROM orders WHERE amount >= 10000 GROUP BY customer')).rows).toEqual([]);
+        await expect(db.query('SELECT MAX(COUNT(*)) FROM orders GROUP BY customer')).rejects.toThrow('aggregate function calls cannot be nested');
+      });
+    }
+
+    if (topic.slug === 'between') {
+      it('matches the behavior described in the text', async () => {
+        const ids = async (sql: string) => (await db.query<{ id: number }>(sql)).rows.map(({ id }) => id);
+        expect(await ids('SELECT id FROM products WHERE price BETWEEN 200 AND 100')).toEqual([]);
+        expect(await ids('SELECT id FROM products WHERE price BETWEEN SYMMETRIC 200 AND 100 ORDER BY id')).toEqual([2, 3, 4]);
+        expect(await ids('SELECT id FROM products WHERE price IN (100, 200) ORDER BY id')).toEqual([2, 4]);
+        expect(await ids('SELECT id FROM products WHERE price NOT BETWEEN 100 AND 200 OR price IS NULL ORDER BY id')).toEqual([1, 5, 6]);
+        expect(await ids("SELECT id FROM orders WHERE ordered_at BETWEEN '2026-09-01' AND '2026-10-01' ORDER BY id")).toEqual([1, 2, 3, 4]);
+        const plan = await db.query<{ 'QUERY PLAN': string }>('EXPLAIN (COSTS OFF) SELECT * FROM products WHERE price BETWEEN 100 AND 200');
+        expect(plan.rows.map((row) => row['QUERY PLAN']).join('\n')).toContain('((price >= 100) AND (price <= 200))');
+      });
+      it('shows the tables of single sections as they are', async () => {
+        for (const [id, table] of [['timestamp', 'orders'], ['between-columns', 'campaigns'], ['join', 'price_bands']]) {
+          const result = await db.query<Record<string, unknown>>(`SELECT * FROM ${table}`);
+          expect(result.rows.map((row) => Object.values(row).map(String))).toEqual(topic.sections.find((section) => section.id === id)!.table!.rows);
+        }
+      });
+    }
+
+    if (topic.slug === 'round') {
+      it('matches the values quoted in the text, the Tips and the FAQs', async () => {
+        const result = await db.query('SELECT 64.995::integer AS cast_up, TRUNC(64.995)::integer AS cast_down, ROUND(2.5::numeric)::text AS n, ROUND(2.5::double precision)::text AS d, ROUND(NULL::numeric, 1) AS missing, CEILING(15.04)::text AS ceiling, 198 % 100 AS rest');
+        expect(result.rows).toEqual([{ cast_up: 65, cast_down: 64, n: '3', d: '2', missing: null, ceiling: '16', rest: 98 }]);
+      });
+    }
+
+    if (topic.slug === 'execution-order') {
+      it('uses an ON condition before the outer join and a WHERE condition after it', async () => {
+        const joined = 'SELECT c.name FROM customers c LEFT JOIN orders o ON o.customer = c.name';
+        expect((await db.query(`${joined} AND o.amount >= 9000`)).rows).toHaveLength(4);
+        expect((await db.query(`${joined} WHERE o.amount >= 9000`)).rows).toHaveLength(1);
+      });
+      it('filters while scanning, as the Tips say', async () => {
+        const plan = await db.query<{ 'QUERY PLAN': string }>(topic.notes[0].code!);
+        expect(plan.rows.map((row) => row['QUERY PLAN']).join('\n')).toMatch(/Seq Scan on orders\s+Filter: \(status = /);
+      });
+    }
+
+    if (topic.slug === 'transaction') {
+      const balances = async () => (await db.query<{ balance: number }>('SELECT balance FROM accounts ORDER BY id')).rows.map(({ balance }) => balance);
+      it('refuses every statement after an error, and discards the block even with COMMIT', async () => {
+        const { failing } = topic.sections.find((section) => section.id === 'error')!;
+        await expect(db.exec(failing!.code)).rejects.toThrow(failing!.error);
+        await expect(db.exec('SELECT 1')).rejects.toThrow('current transaction is aborted');
+        await db.exec('COMMIT;');
+        expect(await balances()).toEqual([10000, 5000, 0]);
+      });
+      it('shows uncommitted changes inside the block', async () => {
+        await db.exec('BEGIN; UPDATE accounts SET balance = 0;');
+        expect(await balances()).toEqual([0, 0, 0]);
+        await db.exec('ROLLBACK;');
+        expect(await balances()).toEqual([10000, 5000, 0]);
+      });
+      it('commits each statement without BEGIN, but treats statements sent together as one transaction', async () => {
+        await db.exec('UPDATE accounts SET balance = 0; ROLLBACK;');
+        expect(await balances()).toEqual([10000, 5000, 0]);
+        await db.exec('UPDATE accounts SET balance = 0');
+        await db.exec('ROLLBACK');
+        expect(await balances()).toEqual([0, 0, 0]);
+      });
+      it('does not reuse a number taken by a cancelled INSERT', async () => {
+        expect((await db.exec(topic.notes[0].code!)).at(-1)!.rows).toEqual([{ id: 2, memo: '確定する送金' }]);
       });
     }
 

@@ -17,6 +17,7 @@ const otherFunctions: Record<string, string> = {
   getdate: 'NOW()',
   datediff: '日付どうしの引き算',
   len: 'LENGTH(文字列)',
+  truncate: 'TRUNC(数値, 桁数)',
   if: 'CASE WHEN 条件 THEN 値 ELSE 値 END',
 };
 
@@ -115,6 +116,7 @@ const rules: [pattern: RegExp, explain: (match: RegExpMatchArray, sql: string) =
 
   [/^DISTINCT is not implemented for window functions/, () => 'OVER を付けた集約関数の中には、DISTINCT を書けません。先に GROUP BY で種類の数を求め、その結果を JOIN します。'],
   [/^function count\(.+, .+\) does not exist/, () => 'COUNT に渡せる値は1つです。複数の列の組み合わせを数えるときは、COUNT(DISTINCT (列1, 列2)) のように列をカッコで囲みます。'],
+  [/^function round\(double precision, integer\) does not exist/, () => '桁数を指定する ROUND は、numeric 型の値にだけ使えます。ROUND(値::numeric, 桁数) のように、型を変えてから丸めます。'],
   [/^function (\w+)\((.*)\) does not exist/, ([, name, types]) => {
     const other = otherFunctions[name];
     if (other) return `${name.toUpperCase()} はほかのデータベースの関数です。PostgreSQLでは ${other} を使います。`;

@@ -305,7 +305,8 @@ export const likeTopic: SqlTopic = {
     "order-by",
     "string-functions",
     "coalesce",
-    "regexp"
+    "regexp",
+    "between"
   ],
   "practiceCategory": "like"
 };
