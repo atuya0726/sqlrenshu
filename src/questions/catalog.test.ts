@@ -15,11 +15,11 @@ describe('question catalog', () => {
   beforeAll(async () => { db = await createDatabase({ parsers: textParsers }); });
   afterAll(async () => { await db.close(); });
 
-  it('contains 152 unique questions with the intended chapter sizes', () => {
-    expect(questions).toHaveLength(152 + extraQuestionCount);
-    expect(new Set(questions.map((question) => question.id)).size).toBe(152 + extraQuestionCount);
+  it('contains 178 unique questions with the intended chapter sizes', () => {
+    expect(questions).toHaveLength(178 + extraQuestionCount);
+    expect(new Set(questions.map((question) => question.id)).size).toBe(178 + extraQuestionCount);
     for (const category of extraCategories) expect(questions.filter((question) => question.category === category).length, category).toBeGreaterThanOrEqual(6);
-    for (const [category, count] of Object.entries({ select: 6, 'order-by': 6, where: 8, 'group-by': 12, having: 8, case: 9, coalesce: 10, with: 6, union: 6, 'date-filter': 6, 'date-trunc': 6, 'string-functions': 6, exists: 6, 'intersect-except': 6, like: 6, insert: 6, update: 6, delete: 6, join: 8, subquery: 8, 'window-functions': 11, lateral: 6, 'create-index': 8 })) {
+    for (const [category, count] of Object.entries({ select: 9, 'order-by': 9, where: 14, 'group-by': 15, having: 8, case: 9, coalesce: 10, with: 6, union: 6, 'date-filter': 6, 'date-trunc': 6, 'string-functions': 6, exists: 6, 'intersect-except': 6, like: 8, insert: 8, update: 8, delete: 8, join: 11, subquery: 8, 'window-functions': 11, lateral: 6, 'create-index': 8 })) {
       expect(questions.filter((question) => question.category === category), category).toHaveLength(count);
     }
   });
@@ -305,6 +305,37 @@ describe('question catalog', () => {
       expect(gradeResult(actual, question.expectedResult, question.grading).correct).toBe(false);
     });
   }
+
+  // 初級の追加問題（beginnerExtras.ts）。初期SQLの誤りとは別の、起こりやすい誤りを確かめる。
+  const beginnerMistakes: { id: string; label: string; change: (sql: string) => string }[] = [
+    { id: 'select-07', label: 'adds instead of multiplying', change: (sql) => sql.replace('price * stock', 'price + stock') },
+    { id: 'select-09', label: 'removes duplicates of the genre only', change: (sql) => sql.replace('DISTINCT genre', 'DISTINCT ON (genre) genre') },
+    { id: 'order-by-08', label: 'takes the most expensive book', change: (sql) => sql.replace('ASC', 'DESC') },
+    { id: 'order-by-09', label: 'sorts by stock only', change: (sql) => sql.replace('price * stock', 'stock') },
+    { id: 'where-12', label: 'joins the exclusions with OR', change: (sql) => sql.replace("genre NOT IN ('小説', '写真')", "genre <> '小説' OR genre <> '写真'") },
+    { id: 'where-14', label: 'excludes the exact threshold', change: (sql) => sql.replace('>=', '>') },
+    { id: 'like-07', label: 'matches only the prefix', change: (sql) => sql.replace("'%ペン'", "'ペン%'") },
+    { id: 'like-08', label: 'omits the wildcard', change: (sql) => sql.replace('割引券%', '割引券') },
+    { id: 'group-by-14', label: 'excludes the exact threshold', change: (sql) => sql.replace('>=', '>') },
+    { id: 'join-09', label: 'keeps the returned loans', change: (sql) => sql.replace('IS NULL', 'IS NOT NULL') },
+    { id: 'join-11', label: 'joins the book by the loan id', change: (sql) => sql.replace('b.id = l.book_id', 'b.id = l.id') },
+    { id: 'update-07', label: 'omits WHERE and updates every row', change: (sql) => sql.replace('\nWHERE id IN (2, 4)', '') },
+    { id: 'update-08', label: 'clears every memo', change: (sql) => sql.replace('\nWHERE id = 1', '') },
+    { id: 'delete-08', label: 'deletes the rows with a memo', change: (sql) => sql.replace('IS NULL', 'IS NOT NULL') },
+  ];
+  for (const mistake of beginnerMistakes) {
+    it(`${mistake.id}: rejects a solution that ${mistake.label}`, async () => {
+      const question = questions.find((question) => question.id === mistake.id)!;
+      const sql = mistake.change(question.solutionSql);
+      expect(sql).not.toBe(question.solutionSql);
+      expect(gradeResult(await runForGrading(question, sql), question.expectedResult, question.grading).correct).toBe(false);
+    });
+  }
+
+  it('shows the error that insert-08 explains', async () => {
+    const question = questions.find((question) => question.id === 'insert-08')!;
+    await expect(runForGrading(question, question.starterSql!)).rejects.toThrow('is of type date but expression is of type integer');
+  });
 
   it('grades INSERT, UPDATE and DELETE questions by the table state after execution', () => {
     for (const category of ['insert', 'update', 'delete']) {

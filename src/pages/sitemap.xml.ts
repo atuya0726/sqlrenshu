@@ -63,6 +63,12 @@ const updatedPaths: Record<string, string> = {
   ...Object.fromEntries(['/', '/practice/', knockHref, practiceSitesHref, '/playground/', '/sql/', '/sql/distinct/', '/sql/full-outer-join/', '/sql/jsonb/', '/postgresql/returning/', '/about/', '/privacy/', '/practice/update/update-03/'].map((path) => [path, '2026-12-25'])),
   ...Object.fromEntries(difficulties.map(({ slug }) => [difficultyHref(slug), '2026-12-25'])),
   ...Object.fromEntries(['null', 'create-view'].flatMap((slug) => [`/sql/${slug}/`, `/practice/${slug}/`, ...Array.from({ length: 8 }, (_, index) => `/practice/${slug}/${slug}-0${index + 1}/`)]).map((path) => [path, '2026-12-25'])),
+  // 12/28 に、9カテゴリへ初級の問題を26問足した（src/questions/beginnerExtras.ts）。
+  ...Object.fromEntries([
+    '/', '/practice/', '/practice/beginner/',
+    ...Object.entries({ select: [7, 8, 9], 'order-by': [7, 8, 9], where: [9, 10, 11, 12, 13, 14], like: [7, 8], 'group-by': [13, 14, 15], join: [9, 10, 11], insert: [7, 8], update: [7, 8], delete: [7, 8] })
+      .flatMap(([category, numbers]) => [`/practice/${category}/`, ...numbers.map((number) => `/practice/${category}/${category}-${String(number).padStart(2, '0')}/`)]),
+  ].map((path) => [path, '2026-12-28'])),
 };
 
 /** 内容を最後に変えた日。画面の「最終更新日」と構造化データにも使う。 */
