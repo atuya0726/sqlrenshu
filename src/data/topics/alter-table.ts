@@ -508,6 +508,7 @@ export const topic: SqlTopic = {
     },
     {
       "title": "外部キーと主キーも、ADD CONSTRAINTであとから追加できる",
+      "links": [{ "label": "主キーと外部キーの違い", "href": "/sql/primary-key-foreign-key/" }],
       "body": "外部キーはADD CONSTRAINT 制約名 FOREIGN KEY (列) REFERENCES 参照先の表 (列)、主キーはADD PRIMARY KEY (列)で足せます。UNIQUEやCHECKと同じく、すでにある行が調べられます。下の例では、membersのplanにある3つの値（free・pro・trial）がすべてplansにあるので、外部キーを付けられます。plansにtrialがなければ、外部キー違反のエラーになります。",
       "code": "CREATE TABLE plans (\n  code varchar(10) PRIMARY KEY\n);\n\nINSERT INTO plans (code)\nVALUES ('free'), ('pro'), ('trial');\n\nALTER TABLE members\n  ADD CONSTRAINT members_plan_fkey\n  FOREIGN KEY (plan) REFERENCES plans (code);\n\nSELECT conname, pg_get_constraintdef(oid) AS definition\nFROM pg_constraint\nWHERE conrelid = 'members'::regclass\nORDER BY conname;"
     },

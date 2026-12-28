@@ -60,6 +60,9 @@ export const categoryLabels: Record<string, string> = {
   lateral: 'LATERAL',
   'create-index': 'CREATE INDEX',
   explain: 'EXPLAIN（実行計画）',
+  'primary-key-foreign-key': '主キー・外部キー',
+  normalization: '正規化',
+  'er-diagram': 'ER図',
 };
 
 // 演習一覧の並び順（教える順）と一行説明。学習パス・「続きから」・次のカテゴリ導線の基準になる。
@@ -124,6 +127,9 @@ const practiceOrder: [slug: string, description: string][] = [
   ['create-view', 'SELECT文に名前を付けて保存し、表のように使う'],
   ['create-index', 'インデックスを作り、定義と検索方法を確認する'],
   ['explain', '実行計画を表示して、スキャンと結合の方式を読む'],
+  ['primary-key-foreign-key', '行を特定する列と、表どうしをつなぐ列を決める'],
+  ['normalization', '重複のない形に表を分ける'],
+  ['er-diagram', '表の関係を図に表し、外部キーのある表にする'],
 ];
 
 // src/data/topics/ と src/questions/topics/ に1構文1ファイルで置くガイド・演習の掲載順。
@@ -168,10 +174,13 @@ export const extraTopicSlugs: string[] = [
   'create-view',
   'create-index',
   'explain',
+  'primary-key-foreign-key',
+  'normalization',
+  'er-diagram',
 ];
 
 // 実行後の表の状態で採点・検証する（更新系の）追加構文。
-export const extraDmlSlugs: string[] = ['insert-select', 'update-from', 'delete-using', 'merge', 'create-table', 'alter-table', 'create-view', 'create-index', 'explain'];
+export const extraDmlSlugs: string[] = ['insert-select', 'update-from', 'delete-using', 'merge', 'create-table', 'alter-table', 'create-view', 'create-index', 'explain', 'primary-key-foreign-key', 'normalization', 'er-diagram'];
 
 // 問題がまだ無いカテゴリも含む全候補。画面では learningPath.ts の activePracticeCategories を使う。
 export const practiceCategories = practiceOrder.map(([slug, description]) => ({
@@ -199,6 +208,7 @@ export const practiceGroups: PracticeGroup[] = [
   { id: 'array-json', stage: '応用', title: '配列とJSON', slugs: ['array', 'jsonb'] },
   { id: 'dml-advanced', stage: '応用', title: '更新の応用', slugs: ['insert-select', 'update-from', 'delete-using', 'merge'] },
   { id: 'ddl', stage: '応用', title: 'テーブルの作成・変更、ビュー、インデックス、実行計画', slugs: ['create-table', 'alter-table', 'create-view', 'create-index', 'explain'] },
+  { id: 'design', stage: '応用', title: 'データベース設計', slugs: ['primary-key-foreign-key', 'normalization', 'er-diagram'] },
 ];
 
 const groupBySlug = new Map(practiceGroups.flatMap((group) => group.slugs.map((slug) => [slug, group] as const)));

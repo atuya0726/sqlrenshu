@@ -231,7 +231,7 @@ FROM order_records;`,
   }],
   faqs: [
     { question: 'インデックスは何個まで作れますか？', answer: '使う検索と更新の頻度から判断します。よく使う検索の実行計画と、追加による容量・書き込みへの影響を確認します。' },
-    { question: '外部キーを付けると参照元にもインデックスができますか？', answer: 'PostgreSQLは外部キーを宣言した参照元の列には自動でインデックスを作りません。参照元の列でよく結合や検索をするなら追加を検討します。' },
+    { question: '外部キーを付けると参照元にもインデックスができますか？', answer: 'PostgreSQLは外部キーを宣言した参照元の列には自動でインデックスを作りません。参照元の列でよく結合や検索をするなら追加を検討します。', links: [{ label: '主キーと外部キーの違い', href: '/sql/primary-key-foreign-key/' }] },
   ],
   references: [
     { label: 'PostgreSQL公式：CREATE INDEX', url: 'https://www.postgresql.org/docs/current/sql-createindex.html', description: 'インデックスの作成構文' },

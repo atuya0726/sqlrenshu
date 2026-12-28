@@ -105,7 +105,10 @@ export type QuestionCategory =
   | 'create-view'
   | 'lateral'
   | 'create-index'
-  | 'explain';
+  | 'explain'
+  | 'primary-key-foreign-key'
+  | 'normalization'
+  | 'er-diagram';
 
 export type ProgressState = {
   version: 1;

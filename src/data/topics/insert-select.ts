@@ -363,7 +363,8 @@ export const topic: SqlTopic = {
     "where",
     "group-by",
     "exists",
-    "merge"
+    "merge",
+    "normalization"
   ],
   "practiceCategory": "insert-select"
 };

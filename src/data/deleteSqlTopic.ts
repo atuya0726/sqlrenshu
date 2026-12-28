@@ -283,7 +283,8 @@ export const deleteTopic: SqlTopic = {
     "where",
     "exists",
     "delete-using",
-    "transaction"
+    "transaction",
+    "primary-key-foreign-key"
   ],
   "seeAlso": [{ "label": "RETURNING（PostgreSQL）", "href": "/postgresql/returning/" }],
   "practiceCategory": "delete"

@@ -362,3 +362,27 @@ ALTER TABLEとCREATE INDEXの間に置く。ガイド（`/sql/create-view/`）�
 | insert | 02 | 07 NULL、08 日付 |
 | update | 04 | 07 IN、08 NULLにする |
 | delete | 02 | 07 <=、08 IS NULL |
+
+## 20. データベース設計（2026-12-28に追加）
+
+`primary-key-foreign-key`（8問）、`normalization`（7問）、`er-diagram`（7問）の22問。一覧の「データベース設計」にまとめる。ガイドとは違う題材で作り、create-tableの問題（列・型・制約を1つずつ付ける）とも重ねない。
+
+- 表を作る問題は`src/questions/designState.ts`の`designStateQuery`で採点する。列名、型、NOT NULLと、`pg_get_constraintdef`で読んだ主キー・UNIQUE・外部キー（ON DELETEを含む）を比べる。制約を列に付けても、最後にまとめて書いても正解になる。制約の名前は比べない。
+- 答えが1つに決まるように、設計の条件（必須か、重複してよいか、削除したときの動き）を設問に全部書く。列の順番も指定する。
+- 表に分けて行を移す問題は、移した後の行を比べる。まだ表がないときは、`stateQuery`がエラーになり「がまだありません」と出る。
+- ER図の問題に図は出さず、関係を文章で書く。
+
+| ID | 位置づけ | 対応内容 |
+| --- | --- | --- |
+| primary-key-foreign-key-01 | 基礎 | 主キーで1行を指定する |
+| primary-key-foreign-key-02〜06 | 要素 | PRIMARY KEYとUNIQUE、複合主キー、外部キーとNOT NULL、ON DELETE CASCADE、削除の順番 |
+| primary-key-foreign-key-07 | 章末 | 2つの表。SET NULLとCASCADEを使い分ける |
+| primary-key-foreign-key-08 | まとめ | 行き先のない値を直してから、主キーと外部キーを付ける |
+| normalization-01 | 基礎 | 重複して書かれた事実を数える |
+| normalization-02〜05 | 要素 | 第一正規形、関数従属の確認、第二正規形、第三正規形 |
+| normalization-06 | 章末 | 第三正規形の4つの表を定義する |
+| normalization-07 | まとめ | 名前の食い違いを直しながら、分けた表へ移す |
+| er-diagram-01 | 基礎 | 1対多 |
+| er-diagram-02〜05 | 要素 | 0か1、1対1、多対多、0以上か1以上かの確認 |
+| er-diagram-06 | 章末 | 文章から2つの表を作る |
+| er-diagram-07 | まとめ | ER図の説明から4つの表を作る |

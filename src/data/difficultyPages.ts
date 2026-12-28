@@ -85,6 +85,7 @@ export const difficultyPages: Record<DifficultySlug, DifficultyPageCopy> = {
       { title: '表どうしを比べる、つなぐ', body: '差分の確認、片方にしかない行、同じ表どうしの結合を練習します。', categories: ['full-outer-join', 'self-join', 'union', 'intersect-except'] },
       { title: 'データを更新する', body: '別の表の値を使って、追加、更新、削除を1文で行います。', categories: ['insert-select', 'update-from', 'delete-using', 'merge'] },
       { title: '表とビューを作り、検索を速くする', body: '列と制約を決めて表を作り、よく使うSELECTをビューにまとめ、インデックスの効果を実行計画で確かめます。', categories: ['create-table', 'alter-table', 'create-view', 'create-index', 'explain'] },
+      { title: 'データベースを設計する', body: '主キーと外部キーを決め、重複のない形に表を分けます。ER図の説明から表を作る問題もあります。', categories: ['primary-key-foreign-key', 'normalization', 'er-diagram'] },
     ],
     faqs: [
       { question: '中級はどの構文から始めればよいですか？', answer: 'サブクエリ、WITH、ウィンドウ関数の順を勧めます。サブクエリで問い合わせを入れ子にする考え方をつかむと、それを読みやすく書き直すWITHと、集計しても行をまとめないウィンドウ関数の違いが分かりやすくなります。' },

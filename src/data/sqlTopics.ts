@@ -5,6 +5,15 @@ import { advancedSqlTopics } from './advancedSqlTopics';
 export type GuideTable = { headers: string[]; rows: string[][] };
 export type GuideLink = { label: string; href: string };
 
+/** ER図の線の端に付ける記号（IE記法）。 */
+export type ErEnd = 'one' | 'zero-or-one' | 'one-or-many' | 'zero-or-many';
+/** 表を左から右へ並べ、隣どうしを線で結ぶER図。relations[n] は entities[n] と entities[n + 1] の間の線で、[左の端, 右の端]。 */
+export type ErDiagram = {
+  caption: string;
+  entities: { name: string; columns: [name: string, key?: 'PK' | 'FK' | 'PK,FK'][] }[];
+  relations: [ErEnd, ErEnd][];
+};
+
 export type SqlTopic = {
   slug: string;
   label: string;
@@ -14,10 +23,11 @@ export type SqlTopic = {
   sampleIntro?: string;
   sampleTables?: (GuideTable & { caption: string })[];
   syntax: string;
-  syntaxGuide?: { heading: string; form: string; body: string }; // 基本構文の節の見出し、一般形（「列1, 列2, ...」を含む見本で、実行はできない）、書き方の説明。syntaxはその後に置く
+  syntaxGuide?: { heading: string; form: string; formLang?: 'text'; body: string }; // 基本構文の節の見出し、一般形（「列1, 列2, ...」を含む見本で、実行はできない。SQLでなく手順や決まりを書くときは formLang を text にする）、書き方の説明。syntaxはその後に置く
   sections: {
     heading: string; body: string; code: string; resultTable?: GuideTable;
     table?: GuideTable & { caption?: string }; // SQLより前に置く表。その節だけで使うデータの表には、captionで表の名前を付ける
+    figure?: ErDiagram | 'symbols'; // 本文のすぐ後に置くER図。'symbols' は記号の一覧
     id?: string; // ほかのページからこの節へリンクするときの名前（#の後ろ）。省略時は section-番号。名前を付けても #section-番号 で開ける
     links?: GuideLink[]; // 節の最後に置く、続きを読むためのリンク
     failing?: { code: string; error: string }; // 節のSQLに続けて実行するとエラーになる例（制約違反など）。エラー文はテストで照合する
