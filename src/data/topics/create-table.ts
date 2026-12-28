@@ -501,7 +501,8 @@ export const topic: SqlTopic = {
     "update",
     "delete",
     "cast",
-    "insert-select"
+    "insert-select",
+    "transaction"
   ],
   "practiceCategory": "create-table"
 };

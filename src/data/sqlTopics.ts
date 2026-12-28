@@ -287,7 +287,9 @@ const topics: SqlTopic[] = [
       "order-by",
       "inner-join",
       "distinct",
-      "limit-offset"
+      "limit-offset",
+      "count",
+      "execution-order"
     ],
     "practiceCategory": "select"
   },

@@ -293,7 +293,7 @@ export const topic: SqlTopic = {
       description: 'ctidの意味と、行の識別子には向かないこと',
     },
   ],
-  related: ['select', 'group-by', 'having', 'order-by', 'union', 'exists', 'window-functions', 'delete', 'is-distinct-from', 'explain'],
+  related: ['select', 'group-by', 'having', 'order-by', 'union', 'exists', 'window-functions', 'delete', 'is-distinct-from', 'explain', 'count'],
   seeAlso: [{ label: 'DISTINCT ON（PostgreSQL）', href: '/postgresql/distinct-on/' }],
   practiceCategory: 'distinct',
 };

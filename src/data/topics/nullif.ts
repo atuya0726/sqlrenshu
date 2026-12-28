@@ -104,6 +104,6 @@ export const topic: SqlTopic = {
     { label: 'PostgreSQL公式：NULLIF', url: 'https://www.postgresql.org/docs/current/functions-conditional.html#FUNCTIONS-NULLIF', description: 'NULLIFの動作、比較規則と結果の型' },
     { label: 'PostgreSQL公式：COALESCE', url: 'https://www.postgresql.org/docs/current/functions-conditional.html#FUNCTIONS-COALESCE-NVL-IFNULL', description: 'NULLでない最初の値を返す関数' },
   ],
-  related: ['coalesce', 'case', 'cast', 'where', 'group-by', 'null'],
+  related: ['coalesce', 'case', 'cast', 'where', 'group-by', 'null', 'round'],
   practiceCategory: 'nullif',
 };
