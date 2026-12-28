@@ -513,7 +513,8 @@ export const insertTopic: SqlTopic = {
     "select",
     "where",
     "insert-select",
-    "create-table"
+    "create-table",
+    "transaction"
   ],
   "seeAlso": [{ "label": "ON CONFLICT（PostgreSQL）", "href": "/postgresql/on-conflict/" }, { "label": "RETURNING（PostgreSQL）", "href": "/postgresql/returning/" }],
   "practiceCategory": "insert"

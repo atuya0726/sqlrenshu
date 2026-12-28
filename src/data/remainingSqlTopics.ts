@@ -269,7 +269,8 @@ export const orderByTopic: SqlTopic = {
     "select",
     "where",
     "window-functions",
-    "limit-offset"
+    "limit-offset",
+    "execution-order"
   ],
   "practiceCategory": "order-by"
 };
@@ -443,6 +444,7 @@ export const whereTopic: SqlTopic = {
     },
     {
       "heading": "BETWEENで月給の範囲を指定する",
+      "links": [{ "label": "BETWEENの使い方（NOT BETWEEN、日付の範囲、端を含めない書き方）", "href": "/sql/between/" }],
       "body": "BETWEEN 300000 AND 350000は300000円以上、350000円以下です。両端の金額を含むので、青木さんと中央さんが残ります。ここでのANDは範囲の下限と上限をつなぐ書き方です。",
       "code": "SELECT name, salary\nFROM employees\nWHERE salary BETWEEN 300000 AND 350000;",
       "resultTable": {
@@ -543,7 +545,9 @@ export const whereTopic: SqlTopic = {
     "order-by",
     "having",
     "coalesce",
-    "null"
+    "null",
+    "between",
+    "execution-order"
   ],
   "practiceCategory": "where"
 };
@@ -710,7 +714,7 @@ export const groupByTopic: SqlTopic = {
     {
       "heading": "COUNT(*)とCOUNT(salary)の違いを確かめる",
       "body": "COUNT(*)は社員の行を数え、COUNT(salary)は月給がNULLでない行だけを数えます。サポートには社員が1人いるのでpeopleは1ですが、入力済み月給の件数は0です。「人数」と「値が入っている件数」を区別しましょう。",
-      "links": [{ "label": "NULLがあるときの合計、平均、並び順", "href": "/sql/null/#aggregate" }],
+      "links": [{ "label": "COUNTの使い方（条件付きの件数、0件の表示、割合）", "href": "/sql/count/" }, { "label": "NULLがあるときの合計、平均、並び順", "href": "/sql/null/#aggregate" }],
       "code": "SELECT department,\n  COUNT(*) AS people,\n  COUNT(salary) AS entered_salaries\nFROM employees\nGROUP BY department;",
       "resultTable": {
         "headers": [
@@ -868,7 +872,10 @@ export const groupByTopic: SqlTopic = {
     "distinct",
     "rollup",
     "string-agg",
-    "percentile-cont"
+    "percentile-cont",
+    "count",
+    "round",
+    "execution-order"
   ],
   "seeAlso": [{ "label": "FILTER（PostgreSQL）", "href": "/postgresql/filter/" }],
   "practiceCategory": "group-by"
@@ -1014,6 +1021,7 @@ export const havingTopic: SqlTopic = {
     },
     {
       "heading": "WHEREとHAVINGを組み合わせる",
+      "links": [{ "label": "SELECT文が処理される順番を、途中の結果で確かめる", "href": "/sql/execution-order/" }],
       "body": "前の結果にHAVING COUNT(*) >= 2を加えます。月給35万円以上の社員だけをWHEREで選び、その人数が2人以上の部署をHAVINGで残します。営業は1人になっているため外れ、開発だけが表示されます。",
       "code": "SELECT department, COUNT(*) AS people\nFROM employees\nWHERE salary >= 350000\nGROUP BY department\nHAVING COUNT(*) >= 2;",
       "resultTable": {
@@ -1087,7 +1095,9 @@ export const havingTopic: SqlTopic = {
     "group-by",
     "where",
     "subquery",
-    "distinct"
+    "distinct",
+    "count",
+    "execution-order"
   ],
   "practiceCategory": "having"
 };

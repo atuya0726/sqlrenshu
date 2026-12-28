@@ -9,11 +9,14 @@ import GuideTable from '@/components/GuideTable.astro';
 import SqlTerms from '@/components/SqlTerms.astro';
 import { guideSandboxHref } from '@/data/guideSamples';
 import { guideSectionId, sqlTopics, sqlTopicBySlug } from '@/data/sqlTopics';
+import { categoryForGuide, categoryLabels } from '@/lib/categories';
 import { getQuestionsByCategory } from '@/questions/catalog';
 
 export function getStaticPaths() { return sqlTopics.map((topic) => ({ params:{ slug:topic.slug } })); }
 const topic = sqlTopicBySlug[Astro.params.slug!];
 const practiceQuestions = topic.practiceCategory ? getQuestionsByCategory(topic.practiceCategory) : [];
+// 専用の問題がなく、近いカテゴリの問題を置くガイドでは、行き先のカテゴリの名前を出す。
+const practiceLabel = topic.practiceCategory && topic.practiceCategory !== categoryForGuide(topic.slug) ? categoryLabels[topic.practiceCategory] : topic.label;
 const mainExercise = practiceQuestions.find((question) => question.id === topic.practiceQuestionId) ?? practiceQuestions[0];
 const sandboxHref = (sql: string) => guideSandboxHref(`/sql/${topic.slug}/`, sql);
 const updated = lastModified(`/sql/${Astro.params.slug}/`);
@@ -91,7 +94,7 @@ const jsonLd = [
           <h2>実際に1問解いてみる</h2>
           <div class="not-prose mt-6"><SqlPlayground question={mainExercise} compact /></div>
           <div class="not-prose my-14 text-center">
-            <a class="btn focus-ring px-8 py-4 text-base" href={`/practice/${topic.practiceCategory}/`}>{topic.label}の本格演習へ →</a>
+            <a class="btn focus-ring px-8 py-4 text-base" href={`/practice/${topic.practiceCategory}/`}>{practiceLabel}の本格演習へ →</a>
           </div>
         </>}
         <h2>関連構文</h2><div class="not-prose mt-3 flex flex-wrap gap-2">{topic.related.map((slug) => <a class="chip focus-ring" href={`/sql/${slug}/`}>{sqlTopicBySlug[slug]?.label ?? slug}</a>)}{topic.seeAlso?.map((link) => <a class="chip focus-ring" href={link.href}>{link.label}</a>)}</div>
@@ -104,7 +107,7 @@ const jsonLd = [
         <aside class="not-prose mt-12 border-t border-line pt-8 text-sm">
           <p class="font-medium">このページの役割</p>
           <p class="mt-2 leading-7 text-muted">{topic.label}の構文と考え方を理解するための解説ページです。{topic.practiceCategory ? '知識を定着させる反復練習は、演習ページに分けています。' : '関連する構文もあわせて読むと、SELECT文全体の組み立て方を理解しやすくなります。'}</p>
-          {topic.practiceCategory && <a class="link mt-3 inline-block" href={`/practice/${topic.practiceCategory}/`}>{topic.label}の集中演習へ →</a>}
+          {topic.practiceCategory && <a class="link mt-3 inline-block" href={`/practice/${topic.practiceCategory}/`}>{practiceLabel}の集中演習へ →</a>}
         </aside>
       </div>
     </div>

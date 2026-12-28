@@ -183,10 +183,10 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 | 正規化、DB 設計、ER | 5 | 6（「練習問題」を含む） | 無い | — | 候補。実行環境が生きにくい |
 | ストアド、トリガー | 5 | 各10 | 無い | PL/pgSQL の関数とトリガーは動く | 見送り寄り。検索する人の多くは Oracle や MySQL の構文を探していると見る（未確認） |
 | DISTINCT の専用ページ | 5前後 | 11 | 節のみ | 動く | 2026-11-21 に `/sql/distinct/` と演習8問を公開 |
-| COUNT など集計関数の専用ページ | 5前後 | 11 | 節のみ | 動く | DISTINCT（当時の仕様5）の結果を見て |
-| BETWEEN、IN の専用ページ | 4前後 | between 10 | 節のみ | 動く | 同上 |
-| 数値関数（ROUND など） | 5 | 未取得 | 専用ページ無し | 動く | 候補 |
-| トランザクション | 3 | 3 | 無い | 動く（BEGIN、ROLLBACK、SAVEPOINT） | 候補 |
+| COUNT など集計関数の専用ページ | 5前後 | 11 | 節のみ | 動く | 2026-12-28 に `/sql/count/` を追加（SUM、AVG などは無い） |
+| BETWEEN、IN の専用ページ | 4前後 | between 10 | 節のみ | 動く | 2026-12-28 に `/sql/between/` を追加（IN は節のみ） |
+| 数値関数（ROUND など） | 5 | 未取得 | 専用ページ無し | 動く | 2026-12-28 に `/sql/round/` を追加 |
+| トランザクション | 3 | 3 | 無い | 動く（BEGIN、ROLLBACK、SAVEPOINT） | 2026-12-28 に `/sql/transaction/` を追加 |
 | データ型 | 1〜2 | 10 | cast のみ | 動く | 候補 |
 | 権限（GRANT） | 3 | 2 | 無い | 動く（ロールを切り替えて拒否される） | 見送り。需要が小さい |
 | 製品別の違い、環境構築 | 4、3 | 環境構築 8 | 無い | — | 見送り。強みが生きない |
@@ -197,7 +197,7 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 
 見立て: 競合に多くて自分に無いのは「表を作る側」（DDL、制約、インデックス、ビュー、トランザクション）と、基礎の語の専用ページ（DISTINCT、COUNT、BETWEEN）。今のサイトは「SELECT を書く側」に偏っている。DDL はブラウザで表を作って壊せるので、実行環境と相性が良い。
 
-12/7 の点検（月1回）。sql-reference.com の目次、sql-learning.net のレッスン一覧、javadrive の PostgreSQL 講座の目次（SELECT の章まで）、sql-quest.com のナビと sitemap の途中までを見た。11/21 の表に無く新しく見つかったのは、NULL の扱いの専用レッスン、SQL の処理順序、中間テーブルと多対多、ER 図（以上 sql-learning）、スキーマと search_path、一時テーブル、CREATE TABLE LIKE（以上 javadrive）、仕事の場面別の演習（sql-quest。人事、マーケティングなど）。NULL のまとめと処理順序を「次に仕様にする候補」に足した。javadrive の後半の章と sql-quest の sitemap の後半は取得できていない。
+12/7 の点検（月1回）。sql-reference.com の目次、sql-learning.net のレッスン一覧、javadrive の PostgreSQL 講座の目次（SELECT の章まで）、sql-quest.com のナビと sitemap の途中までを見た。11/21 の表に無く新しく見つかったのは、NULL の扱いの専用レッスン、SQL の処理順序、中間テーブルと多対多、ER 図（以上 sql-learning）、スキーマと search_path、一時テーブル、CREATE TABLE LIKE（以上 javadrive）、仕事の場面別の演習（sql-quest。人事、マーケティングなど）。NULL のまとめと処理順序を「次に仕様にする候補」に足した。処理順序は 2026-12-28 に `/sql/execution-order/` を追加した。javadrive の後半の章と sql-quest の sitemap の後半は取得できていない。
 
 ## テーマごとの差
 

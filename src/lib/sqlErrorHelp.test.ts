@@ -38,6 +38,8 @@ const cases: [sql: string, expected: string][] = [
   ['SELECT `name` FROM items;', '` はMySQL'],
   ['SELECT * FROM `items`;', '` はMySQL'],
   ["SELECT IFNULL(name, '') FROM items;", 'COALESCE'],
+  ['SELECT TRUNCATE(1.25, 1);', 'TRUNC(数値, 桁数)'],
+  ['SELECT ROUND(1.25::double precision, 1);', 'ROUND(値::numeric, 桁数)'],
   ["SELECT NVL(name, '') FROM items;", 'COALESCE'],
   ["SELECT ISNULL(name, '') FROM items;", 'COALESCE'],
   ['SELECT GROUP_CONCAT(name) FROM items;', 'STRING_AGG'],

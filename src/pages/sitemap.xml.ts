@@ -63,6 +63,7 @@ const updatedPaths: Record<string, string> = {
   ...Object.fromEntries(['/', '/practice/', knockHref, practiceSitesHref, '/playground/', '/sql/', '/sql/distinct/', '/sql/full-outer-join/', '/sql/jsonb/', '/postgresql/returning/', '/about/', '/privacy/', '/practice/update/update-03/'].map((path) => [path, '2026-12-25'])),
   ...Object.fromEntries(difficulties.map(({ slug }) => [difficultyHref(slug), '2026-12-25'])),
   ...Object.fromEntries(['null', 'create-view'].flatMap((slug) => [`/sql/${slug}/`, `/practice/${slug}/`, ...Array.from({ length: 8 }, (_, index) => `/practice/${slug}/${slug}-0${index + 1}/`)]).map((path) => [path, '2026-12-25'])),
+  ...Object.fromEntries(['/sql/', ...['count', 'between', 'round', 'execution-order', 'transaction'].map((slug) => `/sql/${slug}/`)].map((path) => [path, '2026-12-28'])),
 };
 
 /** 内容を最後に変えた日。画面の「最終更新日」と構造化データにも使う。 */
@@ -82,7 +83,9 @@ const linkedPaths: Record<string, string> = Object.fromEntries([
   ['distinct-on', 'filter', 'lateral', 'on-conflict'].map((slug) => `/postgresql/${slug}/`),
   // 12/25 に、全問題ページの見出しを変え、難易度別ページへのリンクを足した。
   questions.map((question) => `/practice/${question.category}/${question.id}/`),
-).map((path) => [path, '2026-12-25']));
+).map((path) => [path, '2026-12-25'])
+  // 12/28 に、新しいガイドへのリンクを足した。
+  .concat(['select', 'where', 'order-by', 'group-by', 'having', 'date-filter', 'like', 'insert', 'update', 'delete', 'create-table', 'cast', 'nullif', 'null', 'distinct'].map((slug) => [`/sql/${slug}/`, '2026-12-28'])));
 
 function sitemapLastModified(path: string) {
   const [content, links] = [lastModified(path), linkedPaths[path] ?? ''];
