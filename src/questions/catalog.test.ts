@@ -349,9 +349,9 @@ describe('question catalog', () => {
 
   it('keeps the unchanged table from passing a table-state question', async () => {
     for (const question of questions.filter((question) => question.grading.mode === 'table-state')) {
-      // ビューを作る問題では、作る前に採点用のSELECTを実行すると「ビューが無い」というエラーになる。画面ではその説明を出す。
+      // ビューを作る問題と、表に分けて行を移す問題では、作る前に採点用のSELECTを実行すると「まだ無い」というエラーになる。画面ではその説明を出す。
       const actual = await runForGrading(question, 'SELECT 1').catch((error: Error) => {
-        expect(question.category, question.id).toBe('create-view');
+        expect(['create-view', 'normalization'], question.id).toContain(question.category);
         expect(explainStateError(error.message), question.id).toContain('がまだありません');
         return null;
       });
@@ -369,6 +369,37 @@ describe('question catalog', () => {
     }
     expect(passing).toEqual([]);
   }, 30_000);
+
+  const designMistakes: { id: string; label: string; change: (sql: string) => string }[] = [
+    { id: 'primary-key-foreign-key-02', label: 'allows NULL in the email', change: (sql) => sql.replace('NOT NULL UNIQUE', 'UNIQUE') },
+    { id: 'primary-key-foreign-key-03', label: 'uses UNIQUE instead of a primary key', change: (sql) => sql.replace('PRIMARY KEY', 'UNIQUE') },
+    { id: 'primary-key-foreign-key-05', label: 'keeps the images with SET NULL', change: (sql) => sql.replace('CASCADE', 'SET NULL') },
+    { id: 'primary-key-foreign-key-06', label: 'deletes every article', change: (sql) => sql.replace('\nWHERE author_id = 2', '') },
+    { id: 'primary-key-foreign-key-07', label: 'requires an author', change: (sql) => sql.replace('author_id integer', 'author_id integer NOT NULL') },
+    { id: 'primary-key-foreign-key-08', label: 'deletes the sales instead of clearing the shop', change: (sql) => sql.replace('UPDATE sales\nSET shop_code = NULL', 'DELETE FROM sales') },
+    { id: 'normalization-02', label: 'merges the same item of different columns', change: (sql) => sql.replace('rental_id, item2', '1, item2') },
+    { id: 'normalization-05', label: 'drops the column that connects the tables', change: (sql) => sql.replace('DROP COLUMN member_name', 'DROP COLUMN member_id') },
+    { id: 'normalization-06', label: 'keeps the days in the rentals', change: (sql) => sql.replace('rented_on date NOT NULL,', 'rented_on date NOT NULL,\n  days integer NOT NULL,') },
+    { id: 'normalization-07', label: 'keeps the oldest name', change: (sql) => sql.replace('received_on DESC', 'received_on') },
+    { id: 'er-diagram-03', label: 'makes the theater optional', change: (sql) => sql.replace('NOT NULL UNIQUE', 'UNIQUE') },
+    { id: 'er-diagram-04', label: 'uses one column as the primary key', change: (sql) => sql.replace('(movie_id, theater_id)', '(movie_id)') },
+    { id: 'er-diagram-06', label: 'allows one review per movie', change: (sql) => sql.replace('body text NOT NULL', 'body text NOT NULL,\n  UNIQUE (member_id, movie_id)') },
+    { id: 'er-diagram-07', label: 'allows only one appointment per doctor', change: (sql) => sql.replace('UNIQUE (doctor_id, starts_at)', 'UNIQUE (doctor_id)') },
+  ];
+  for (const mistake of designMistakes) {
+    it(`${mistake.id}: rejects a solution that ${mistake.label}`, async () => {
+      const question = questions.find((question) => question.id === mistake.id)!;
+      const sql = mistake.change(question.solutionSql);
+      expect(sql).not.toBe(question.solutionSql);
+      expect(gradeResult(await runForGrading(question, sql), question.expectedResult, question.grading).correct).toBe(false);
+    });
+  }
+
+  it('accepts the same design written with table constraints', async () => {
+    const question = questions.find((question) => question.id === 'er-diagram-03')!;
+    const sql = 'CREATE TABLE managers (id int, name text NOT NULL, theater_id int NOT NULL, UNIQUE (theater_id), PRIMARY KEY (id), FOREIGN KEY (theater_id) REFERENCES theaters);';
+    expect(gradeResult(await runForGrading(question, sql), question.expectedResult, question.grading).correct).toBe(true);
+  });
 
   const viewMistakes: { id: string; label: string; change: (sql: string) => string }[] = [
     { id: 'create-view-01', label: 'keeps the closed lessons', change: (sql) => sql.replace('\nWHERE is_open = true', '') },

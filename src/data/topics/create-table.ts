@@ -147,6 +147,7 @@ export const topic: SqlTopic = {
     },
     {
       "heading": "PRIMARY KEYで行を1つに決める主キーを付ける",
+      "links": [{ "label": "主キーの決め方", "href": "/sql/primary-key-foreign-key/#choose-key" }],
       "body": "主キーは、表の中で行を1つに決めるための列です。列の定義にPRIMARY KEYを付けると、その列には同じ値を2回入れられず、NULLも入れられません。下の例ではidを主キーにして2行を追加しています。続けて、すでにあるid 1をもう一度追加しようとすると、重複のエラーになって行は増えません。",
       "code": "CREATE TABLE products (\n  id integer PRIMARY KEY,\n  name text,\n  price integer\n);\n\nINSERT INTO products (id, name, price)\nVALUES (1, 'ノート', 200), (2, 'ペン', 120);\n\nSELECT *\nFROM products\nORDER BY id;",
       "failing": {
@@ -272,6 +273,7 @@ export const topic: SqlTopic = {
     },
     {
       "heading": "REFERENCESで外部キーを付け、別の表にある値だけを許す",
+      "links": [{ "label": "参照されている行を削除したときの動き（ON DELETE）", "href": "/sql/primary-key-foreign-key/#on-delete" }],
       "body": "外部キーは、「この列の値は、別の表のこの列に存在しなければならない」という制約です。下の例のordersでは、customer_idにREFERENCES customers (id)を付け、customersにいる顧客の注文だけを登録できるようにしています。customersのidは1・2・3なので、顧客1と3の注文は追加できます。続けて、存在しない顧客99の注文を追加しようとするとエラーになります。参照される側の列は、主キーかUNIQUEである必要があります。",
       "code": "CREATE TABLE orders (\n  id integer PRIMARY KEY,\n  customer_id integer NOT NULL REFERENCES customers (id),\n  amount integer NOT NULL\n);\n\nINSERT INTO orders (id, customer_id, amount)\nVALUES (1, 1, 5000), (2, 3, 12000);\n\nSELECT *\nFROM orders\nORDER BY id;",
       "failing": {
@@ -502,7 +504,10 @@ export const topic: SqlTopic = {
     "delete",
     "cast",
     "insert-select",
-    "transaction"
+    "transaction",
+    "primary-key-foreign-key",
+    "normalization",
+    "er-diagram"
   ],
   "practiceCategory": "create-table"
 };

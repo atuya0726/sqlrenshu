@@ -70,6 +70,10 @@ const updatedPaths: Record<string, string> = {
       .flatMap(([category, numbers]) => [`/practice/${category}/`, ...numbers.map((number) => `/practice/${category}/${category}-${String(number).padStart(2, '0')}/`)]),
   ].map((path) => [path, '2026-12-28'])),
   ...Object.fromEntries(['/sql/', ...['count', 'between', 'round', 'execution-order', 'transaction'].map((slug) => `/sql/${slug}/`)].map((path) => [path, '2026-12-28'])),
+  // 12/28 に、データベース設計のガイド3本と演習を足した。
+  ...Object.fromEntries(['/', '/practice/', '/practice/intermediate/', '/practice/advanced/',
+    ...['primary-key-foreign-key', 'normalization', 'er-diagram'].flatMap((slug) => [`/sql/${slug}/`, `/practice/${slug}/`, ...questions.filter((question) => question.category === slug).map((question) => `/practice/${slug}/${question.id}/`)]),
+  ].map((path) => [path, '2026-12-28'])),
 };
 
 /** 内容を最後に変えた日。画面の「最終更新日」と構造化データにも使う。 */
@@ -91,7 +95,7 @@ const linkedPaths: Record<string, string> = Object.fromEntries([
   questions.map((question) => `/practice/${question.category}/${question.id}/`),
 ).map((path) => [path, '2026-12-25'])
   // 12/28 に、新しいガイドへのリンクを足した。
-  .concat(['select', 'where', 'order-by', 'group-by', 'having', 'date-filter', 'like', 'insert', 'update', 'delete', 'create-table', 'cast', 'nullif', 'null', 'distinct'].map((slug) => [`/sql/${slug}/`, '2026-12-28'])));
+  .concat(['select', 'where', 'order-by', 'group-by', 'having', 'date-filter', 'like', 'insert', 'update', 'delete', 'create-table', 'cast', 'nullif', 'null', 'distinct', 'alter-table', 'create-index', 'inner-join', 'insert-select', 'self-join'].map((slug) => [`/sql/${slug}/`, '2026-12-28'])));
 
 function sitemapLastModified(path: string) {
   const [content, links] = [lastModified(path), linkedPaths[path] ?? ''];

@@ -119,6 +119,6 @@ export const topic: SqlTopic = {
       description: '同じ表を複数回参照するための別名（自己結合）',
     },
   ],
-  related: ['inner-join', 'left-join', 'cross-join', 'with-recursive', 'group-by', 'where'],
+  related: ['inner-join', 'left-join', 'cross-join', 'with-recursive', 'group-by', 'where', 'er-diagram'],
   practiceCategory: 'self-join',
 };

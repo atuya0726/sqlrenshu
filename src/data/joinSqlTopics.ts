@@ -450,7 +450,9 @@ export const joinTopics: SqlTopic[] = [
       "full-outer-join",
       "self-join",
       "cross-join",
-      "explain"
+      "explain",
+      "primary-key-foreign-key",
+      "er-diagram"
     ],
     "practiceCategory": "join"
   },

@@ -11,8 +11,8 @@ describe('difficultyOf', () => {
   it('splits every published question into beginner, intermediate and advanced', () => {
     expect(difficulties.map(({ slug }) => [slug, inLevel(slug).length])).toEqual([
       ['beginner', 107],
-      ['intermediate', 259],
-      ['advanced', 77],
+      ['intermediate', 275],
+      ['advanced', 83],
     ]);
   });
 

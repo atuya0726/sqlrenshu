@@ -1,0 +1,62 @@
+---
+import type { ErDiagram, ErEnd } from '@/data/sqlTopics';
+import { erEndLabels, erRelationText } from '@/lib/erDiagram';
+interface Props { diagram: ErDiagram | 'symbols' }
+const { diagram } = Astro.props;
+
+const boxWidth = 172;
+const gap = 88;
+const headerHeight = 36;
+const rowHeight = 28;
+const lineY = headerHeight + rowHeight / 2;
+
+// 線の端の記号。x は箱の辺、direction は箱から離れる向き（右なら 1、左なら -1）。
+const endPath = (end: ErEnd, x: number, y: number, direction: 1 | -1) => {
+  const at = (distance: number) => x + distance * direction;
+  const bar = (distance: number) => `M${at(distance)} ${y - 8}V${y + 8}`;
+  const circle = `M${at(16)} ${y}a5 5 0 1 0 ${10 * direction} 0a5 5 0 1 0 ${-10 * direction} 0`;
+  const foot = `M${x} ${y - 9}L${at(14)} ${y}L${x} ${y + 9}`;
+  return { one: bar(8) + bar(15), 'zero-or-one': bar(9) + circle, 'one-or-many': foot + bar(20), 'zero-or-many': foot + circle }[end];
+};
+const ends = Object.keys(erEndLabels) as ErEnd[];
+
+const entities = diagram === 'symbols' ? [] : diagram.entities;
+const relations = diagram === 'symbols' ? [] : diagram.relations;
+const boxHeight = (index: number) => headerHeight + entities[index].columns.length * rowHeight;
+const width = entities.length * boxWidth + (entities.length - 1) * gap;
+const height = Math.max(0, ...entities.map((_, index) => boxHeight(index)));
+const left = (index: number) => index * (boxWidth + gap);
+---
+{diagram === 'symbols' ? (
+  <ul class="not-prose mt-5 divide-y divide-line rounded-xl border border-line text-sm">
+    {ends.map((end) => <li class="flex items-center gap-5 px-4 py-3">
+      <svg viewBox="0 0 110 28" width="110" height="28" class="shrink-0" aria-hidden="true">
+        <path d={`M4 14H78${endPath(end, 78, 14, -1)}`} fill="none" stroke="currentColor" stroke-width="1.5" />
+        <path d="M78 2H106M78 2V26M78 26H106" fill="none" stroke="currentColor" stroke-width="1.5" />
+      </svg>
+      <span><span class="font-medium">{erEndLabels[end].name}</span><span class="block text-muted">{erEndLabels[end].shape}</span></span>
+    </li>)}
+  </ul>
+) : (
+  <figure class="not-prose mt-5 rounded-xl border border-line p-4 sm:p-5">
+    {/* 表が3つ以上の図は、狭い画面では文字を縮めずに横へスクロールする。 */}
+    <div class="overflow-x-auto" tabindex={entities.length > 2 ? 0 : undefined} role={entities.length > 2 ? 'group' : undefined} aria-label={entities.length > 2 ? diagram.caption : undefined}>
+      <svg viewBox={`-1 -1 ${width + 2} ${height + 2}`} role="img" aria-label={erRelationText(diagram)} class="mx-auto block h-auto w-full" style={`max-width:${width}px;min-width:${entities.length > 2 ? Math.round(width * 0.8) : 0}px`}>
+        {relations.map(([from, to], index) => {
+          const [start, end] = [left(index) + boxWidth, left(index + 1)];
+          return <path d={`M${start} ${lineY}H${end}${endPath(from, start, lineY, 1)}${endPath(to, end, lineY, -1)}`} fill="none" stroke="var(--color-ink)" stroke-width="1.5" />;
+        })}
+        {entities.map((entity, index) => <g transform={`translate(${left(index)} 0)`} font-family="var(--font-mono)" font-size="13">
+          <rect width={boxWidth} height={boxHeight(index)} rx="6" fill="var(--color-paper)" stroke="var(--color-ink)" />
+          <path d={`M0 ${headerHeight}H${boxWidth}`} stroke="var(--color-ink)" />
+          <text x={boxWidth / 2} y="23" text-anchor="middle" font-weight="600" fill="var(--color-ink)">{entity.name}</text>
+          {entity.columns.map(([name, key], row) => <>
+            {key && <text x="10" y={headerHeight + row * rowHeight + 19} font-size="11" fill="var(--color-muted)">{key}</text>}
+            <text x="54" y={headerHeight + row * rowHeight + 19} fill="var(--color-ink)">{name}</text>
+          </>)}
+        </g>)}
+      </svg>
+    </div>
+    <figcaption class="mt-4 text-sm text-muted">{diagram.caption}</figcaption>
+  </figure>
+)}

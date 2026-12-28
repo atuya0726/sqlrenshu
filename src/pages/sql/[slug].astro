@@ -4,12 +4,13 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import SqlPlayground from '@/components/SqlPlayground.astro';
 import AdSlot from '@/components/AdSlot.astro';
 import CodeBlock from '@/components/CodeBlock.astro';
+import ErDiagram from '@/components/ErDiagram.astro';
 import GuideLinks from '@/components/GuideLinks.astro';
 import GuideTable from '@/components/GuideTable.astro';
 import SqlTerms from '@/components/SqlTerms.astro';
 import { guideSandboxHref } from '@/data/guideSamples';
 import { guideSectionId, sqlTopics, sqlTopicBySlug } from '@/data/sqlTopics';
-import { categoryForGuide, categoryLabels } from '@/lib/categories';
+import { categoryForGuide, categoryLabels, practiceGroups } from '@/lib/categories';
 import { getQuestionsByCategory } from '@/questions/catalog';
 
 export function getStaticPaths() { return sqlTopics.map((topic) => ({ params:{ slug:topic.slug } })); }
@@ -20,6 +21,8 @@ const practiceLabel = topic.practiceCategory && topic.practiceCategory !== categ
 const mainExercise = practiceQuestions.find((question) => question.id === topic.practiceQuestionId) ?? practiceQuestions[0];
 const sandboxHref = (sql: string) => guideSandboxHref(`/sql/${topic.slug}/`, sql);
 const updated = lastModified(`/sql/${Astro.params.slug}/`);
+// 正規化やER図は構文ではないので、見出しと説明の言葉を変える。
+const isDesign = practiceGroups.some((group) => group.id === 'design' && group.slugs.includes(topic.slug));
 const syntaxHeading = topic.syntaxGuide?.heading ?? `${topic.label}の基本構文`;
 // 表の最後の列が、SQLや値の見本だけのとき。文章や行数の列には、等幅の小さい文字を使わない。
 const endsWithCode = (rows: string[][]) => {
@@ -58,9 +61,10 @@ const jsonLd = [
         </nav>
         {topic.sampleTables && <><h2 id="sample-tables">例で使う表</h2><p>{topic.sampleIntro}</p>{topic.sampleTables.map((table) => <GuideTable table={table} caption={table.caption} />)}</>}
         <h2 id="syntax">{syntaxHeading}</h2>
-        {topic.syntaxGuide && <><div class="not-prose mt-4"><CodeBlock code={topic.syntaxGuide.form} /></div><p>{topic.syntaxGuide.body}</p></>}
+        {topic.syntaxGuide && <><div class="not-prose mt-4"><CodeBlock code={topic.syntaxGuide.form} lang={topic.syntaxGuide.formLang} /></div><p>{topic.syntaxGuide.body}</p></>}
         <div class="not-prose mt-4"><CodeBlock code={topic.syntax} sandboxHref={sandboxHref(topic.syntax)} /></div>
         {topic.sections.map((section, index) => <><h2 id={guideSectionId(section, index)}>{section.id && <span id={`section-${index + 1}`}></span>}{section.heading}</h2><p><SqlTerms text={section.body} /></p>
+          {section.figure && <ErDiagram diagram={section.figure} />}
           {section.table?.caption && <GuideTable table={section.table} caption={section.table.caption} />}
           {section.table && !section.table.caption && <GuideTable table={section.table} codeLastColumn={endsWithCode(section.table.rows)} />}
           <div class="not-prose mt-5"><CodeBlock code={section.code} sandboxHref={sandboxHref(section.code)} /></div>
@@ -97,7 +101,7 @@ const jsonLd = [
             <a class="btn focus-ring px-8 py-4 text-base" href={`/practice/${topic.practiceCategory}/`}>{practiceLabel}の本格演習へ →</a>
           </div>
         </>}
-        <h2>関連構文</h2><div class="not-prose mt-3 flex flex-wrap gap-2">{topic.related.map((slug) => <a class="chip focus-ring" href={`/sql/${slug}/`}>{sqlTopicBySlug[slug]?.label ?? slug}</a>)}{topic.seeAlso?.map((link) => <a class="chip focus-ring" href={link.href}>{link.label}</a>)}</div>
+        <h2>{isDesign ? '関連ガイド' : '関連構文'}</h2><div class="not-prose mt-3 flex flex-wrap gap-2">{topic.related.map((slug) => <a class="chip focus-ring" href={`/sql/${slug}/`}>{sqlTopicBySlug[slug]?.label ?? slug}</a>)}{topic.seeAlso?.map((link) => <a class="chip focus-ring" href={link.href}>{link.label}</a>)}</div>
         <h2>{topic.label}についてよくある質問</h2>
         <dl class="not-prose mt-4 divide-y divide-line border-y border-line">
           {topic.faqs.map((faq) => <div class="py-5"><dt class="font-medium">{faq.question}</dt><dd class="mt-2 text-sm leading-7 text-muted">{faq.answer}<GuideLinks links={faq.links} class="mt-2" /></dd></div>)}
@@ -106,7 +110,7 @@ const jsonLd = [
         <ul>{topic.references.map((reference) => <li><a class="link" href={reference.url} rel="noreferrer">{reference.label}</a> — {reference.description}</li>)}</ul>
         <aside class="not-prose mt-12 border-t border-line pt-8 text-sm">
           <p class="font-medium">このページの役割</p>
-          <p class="mt-2 leading-7 text-muted">{topic.label}の構文と考え方を理解するための解説ページです。{topic.practiceCategory ? '知識を定着させる反復練習は、演習ページに分けています。' : '関連する構文もあわせて読むと、SELECT文全体の組み立て方を理解しやすくなります。'}</p>
+          <p class="mt-2 leading-7 text-muted">{isDesign ? `${topic.label}の考え方と、SQLでの表し方を理解するための` : `${topic.label}の構文と考え方を理解するための`}解説ページです。{topic.practiceCategory ? '知識を定着させる反復練習は、演習ページに分けています。' : '関連する構文もあわせて読むと、SELECT文全体の組み立て方を理解しやすくなります。'}</p>
           {topic.practiceCategory && <a class="link mt-3 inline-block" href={`/practice/${topic.practiceCategory}/`}>{practiceLabel}の集中演習へ →</a>}
         </aside>
       </div>
