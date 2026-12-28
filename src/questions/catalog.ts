@@ -1,6 +1,7 @@
 import { extraTopicSlugs } from '../lib/categories';
 import type { Question, QuestionCore, QuestionTranslation } from '@/lib/types';
 import { advancedEntries } from './advanced';
+import { withBeginnerExtras } from './beginnerExtras';
 
 type Entry = { core: QuestionCore; translations: { ja: QuestionTranslation; en?: QuestionTranslation } };
 
@@ -98,7 +99,7 @@ const extraEntries: Entry[] = Object.values(extraQuestionModules)
   .sort((a, b) => extraOrder(a[0]?.core.category ?? '') - extraOrder(b[0]?.core.category ?? ''))
   .flat();
 
-export const questionEntries: Entry[] = [
+export const questionEntries: Entry[] = withBeginnerExtras([
   entry({ id:'select-01',slug:'select-all-columns',category:'select',level:1,setupSql:selectBasics,expectedResult:{columns:['id','name','city','age'],rows:[{id:1,name:'Alice',city:'Tokyo',age:25},{id:2,name:'Bob',city:'Osaka',age:32},{id:3,name:'Carol',city:'Tokyo',age:28},{id:4,name:'Dave',city:'Fukuoka',age:41}]},grading:{...defaults.grading,compareRowOrder:false},tags:['SELECT','*']}, solution('SELECT *で全列を取得する','usersテーブルの全列を取得してください。','SELECT *\nFROM users;',['特定の列を指定せず全列を取得したいときは*を使います。'],'*はテーブルの全列を、テーブル定義の順番で返します。特定の列だけがほしいときは、*の代わりに列名をカンマ区切りで書きます。')),
   entry({ id:'select-02',slug:'select-columns',category:'select',level:1,setupSql:selectBasics,expectedResult:{columns:['name','age'],rows:[{name:'Alice',age:25},{name:'Bob',age:32},{name:'Carol',age:28},{name:'Dave',age:41}]},grading:{...defaults.grading,compareRowOrder:false},tags:['SELECT']}, solution('列の指定','usersテーブルからname列とage列を取得してください。','SELECT name, age\nFROM users;',['SELECTの後ろに取得したい列名をカンマ区切りで書きます。'],'SELECT句でnameとageを指定し、FROM句でusersテーブルを指定します。出力の列順はSELECTに書いた順です。ageを先にすると、同じ2列を選んでも指定された並びになりません。')),
   entry({ id:'select-03',slug:'select-alias',category:'select',level:1,setupSql:selectBasics,expectedResult:{columns:['user_name','user_age'],rows:[{user_name:'Alice',user_age:25},{user_name:'Bob',user_age:32},{user_name:'Carol',user_age:28},{user_name:'Dave',user_age:41}]},grading:{...defaults.grading,compareRowOrder:false},tags:['SELECT','AS']}, solution('AS','usersのname列をuser_name、age列をuser_ageという列名で取得してください。','SELECT name AS user_name, age AS user_age\nFROM users;',['列名の後ろにASと表示したい別名を書きます。'],'ASは結果の列名を分かりやすい名前に変えます。元のテーブルの列名は変更されません。')),
@@ -124,7 +125,7 @@ export const questionEntries: Entry[] = [
 
   ...advancedEntries({ employees, commerce, orderByBasics, monthlySales }),
   ...extraEntries,
-];
+]);
 
 export const questions: Question[] = questionEntries.map(({ core, translations }) => ({ ...core, ...translations.ja }));
 

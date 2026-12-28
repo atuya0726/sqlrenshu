@@ -8,6 +8,7 @@ export type Exercise = {
   starter?: string; ordered?: boolean;
   setup?: string;       // この問題だけ別の表を使うとき（まとめ問題など）
   stateQuery?: string;  // この問題だけ採点用のSELECTを変えるとき（更新系）
+  number?: number;      // idの番号。省略すると並び順から決まる。公開済みのカテゴリの途中に足すときに使う
   level?: 1 | 2 | 3 | 4 | 5;
   review?: 'chapter review' | 'cumulative review'; requirements?: string[];
 };
@@ -19,7 +20,7 @@ export function buildExerciseEntries(options: {
   const { category, tags, setup, exercises } = options;
   return exercises.map((exercise, index) => { const stateQuery = exercise.stateQuery ?? options.stateQuery; return {
     core: {
-      id: `${category}-${String(index + 1).padStart(2, '0')}`, slug: exercise.slug, category,
+      id: `${category}-${String(exercise.number ?? index + 1).padStart(2, '0')}`, slug: exercise.slug, category,
       level: exercise.level ?? (exercise.review === 'cumulative review' ? 4 : exercise.review ? 3 : index === 0 ? 1 : 2),
       setupSql: exercise.setup ?? setup, starterSql: exercise.starter,
       expectedResult: { columns: exercise.columns, rows: exercise.rows.map((row) => Object.fromEntries(exercise.columns.map((column, i) => [column, row[i]]))) },

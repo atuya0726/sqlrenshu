@@ -10,7 +10,7 @@ const inLevel = (slug: string) => questions.filter((question) => difficultyOf(qu
 describe('difficultyOf', () => {
   it('splits every published question into beginner, intermediate and advanced', () => {
     expect(difficulties.map(({ slug }) => [slug, inLevel(slug).length])).toEqual([
-      ['beginner', 81],
+      ['beginner', 107],
       ['intermediate', 259],
       ['advanced', 77],
     ]);
