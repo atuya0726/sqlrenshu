@@ -6,29 +6,11 @@
 
 ## 仕様
 
-実装待ちは2件（仕様15、16。2026-12-28）。12/25 にユーザーの指示でラルフループ（同じ指示を繰り返して自律的に進める方式）を回し、仕様3、4、6〜14 を実装した。次の仕様は、月曜の調査の回でここに書く。番号は付けた順で、優先の順ではない。次は 仕様17 から。
-
-### 仕様15: `/sql/is-distinct-from/` に、真偽の一覧表、UPDATE と ON CONFLICT での使い方、性能、製品ごとの書き方を足す
-
-- 優先度: 高（次の木曜 12/31 に実装する）
-- 種類: 既存ページの加筆。title と description は変えない
-- 対象の検索語（11/28〜12/25）: is distinct from（51、9.4）、postgresql is distinct from（21、8.4）、is distinct from postgresql（16、7.9）、sql is distinct from（13、9.0）、is not distinct from（10、9.1）、distinct from 意味（1、12.0）
-- 根拠: ページは表示235、順位7.9、クリック2。直近7日（12/19〜12/25）は92で、全ページの3番目に多い。競合7本のうち5本が真偽の一覧表、4本が製品ごとの対応を持ち、自分にはどちらも無い（製品は FAQ の1文だけ）。日本語の専用ページは2018年の Qiita と Snowflake の文書だけで、UPDATE、ON CONFLICT、性能を実物で示すものは無い。サジェストは「postgresql is distinct from」の performance、null、vs、true、「is distinct from」の とは、意味、oracle、sql server、mysql、snowflake、bigquery
-- 足すもの（公開済みの `#section-1`〜`#section-5` と `#join` の行き先を変えないよう、新しい節は後ろに足す。一覧表だけは基本構文の中か、名前つきの節にする）:
-  - h2「=、<>、IS DISTINCT FROM の結果の一覧」: 値と同じ値、値と違う値、値と NULL、NULL と NULL の4通りを、4つの書き方で並べた表。「distinct from は『〜と異なる』の意味」もここで書く
-  - h2「値が変わった行だけを UPDATE する」: `WHERE old_price IS DISTINCT FROM new_price` で更新される行が6行から4行に減る例
-  - h2「ON CONFLICT DO UPDATE で、変わった行だけを更新する」: `WHERE 表.price IS DISTINCT FROM EXCLUDED.price`。`/postgresql/on-conflict/` へリンク
-  - h2「OR と IS NULL で書く場合との比較」: `a <> b OR (a IS NULL) <> (b IS NULL)`。WHERE では同じ行が残るが、NULL どうしの値は false ではなく NULL になる
-  - h2「IS DISTINCT FROM NULL と IS DISTINCT FROM true」: 前者は IS NOT NULL と同じ、後者は NULL の行も残る（`<> true` は落とす）
-  - h2「インデックスとハッシュ結合が使われない」: EXPLAIN の実物。今の Tips「=ほど最適化されないことがある」をこの節に置き換える
-  - h2「ほかのデータベースでの書き方」: MySQL の `<=>`、SQL Server 2022、SQLite、Oracle、Snowflake の表。FAQ の同じ質問はこの節へリンクする
-- 確かめたこと（12/28、PGlite 17.5）: 一覧表の真偽、UPDATE が6行と4行、ON CONFLICT で値の同じ行（NULL どうしを含む）が更新されないこと、OR の形の結果。5万行の表では `code = 42` が Bitmap Index Scan、`code IS NOT DISTINCT FROM 42` は Seq Scan で Filter は `NOT (code IS DISTINCT FROM 42)`。結合は `=` が Hash Join、`IS NOT DISTINCT FROM` は Nested Loop。相手が NULL の定数のときだけは `IS NULL` に直されてインデックスが使われる
-- 確かめること: 製品ごとの対応と版を、各製品の公式ドキュメントで見る（SQLite は 3.39 から、という情報は未確認。Oracle は対応の有無から）。PostgreSQL 18、19 で性能の扱いが変わっていないかをリリースノートで見る
-- 評価: 実施の28日後に、ページの表示、順位、クリックと、「is distinct from」の順位を見る。「null」「mysql」「oracle」「update」を含む検索語が出るか
+実装待ちは1件（仕様16。2026-12-31）。仕様15は 12/31 に実装した。12/25 にユーザーの指示でラルフループ（同じ指示を繰り返して自律的に進める方式）を回し、仕様3、4、6〜14 を実装した。次の仕様は、月曜の調査の回でここに書く。番号は付けた順で、優先の順ではない。次は 仕様17 から。
 
 ### 仕様16: `/sql/nullif/` に、0にするか NULL のままにするか、集計での割り算、数値への変換、UPDATE、IFNULL・NVL との違いを足す
 
-- 優先度: 中（仕様15 の次）
+- 優先度: 高（次の木曜 1/7 に実装する）
 - 種類: 既存ページの加筆。title と description は変えない
 - 対象の検索語（11/28〜12/25。`http://` の分を含む）: postgresql nullif（33、8.7）、nullif（24、11.1）、sql nullif（20、7.7）、nullif sql（18、8.5）、nullif postgresql（14、7.2）、nullifとは（5、9.8）、sql nullif関数（3、9.0）
 - 根拠: 表示196、順位8.4、クリック3（ほかに `http://` で69、7.6）。直近7日は87で、全ページの5番目。競合7本のうち3本が集計との組み合わせ、3本が割合の計算、各2本が「結果を0にする」、第1引数が NULL のとき、IFNULL・NVL との違い、製品ごとの違いを扱う。自分は「結果を0にする」と「第1引数が NULL」が FAQ と Tips の1文だけで、ほかは無い。数値への変換の前の空文字、型違いのエラー、UPDATE は競合も0本。サジェストは「nullif」の oracle、mysql、sql server、isnull、ifnull、使い方、「postgresql nullif」の empty string、0、coalesce、multiple values、「sql ゼロ除算 回避」
@@ -88,7 +70,7 @@ Search Console の直近28日（2026-10-22〜11-18）のページ別と検索語
 | WITH RECURSIVE | `/sql/with-recursive/` | 111、8.2（12/21） | with recursive（50、9.0）、sql with recursive（10、7.4） | 伸ばせる | 12/21 に競合9本を読んだ。半分以上が扱っていて自分に無い論点は無い。上向きの探索、循環の止め方、SEARCH 句、製品ごとの違いが無い | 候補（12/21） |
 | NULL | `/sql/null/`（12/25 に新規。それまでは問題 coalesce-03、not-in-02 と `/sql/nullif/` に出ていた） | —（12/14） | postgresql null 空文字（5、10.6）、sql null 以外（4、78.0）、sql notnull（2、40.0） | 受け皿が無い | 12/14 に競合10本を読んだ。NULL 全体を1本にまとめたページは2本で、結果表も実行環境も無い。真理値表、並び順、GROUP BY、UNIQUE、NOT NULL、IS DISTINCT FROM がほぼ空白 | 実装済み（12/25）。2027-01-22 に評価 |
 | UPDATE | `/sql/update/` | 74、8.4（12/14） | sql update文（17、9.5）、update文 sql（11、8.8）、postgresql update文（5、9.0） | 伸ばせる、派生の検索語 | 12/14 に競合8本を読んだ。CASE、NULL、サブクエリ、別の表の値、更新前の SELECT、BEGIN と ROLLBACK の節が無かったので 12/24 に9節を足した。1/21 に評価する | 実装済み（12/24） |
-| IS DISTINCT FROM | `/sql/is-distinct-from/` | 235、7.9（12/28） | is distinct from（51、9.4）、postgresql is distinct from（21、8.4）、is not distinct from（10、9.1） | 伸ばせる、派生の検索語 | 12/28 に競合7本を読んだ。真偽の一覧表、UPDATE と ON CONFLICT、性能の実物、製品ごとの書き方が無い。日本語の専用ページは少なく、勝てる見込みが高い | 仕様15（12/28） |
+| IS DISTINCT FROM | `/sql/is-distinct-from/` | 235、7.9（12/28） | is distinct from（51、9.4）、postgresql is distinct from（21、8.4）、is not distinct from（10、9.1） | 伸ばせる、派生の検索語 | 12/28 に競合7本を読んだ。真偽の一覧表、UPDATE と ON CONFLICT、性能の実物、製品ごとの書き方が無い。日本語の専用ページは少なく、勝てる見込みが高い。12/31 に8節を足した。2027-01-28 に評価 | 実装済み（12/31） |
 | NULLIF | `/sql/nullif/` | 196、8.4（12/28。ほかに `http://` で69） | postgresql nullif（33、8.7）、nullif（24、11.1）、sql nullif（20、7.7） | 伸ばせる、派生の検索語 | 12/28 に競合7本を読んだ。0にするかの判断、集計、数値への変換、UPDATE、IFNULL・NVL との違いの節が無い | 仕様16（12/28） |
 | DELETE USING | `/sql/delete-using/` | 60、6.6（12/28） | postgresql delete using（8、5.5）、postgresql using（7、8.0）、delete using（3、5.3） | 伸ばせる | ガイドが検索に出始めた。順位の推移を見る | 様子見（12/28） |
 | ウィンドウ関数 | `/sql/window-functions/` | 11、4.7 | 検索語は見えない | 伸ばせる | 前回の順位55〜65から上がった。表示が少ないので様子を見る | 様子見 |
@@ -500,22 +482,24 @@ title の比較: 競合は「DISTINCTの使い方」（3本）、「DISTINCTと�
 | 論点 | 競合 | 自分 |
 |---|---|---|
 | 基本構文 | 7本 | あり |
-| =、<> との真偽の一覧表 | 5本 | 無い → 仕様15 |
+| =、<> との真偽の一覧表 | 5本 | 12/31 に足した |
 | <> で NULL の行が落ちる | 4本 | あり |
-| 製品ごとの対応、代わりの書き方 | 4本 | FAQ に MySQL の `<=>` だけ → 仕様15 |
+| 製品ごとの対応、代わりの書き方 | 4本 | 12/31 に一覧を足した（7製品） |
 | 変更検知 | 3本 | あり |
 | JOIN の条件 | 2本（1本は言及のみ） | あり |
-| OR と IS NULL で書いた場合との比較 | 2本 | 無い → 仕様15 |
+| OR と IS NULL で書いた場合との比較 | 2本 | 12/31 に足した |
 | WHERE で「〜以外」 | 1本 | あり |
-| 変わった行だけ UPDATE | 1本 | 無い → 仕様15 |
+| 変わった行だけ UPDATE | 1本 | 12/31 に足した |
 | COALESCE などで代用する危険 | 1本 | あり |
-| インデックス、性能 | 1本（誤り） | Tips に2文だけ → 仕様15 |
-| ON CONFLICT、IS DISTINCT FROM NULL、true との比較 | 各0本 | 無い → 仕様15 |
+| インデックス、性能 | 1本（誤り） | 12/31 に2節を足した |
+| ON CONFLICT、IS DISTINCT FROM NULL、true との比較 | 各0本 | 12/31 に足した |
 | 複数の列をまとめて比べる | 0本 | あり（Tips） |
 | トリガー、MERGE | 各0本 | 無い（入れない） |
 | 練習問題 | 0本 | あり（演習8問） |
 
-サジェストは「仕様」の15に書いた。
+サジェスト（12/28）: 「postgresql is distinct from」の performance、null、vs、true。「is distinct from」の とは、意味、oracle、sql server、mysql、snowflake、bigquery。
+
+製品の対応（12/31、公式で確認）: SQL Server は 2022（16.x）から、SQLite は 3.39.0（2022-06-25）から、Snowflake と BigQuery は対応、MySQL 8.4 は `<=>`。Oracle は比較条件の一覧（23、26）と標準 SQL の機能対応表に記載が無く、「対応していない」と明記した文書は見つかっていない。PostgreSQL 19 から、NULL にならないと分かる入力では `=` や `<>` に置き換わる（リリースノート。18 のリリースノートには該当の項目が無い）。
 
 ### NULLIF（2026-12-28、競合7本）
 
