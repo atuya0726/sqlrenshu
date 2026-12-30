@@ -10,7 +10,7 @@ import { extraSqlTopics } from './advancedSqlTopics';
 
 // INSERT・UPDATE・DELETEは表を書き換えるため、各テストの前に元の状態へ戻す。
 const dmlSlugs = ['insert', 'update', 'delete', ...extraDmlSlugs];
-const isolatedSlugs = [...dmlSlugs, 'exists', 'distinct', 'null', 'transaction'];
+const isolatedSlugs = [...dmlSlugs, 'exists', 'distinct', 'null', 'transaction', 'is-distinct-from'];
 // 小数点以下の桁数そのものを説明するガイド。終わりの0も、表示どおりに照合する。
 const exactNumericSlugs = ['round', 'count'];
 const extraSlugs = new Set([...extraTopicSlugs, ...extraSqlTopics.map((topic) => topic.slug)]);
@@ -93,6 +93,51 @@ for (const topic of sqlTopics.filter((topic) => topic.slug !== 'select')) {
       if (topic.practiceCategory) expect(questions.some((question) => question.category === topic.practiceCategory)).toBe(true);
       if (topic.practiceQuestionId) expect(questions.some((question) => question.id === topic.practiceQuestionId && question.category === topic.practiceCategory)).toBe(true);
     });
+
+    if (topic.slug === 'is-distinct-from') {
+      const section = (id: string) => topic.sections.find((item) => item.id === id)!;
+      const ids = async (sql: string) => ((await db.exec(sql)).at(-1)!.rows as { id: number }[]).map((row) => row.id).sort();
+      it('shows the plans that = gives for the same search and join', async () => {
+        for (const [id, before, after] of [
+          ['index', 'new_price IS NOT DISTINCT FROM 150', 'new_price = 150'],
+          ['hash-join', 'members.area_code IS NOT DISTINCT FROM areas.code', 'members.area_code = areas.code'],
+        ]) {
+          expect(section(id).code).toContain(before);
+          const plan = (await db.exec(section(id).code.replace(before, after))).at(-1)!.rows as { 'QUERY PLAN': string }[];
+          expect(plan.map((row) => [row['QUERY PLAN']])).toEqual(section(id).table!.rows);
+        }
+        expect((await db.query<{ n: number }>('SELECT (SELECT COUNT(*)::int FROM members) * (SELECT COUNT(*)::int FROM areas) AS n')).rows[0].n).toBe(40_060_000);
+      });
+      it('uses the index when NULL rows are added with OR ... IS NULL', async () => {
+        const plan = (await db.exec(section('index').code.replace('new_price IS NOT DISTINCT FROM 150', 'new_price = 150 OR new_price IS NULL'))).at(-1)!.rows;
+        expect(JSON.stringify(plan)).toContain('BitmapOr');
+        expect(JSON.stringify((await db.query('EXPLAIN SELECT * FROM product_prices WHERE old_price <> new_price')).rows)).toContain('Seq Scan');
+      });
+      it('still scans the whole table for a NOT NULL column in this version', async () => {
+        await db.exec('DELETE FROM product_prices WHERE new_price IS NULL; ALTER TABLE product_prices ALTER COLUMN new_price SET NOT NULL;');
+        const plan = (await db.exec(section('index').code)).at(-1)!.rows as { 'QUERY PLAN': string }[];
+        expect(plan[0]['QUERY PLAN']).toBe('Seq Scan on product_prices');
+      });
+      it('updates every row without WHERE, and misses NULL changes with <>', async () => {
+        const { code } = section('update');
+        expect(await ids(`BEGIN; ${code.replace('WHERE old_price IS DISTINCT FROM new_price\n', '')}`)).toEqual([1, 2, 3, 4, 5, 6]);
+        await db.exec('ROLLBACK;');
+        expect(await ids(code.replace('IS DISTINCT FROM', '<>'))).toEqual([2]);
+      });
+      it('leaves the row changed to NULL when ON CONFLICT compares with <>', async () => {
+        expect(await ids(section('on-conflict').code.replace('IS DISTINCT FROM', '<>'))).toEqual([2, 7]);
+        expect((await db.query('SELECT new_price FROM product_prices WHERE id = 4')).rows).toEqual([{ new_price: 150 }]);
+      });
+      it('keeps the row with two NULLs only when NOT is applied to IS DISTINCT FROM', async () => {
+        const either = 'old_price <> new_price OR (old_price IS NULL) <> (new_price IS NULL)';
+        expect(await ids(`SELECT id FROM product_prices WHERE ${either}`)).toEqual([2, 4, 5, 6]);
+        expect(await ids(`SELECT id FROM product_prices WHERE NOT (${either})`)).toEqual([1]);
+        expect(await ids('SELECT id FROM product_prices WHERE NOT (old_price IS DISTINCT FROM new_price)')).toEqual([1, 3]);
+      });
+      it('treats IS DISTINCT FROM true like IS NOT TRUE', async () => {
+        expect(await ids('SELECT id FROM product_prices WHERE (new_price > 100) IS DISTINCT FROM true')).toEqual(await ids('SELECT id FROM product_prices WHERE (new_price > 100) IS NOT TRUE'));
+      });
+    }
 
     if (topic.slug === 'intersect-except') {
       it('subtracts duplicate counts in the reverse direction, including NULL', async () => {

@@ -60,6 +60,7 @@ const updatedPaths: Record<string, string> = {
   ].map((path) => [path, '2026-12-10'])),
   '/sql/inner-join/': '2026-12-17',
   '/sql/update/': '2026-12-24',
+  '/sql/is-distinct-from/': '2026-12-31',
   ...Object.fromEntries(['/', '/practice/', knockHref, practiceSitesHref, '/playground/', '/sql/', '/sql/distinct/', '/sql/full-outer-join/', '/sql/jsonb/', '/postgresql/returning/', '/about/', '/privacy/', '/practice/update/update-03/'].map((path) => [path, '2026-12-25'])),
   ...Object.fromEntries(difficulties.map(({ slug }) => [difficultyHref(slug), '2026-12-25'])),
   ...Object.fromEntries(['null', 'create-view'].flatMap((slug) => [`/sql/${slug}/`, `/practice/${slug}/`, ...Array.from({ length: 8 }, (_, index) => `/practice/${slug}/${slug}-0${index + 1}/`)]).map((path) => [path, '2026-12-25'])),
@@ -95,7 +96,9 @@ const linkedPaths: Record<string, string> = Object.fromEntries([
   questions.map((question) => `/practice/${question.category}/${question.id}/`),
 ).map((path) => [path, '2026-12-25'])
   // 12/28 に、新しいガイドへのリンクを足した。
-  .concat(['select', 'where', 'order-by', 'group-by', 'having', 'date-filter', 'like', 'insert', 'update', 'delete', 'create-table', 'cast', 'nullif', 'null', 'distinct', 'alter-table', 'create-index', 'inner-join', 'insert-select', 'self-join'].map((slug) => [`/sql/${slug}/`, '2026-12-28'])));
+  .concat(['select', 'where', 'order-by', 'group-by', 'having', 'date-filter', 'like', 'insert', 'update', 'delete', 'create-table', 'cast', 'nullif', 'null', 'distinct', 'alter-table', 'create-index', 'inner-join', 'insert-select', 'self-join'].map((slug) => [`/sql/${slug}/`, '2026-12-28']))
+  // 12/31 に、IS DISTINCT FROM の新しい節へのリンクを足した。
+  .concat(['/sql/update/', '/postgresql/on-conflict/'].map((path) => [path, '2026-12-31'])));
 
 function sitemapLastModified(path: string) {
   const [content, links] = [lastModified(path), linkedPaths[path] ?? ''];

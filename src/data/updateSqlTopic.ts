@@ -302,6 +302,7 @@ export const updateTopic: SqlTopic = {
     },
     {
       "heading": "CASEのELSEを省くと、条件に合わない行がNULLになる",
+      "links": [{ "label": "値が変わる行だけを更新する（IS DISTINCT FROM）", "href": "/sql/is-distinct-from/#update" }],
       "body": "ELSEを書かないと、どのWHENにも合わない行ではCASEがNULLを返し、そのNULLがpriceに入ります。下のSQLでは、150円未満の3行の価格が消えてしまいます。更新したくない行があるときは、ELSE priceで元の値を入れるか、UPDATEにWHERE price >= 150を付けて対象から外します。ELSE priceの行は同じ値で更新されたものとして更新件数に数えられ、WHEREで外した行は数えられません。",
       "code": "UPDATE products\nSET price = CASE\n  WHEN price >= 150 THEN price - 20\nEND;\n\nSELECT * FROM products ORDER BY id;",
       "resultTable": {

@@ -331,6 +331,7 @@ const onConflict: PgFeature = {
     },
     {
       heading: '重複した行を新しい値で更新する（DO UPDATE）',
+      links: [{ label: '値が変わった行だけを更新する（IS DISTINCT FROM）', href: '/sql/is-distinct-from/#on-conflict' }],
       body: 'DO UPDATE SET qty = EXCLUDED.qty にすると、重複したA001の在庫が、入れようとした99に更新されます。A003は新規行として追加されます。',
       code: "INSERT INTO inventory (sku, name, qty)\nVALUES\n  ('A001', 'ノート', 99),\n  ('A003', '定規', 5)\nON CONFLICT (sku)\nDO UPDATE SET qty = EXCLUDED.qty;\n\nSELECT sku, name, qty\nFROM inventory\nORDER BY sku;",
       resultTable: { headers: ['sku', 'name', 'qty'], rows: [['A001', 'ノート', '99'], ['A002', 'ペン', '30'], ['A003', '定規', '5']] },
